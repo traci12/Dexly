@@ -51,16 +51,6 @@
   background: radial-gradient(closest-side, rgb(60 6 8 / 0.45), transparent);
 }
 
-.rotom-dancer__name {
-  padding: 2px 10px 3px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.18);
-  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
 @keyframes dancer-in {
   from {
     opacity: 0;

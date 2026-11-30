@@ -44,6 +44,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Dancing Rotom form:** under GET STARTED, one of Rotom's forms (Heat, Wash, Frost, Fan, Mow
   — never the same as last visit) dances with its animated sprite: bounces, sways, shimmies and
   spins. Tap it for its cry and an extra spin.
+- **App updates, announced by Rotom:** the app checks for a newer version on every launch (a
+  real "Checking for updates" start-up step), whenever you come back to it, when it gets back
+  online and every 30 minutes. When one is ready, Rotom pops up with a dialogue box, then
+  installs it and restarts the app after a short countdown ("Update now" / "Later")
+  (`lib/update.js`, `components/UpdateNotice.*`).
 - **Sounds:** synthesised effects (`lib/sfx.js`): a pop on every tap, a soft blip when the
   pointer moves over list cards, Rotom's zaps and chatter, the start chime.
 - **Rotom Phone touches:** the Rotom Phone (PokéAPI item icon) is the badge beside the list

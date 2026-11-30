@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import MusicButton from './MusicButton.jsx'
+import UpdateNotice from './UpdateNotice.jsx'
 import './PhoneShell.css'
 
 const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')
@@ -48,6 +49,8 @@ export default function PhoneShell({ tone = 'red', homeTone = 'dark' }) {
       <div className="shell__music shell-part">
         <MusicButton />
       </div>
+      {/* Rotom tells you when a new version of Dexly is ready (quicker on the start screen) */}
+      <UpdateNotice seconds={tone === 'clear' ? 3 : 8} />
 
       {/* The phone body, drawn over everything with a screen-shaped hole */}
       <div className="shell__bezel shell-part" aria-hidden="true">

@@ -8,9 +8,10 @@ import RoamingRotom from '../../components/RoamingRotom.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import { loadDexList } from '../../lib/pokeapi.js'
 import { sfxStart } from '../../lib/sfx.js'
+import { checkForUpdate, waitForUpdate } from '../../lib/update.js'
 import './Welcome.css'
 
-const STEPS = ['Powering on', 'Starting display', 'Loading sound']
+const STEPS = ['Powering on', 'Starting display', 'Checking for updates']
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -22,6 +23,7 @@ export default function Welcome() {
   const [phase, setPhase] = useState('logo') // logo | booting | title | starting
   const [done, setDone] = useState(0)
   const [dbLabel, setDbLabel] = useState('Loading Pokémon data')
+  const [updateLabel, setUpdateLabel] = useState(null)
   const [dbDone, setDbDone] = useState(false)
   const [talking, setTalking] = useState(false)
   const skipped = useRef(false)
@@ -37,11 +39,20 @@ export default function Welcome() {
       await wait(700)
       if (stop()) return
       setPhase('booting')
-      for (let i = 1; i <= STEPS.length; i++) {
+      for (let i = 1; i < STEPS.length; i++) {
         await wait(380)
         if (stop()) return
         setDone(i)
       }
+
+      // Really ask for a newer version of the app (Rotom announces it if there is one).
+      const [found] = await Promise.all([
+        checkForUpdate().then((ready) => ready || waitForUpdate(1500)),
+        wait(380),
+      ])
+      if (stop()) return
+      setUpdateLabel(found ? 'Update found! Rotom is fetching it' : 'Dexly is up to date')
+      setDone(STEPS.length)
 
       try {
         const [data] = await Promise.all([loadDexList(), wait(600)])
@@ -117,7 +128,7 @@ export default function Welcome() {
           {STEPS.map((step, i) => (
             <li key={step} className={i < done ? 'is-done' : i === done && phase === 'booting' ? 'is-active' : ''}>
               <span className="boot__dot" aria-hidden="true" />
-              {step}
+              {i === STEPS.length - 1 && updateLabel ? updateLabel : step}
             </li>
           ))}
           <li className={dbDone ? 'is-done' : done === STEPS.length ? 'is-active' : ''}>

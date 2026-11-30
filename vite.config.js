@@ -13,8 +13,10 @@ export default defineConfig({
     // - keeps PokéAPI data, sprites and cries cache-first: once stored, the same data is never
     //   requested from the network again (it doesn't change)
     VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      // A new version waits until Rotom has told you about it (see src/lib/update.js), then the
+      // app switches over and reloads. Registered from the app code, not an injected script.
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Dexly',
@@ -42,7 +44,6 @@ export default defineConfig({
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        skipWaiting: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/pokeapi\.co\/api\/v2\//,

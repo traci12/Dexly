@@ -1,0 +1,138 @@
+/* Rotom announcing an app update: pops up at the bottom of the phone's screen. */
+.update-notice {
+  position: fixed;
+  left: calc(var(--screen-x) + 12px);
+  right: calc(var(--screen-x) + 12px);
+  bottom: calc(var(--screen-bottom) + var(--home-h) + 8px);
+  z-index: 950; /* above the screen content, below the phone body */
+  animation: notice-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.update-notice__rotom {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% - 14px);
+  width: 158px;
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 8px rgb(143 220 247 / 0.7));
+  animation: notice-rotom 1.6s ease-in-out infinite;
+}
+
+.update-notice__box {
+  position: relative;
+  padding: 22px 16px 14px;
+  border: 3px solid #3b0a10;
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px #ffd23f,
+    0 6px 0 #3b0a10,
+    0 16px 30px rgb(0 0 0 / 0.35);
+}
+
+.update-notice__name {
+  position: absolute;
+  top: -15px;
+  left: 16px;
+  padding: 4px 14px 5px;
+  border: 3px solid #3b0a10;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--white);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.update-notice__text {
+  min-height: 2.7em;
+  margin: 0;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+
+.update-notice__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  animation: notice-fade 250ms ease both;
+}
+
+.update-notice__actions button {
+  padding: 9px 16px;
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.update-notice__go {
+  flex: 1;
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 3px 0 #3b0a10;
+}
+
+.update-notice__later {
+  background: var(--white);
+  color: var(--muted);
+}
+
+/* "Updating…" progress */
+.update-notice__bar {
+  display: block;
+  height: 6px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-strong);
+}
+
+.update-notice__bar::after {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--yellow), #8fdcf7);
+  animation: notice-bar 0.9s ease-in-out infinite;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+
+@keyframes notice-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes notice-rotom {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}
+
+@keyframes notice-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

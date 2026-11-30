@@ -121,7 +121,6 @@ export default function DancingRotom() {
           }}
         />
       </span>
-      <span className="rotom-dancer__name">{form.name}</span>
     </button>
   )
 }
