@@ -1,24 +1,76 @@
-// Plays a Pokémon's cry (Ogg audio from the PokéAPI cries repo).
-// Only one cry plays at a time; starting a new one stops the last.
+// Pokémon cries (Ogg files from the PokéAPI cries repo), played through the shared Web Audio
+// context. Each cry is downloaded and decoded once (and can be preloaded while its picture
+// loads), so it starts instantly when it's time to play.
+import { getAudioContext } from './audio.js'
 import { duckMusic } from './music.js'
 
 const CRIES = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest'
 
 export const cryUrl = (id) => `${CRIES}/${id}.ogg`
 
-let current = null
+const buffers = new Map() // url → Promise<AudioBuffer>
 
-/** Resolves true if the cry started playing, false if the browser couldn't play it. */
+/** Download + decode a cry ahead of time. Safe to call repeatedly. */
+export function preloadCry(url) {
+  const ctx = getAudioContext()
+  if (!ctx || !url) return Promise.reject(new Error('No audio'))
+  if (!buffers.has(url)) {
+    const loading = fetch(url)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Cry ${response.status}`)
+        return response.arrayBuffer()
+      })
+      .then((data) => new Promise((resolve, reject) => ctx.decodeAudioData(data, resolve, reject)))
+    loading.catch(() => buffers.delete(url))
+    buffers.set(url, loading)
+  }
+  return buffers.get(url)
+}
+
+let current = null
+let sequence = 0
+
+/** Play a cry. Resolves true if it played, false if the browser couldn't (e.g. no Ogg support). */
 export async function playCry(id, url = cryUrl(id)) {
+  const ctx = getAudioContext()
+  if (!ctx) return false
+  const mine = ++sequence
   try {
-    current?.pause()
-    current = new Audio(url)
-    current.volume = 0.6
-    duckMusic()
-    await current.play()
+    const buffer = await preloadCry(url)
+    if (ctx.state !== 'running') await ctx.resume()
+    // A newer cry was requested while this one loaded, or sound isn't allowed yet.
+    if (mine !== sequence || ctx.state !== 'running') return false
+    try {
+      current?.stop()
+    } catch {
+      // already finished
+    }
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    const gain = ctx.createGain()
+    gain.gain.value = 0.6
+    source.connect(gain).connect(ctx.destination)
+    duckMusic(buffer.duration + 0.3)
+    source.start()
+    current = source
     return true
   } catch {
-    // Autoplay blocked, offline, or the browser can't play Ogg (older iPhones).
     return false
   }
+}
+
+// A cry requested when opening a Pokémon (from the list, ◀ / ▶ or the evolution chart). The
+// detail page plays it once that Pokémon's data and picture have loaded.
+let queued = null
+
+export function queueCry(id, url = cryUrl(id)) {
+  queued = { id, url }
+  preloadCry(url).catch(() => {})
+}
+
+/** The cry queued for this Pokémon, if any (doesn't clear it). */
+export const peekQueuedCry = (id) => (queued?.id === id ? queued.url : null)
+
+export function clearQueuedCry() {
+  queued = null
 }

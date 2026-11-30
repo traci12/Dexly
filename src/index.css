@@ -151,3 +151,90 @@ button {
   top: calc(16px + env(safe-area-inset-top));
   bottom: auto;
 }
+
+/* ---------- Loading animations ---------- */
+@keyframes shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #ebe7e3 25%, #f7f5f3 50%, #ebe7e3 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+/* On red backgrounds */
+.skeleton--light {
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.14) 25%,
+    rgb(255 255 255 / 0.32) 50%,
+    rgb(255 255 255 / 0.14) 75%
+  );
+  background-size: 200% 100%;
+}
+
+.spinner {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgb(29 27 32 / 0.12);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.spinner--light {
+  border-color: rgb(255 255 255 / 0.25);
+  border-top-color: var(--yellow);
+}
+
+.spinner--small {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+/* Card pictures: shimmer circle until loaded, then fade in */
+.card-art:not(.is-loaded) {
+  border-radius: 50%;
+  background: linear-gradient(90deg, #ebe7e3 25%, #f7f5f3 50%, #ebe7e3 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+.card-art.is-loaded {
+  animation: fade-in 250ms ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .card-art:not(.is-loaded),
+  .spinner {
+    animation-duration: 3s;
+  }
+
+  .card-art.is-loaded {
+    animation: none;
+  }
+}

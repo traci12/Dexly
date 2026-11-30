@@ -135,7 +135,7 @@ function MoveRow({ row, detail }) {
       ]
         .filter(Boolean)
         .join(' · ')
-    : 'Loading…'
+    : null
 
   return (
     <li className="move-row">
@@ -149,7 +149,11 @@ function MoveRow({ row, detail }) {
             </span>
           )}
         </div>
-        <span className="move-row__meta">{meta}</span>
+        {meta !== null ? (
+          <span className="move-row__meta">{meta}</span>
+        ) : (
+          <span className="skeleton skeleton--meta" aria-label="Loading move details" />
+        )}
       </div>
     </li>
   )

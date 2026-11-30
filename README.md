@@ -26,6 +26,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Perrserker), and the line for the form you're viewing is highlighted and shown first.
 - **Moves:** level-up, TM/HM/TR (with numbers), egg and tutor moves, per game.
 
+**Loading:** shimmering placeholders while data and pictures load. A Pokémon's page shows its
+basics first (2 requests) and fills in other forms/styles after; the neighbours (◀ / ▶) and the
+evolution chart are prefetched while idle. The list draws cards in batches as you scroll.
+Cries only play once the Pokémon's data and picture have loaded; they're preloaded meanwhile
+and played through Web Audio (one shared context with the music).
+
 Everything pulled from PokéAPI is saved on the device: the species list in localStorage, and
 entries, evolution chains, move details and TM numbers in IndexedDB. Repeat visits don't call
 the API again. Images and cries are cached by the browser.
@@ -53,6 +59,7 @@ src/
   lib/store.js               IndexedDB key-value store for everything else
   lib/cry.js                 plays a Pokémon's cry
   lib/music.js               background music: the song, 8-bit instruments and the player
+  lib/audio.js               shared Web Audio context, unlocked on the first tap
   lib/types.js               type badge colours
   lib/prefs.js               small saved settings (e.g. animated sprites on/off)
   screens/Welcome/           start screen

@@ -1,6 +1,7 @@
 // Background music: an original 8-bit style loop ("Dexly Adventure"), synthesised live with
 // the Web Audio API — pulse-wave lead, triangle bass, square arpeggio and noise drums.
 // No audio file needed, and it loops seamlessly.
+import { getAudioContext } from './audio.js'
 
 const BPM = 132
 const STEP = 60 / BPM / 2 // one eighth note, in seconds
@@ -182,63 +183,72 @@ function tick() {
   }
 }
 
-function ensureContext() {
+function ensureMusic() {
   if (ctx) return
-  const AudioContext = window.AudioContext || window.webkitAudioContext
-  if (!AudioContext) return
-  ctx = new AudioContext()
+  ctx = getAudioContext()
+  if (!ctx) return
   master = ctx.createGain()
-  master.gain.value = VOLUME
+  master.gain.value = 0
   master.connect(ctx.destination)
   instruments = makeInstruments(ctx, master)
+}
+
+function startTimer() {
+  if (timer || !wanted || document.visibilityState !== 'visible' || ctx.state !== 'running') return
+  nextTime = ctx.currentTime + 0.05
+  timer = setInterval(tick, 50)
+  tick()
+}
+
+function stopTimer() {
+  clearInterval(timer)
+  timer = null
 }
 
 /** Start (or resume) the music. Must be called from a user gesture the first time. */
 export async function startMusic() {
   wanted = true
-  ensureContext()
+  ensureMusic()
   if (!ctx) return false
   try {
     await ctx.resume()
   } catch {
     return false
   }
-  if (!timer && wanted && document.visibilityState === 'visible') {
-    nextTime = ctx.currentTime + 0.05
-    timer = setInterval(tick, 50)
-    tick()
-  }
+  if (!wanted) return false
+  master.gain.cancelScheduledValues(ctx.currentTime)
+  master.gain.setTargetAtTime(VOLUME, ctx.currentTime, 0.05)
+  startTimer()
   return ctx.state === 'running'
 }
 
+/** Stop the music (the audio context keeps running so cries still play). */
 export function stopMusic() {
   wanted = false
-  clearInterval(timer)
-  timer = null
-  ctx?.suspend()
+  stopTimer()
+  if (ctx && master) {
+    master.gain.cancelScheduledValues(ctx.currentTime)
+    master.gain.setTargetAtTime(0, ctx.currentTime, 0.03)
+  }
 }
 
 export const isMusicPlaying = () => Boolean(timer) && ctx?.state === 'running'
 
 /** Briefly lower the music (e.g. while a Pokémon cry plays). */
 export function duckMusic(seconds = 1.6) {
-  if (!ctx || !master) return
+  if (!ctx || !master || !wanted) return
   const now = ctx.currentTime
   master.gain.cancelScheduledValues(now)
   master.gain.setTargetAtTime(VOLUME * 0.25, now, 0.05)
   master.gain.setTargetAtTime(VOLUME, now + seconds, 0.3)
 }
 
-// Pause while the tab is hidden; pick up again when it's back.
+// Stop scheduling while the tab is hidden (the shared context is suspended then); pick up again
+// when it's back.
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return
-    if (document.visibilityState === 'hidden') {
-      clearInterval(timer)
-      timer = null
-      ctx.suspend()
-    } else if (wanted) {
-      startMusic()
-    }
+    if (document.visibilityState === 'hidden') stopTimer()
+    else if (wanted) startMusic()
   })
 }

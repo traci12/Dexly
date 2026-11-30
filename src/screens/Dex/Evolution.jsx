@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import CardArt from '../../components/CardArt.jsx'
-import { cryUrl, playCry } from '../../lib/cry.js'
+import { cryUrl, queueCry } from '../../lib/cry.js'
 import { formatName, formatNumber, loadEvolution } from '../../lib/pokeapi.js'
 
 const MAX_METHODS = 3
@@ -26,7 +26,17 @@ export default function Evolution({ chainUrl, currentId, currentForm = null, shi
   }, [chainUrl, attempt])
 
   if (result.status === 'none') return <p className="dex-message">No evolution data.</p>
-  if (result.status === 'loading') return <p className="dex-message">Loading evolutions…</p>
+  if (result.status === 'loading')
+    return (
+      <div className="evo" aria-busy="true" aria-label="Loading evolutions">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="evo__node">
+            {i > 0 && <span className="skeleton skeleton--arrow" />}
+            <span className="skeleton skeleton--evo-card" />
+          </div>
+        ))}
+      </div>
+    )
   if (result.status === 'error')
     return (
       <div className="dex-message">
@@ -129,7 +139,8 @@ function EvoCard({ node, current }) {
       href={href}
       aria-current={isCurrent ? 'page' : undefined}
       onClick={() => {
-        if (!isCurrent) playCry(pokemonId, cryUrl(pokemonId))
+        // Plays on that Pokémon's page once its data and picture have loaded.
+        if (!isCurrent) queueCry(node.id, cryUrl(pokemonId))
       }}
     >
       <CardArt id={pokemonId} candidates={node.form?.art} size={72} shiny={current.shiny} />

@@ -1,13 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import CardArt from '../../components/CardArt.jsx'
 import Icon from '../../components/Icon.jsx'
-import { playCry } from '../../lib/cry.js'
+import { queueCry } from '../../lib/cry.js'
 import { formatName, formatNumber, loadDexList } from '../../lib/pokeapi.js'
 import './Dex.css'
 
 // Kept between visits so coming back from an entry restores the filters and scroll position.
-const memory = { query: '', gen: null, scrollY: 0 }
+const memory = { query: '', gen: null, scrollY: 0, limit: 0 }
+
+// Cards are drawn in batches as you scroll, instead of all 1025 at once.
+const BATCH = 60
+const SKELETON_CARDS = 12
 
 function matches(item, query) {
   if (/^\d+$/.test(query)) return String(item.id).startsWith(String(Number(query)))
@@ -19,6 +23,8 @@ export default function DexList() {
   const [attempt, setAttempt] = useState(0)
   const [query, setQuery] = useState(memory.query)
   const [gen, setGen] = useState(memory.gen)
+  const [limit, setLimit] = useState(Math.max(BATCH, memory.limit))
+  const sentinel = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -51,8 +57,29 @@ export default function DexList() {
     )
   }, [result, query, gen])
 
+  // Draw the next batch when the bottom of the list comes near.
+  useEffect(() => {
+    const target = sentinel.current
+    if (!target) return undefined
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setLimit((n) => {
+            memory.limit = n + BATCH
+            return n + BATCH
+          })
+        }
+      },
+      { rootMargin: '1200px 0px' },
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [result.status, visible.length, limit])
+
   const resetScroll = () => {
     memory.scrollY = 0
+    memory.limit = BATCH
+    setLimit(BATCH)
     window.scrollTo(0, 0)
   }
 
@@ -146,7 +173,19 @@ export default function DexList() {
       </header>
 
       <main className="dex-body">
-        {result.status === 'loading' && <p className="dex-message">Loading Pokémon…</p>}
+        {result.status === 'loading' && (
+          <ul className="dex-grid" aria-busy="true" aria-label="Loading Pokémon">
+            {Array.from({ length: SKELETON_CARDS }, (_, i) => (
+              <li key={i}>
+                <div className="dex-card dex-card--skeleton" aria-hidden="true">
+                  <span className="skeleton skeleton--num" />
+                  <span className="skeleton skeleton--circle" />
+                  <span className="skeleton skeleton--name" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {result.status === 'error' && (
           <div className="dex-message">
@@ -164,9 +203,10 @@ export default function DexList() {
 
         {result.status === 'ready' && visible.length > 0 && (
           <ul className="dex-grid">
-            {visible.map((item) => (
+            {visible.slice(0, limit).map((item) => (
               <li key={item.id}>
-                <a className="dex-card" href={`#/dex/${item.id}`} onClick={() => playCry(item.id)}>
+                {/* The cry plays on the detail page once its data and picture have loaded. */}
+                <a className="dex-card" href={`#/dex/${item.id}`} onClick={() => queueCry(item.id)}>
                   <span className="dex-card__num">{formatNumber(item.id)}</span>
                   <span className="dex-card__art">
                     <CardArt id={item.id} />
@@ -176,6 +216,11 @@ export default function DexList() {
               </li>
             ))}
           </ul>
+        )}
+        {result.status === 'ready' && visible.length > limit && (
+          <div ref={sentinel} className="dex-more" aria-hidden="true">
+            <span className="spinner" />
+          </div>
         )}
       </main>
     </div>

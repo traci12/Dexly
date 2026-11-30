@@ -1,12 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import gigantamaxIcon from '../../assets/icons/gigantamax.webp'
 import megaIcon from '../../assets/icons/mega.webp'
 import shinyIcon from '../../assets/icons/shiny.webp'
 import Icon from '../../components/Icon.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
-import { playCry } from '../../lib/cry.js'
-import { formatNumber, imageVariants, loadPokemon, savedDexList } from '../../lib/pokeapi.js'
+import { clearQueuedCry, peekQueuedCry, playCry, preloadCry, queueCry } from '../../lib/cry.js'
+import {
+  artworkUrl,
+  formatNumber,
+  imageVariants,
+  loadPokemon,
+  prefetchEvolution,
+  prefetchPokemon,
+  savedDexList,
+} from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
 import { typeStyle } from '../../lib/types.js'
 import Evolution from './Evolution.jsx'
@@ -48,16 +56,31 @@ export default function DexDetail({ id, initialForm = null }) {
   const [animated, setAnimated] = useState(() => readPref('animated', false))
   // Shiny colours on/off — also remembered.
   const [shiny, setShiny] = useState(() => readPref('shiny', false))
+  // A cry waiting to play: it starts only once the data and the selected picture have loaded.
+  // Opening a Pokémon from the list / ◀ ▶ / evolution chart queues one for this page.
+  // { url, n }: the latest cry asked for; `n` counts requests so each one plays once.
+  const [cryRequest, setCryRequest] = useState(() => {
+    const url = peekQueuedCry(id)
+    return url ? { url, n: 1 } : null
+  })
+  const playedRequest = useRef(0)
+  // Pictures (by their image list) that have finished loading.
+  const [loadedArt, setLoadedArt] = useState(() => new Set())
   const list = savedDexList()
   const total = list?.items.length ?? 1025
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    clearQueuedCry()
   }, [])
 
   useEffect(() => {
     const controller = new AbortController()
-    loadPokemon(id, { signal: controller.signal })
+    loadPokemon(id, {
+      signal: controller.signal,
+      // Show the basics as soon as they arrive; other forms fill in after.
+      onPartial: (data) => setResult({ status: 'ready', data }),
+    })
       .then((data) => setResult({ status: 'ready', data }))
       .catch((error) => {
         if (error.name !== 'AbortError') setResult({ status: 'error', message: error.message })
@@ -65,10 +88,38 @@ export default function DexDetail({ id, initialForm = null }) {
     return () => controller.abort()
   }, [id, attempt])
 
+  // When idle, fetch what's likely next: the neighbours (data + picture) and the evolution chart.
+  const complete = result.status === 'ready' && !result.data.partial
+  const chainUrl = result.data?.evolutionChain
+  useEffect(() => {
+    if (!complete) return undefined
+    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 600))
+    const cancel = window.cancelIdleCallback ?? clearTimeout
+    const handle = idle(() => {
+      prefetchEvolution(chainUrl)
+      for (const next of [id + 1, id - 1]) {
+        if (next < 1 || next > total) continue
+        prefetchPokemon(next)
+        new Image().src = artworkUrl(next)
+      }
+    })
+    return () => cancel(handle)
+  }, [complete, chainUrl, id, total])
+
   const go = (nextId) => {
-    playCry(nextId)
+    queueCry(nextId)
     navigate(`/dex/${nextId}`)
   }
+
+  // Ask for a cry; it plays as soon as the picture on screen is ready (often immediately).
+  const requestCry = (url) => {
+    preloadCry(url).catch(() => {})
+    setCryRequest((prev) => ({ url, n: (prev?.n ?? 0) + 1 }))
+  }
+
+  const markLoaded = useCallback((signature) => {
+    setLoadedArt((prev) => (prev.has(signature) ? prev : new Set(prev).add(signature)))
+  }, [])
 
   const retry = () => {
     setResult({ status: 'loading' })
@@ -138,7 +189,7 @@ export default function DexDetail({ id, initialForm = null }) {
         onSelect: (key) => {
           const next = specialForms.find((f) => f.key === key)
           setSpecialKey(key)
-          playCry(data.id, next.cry)
+          requestCry(next.cry)
         },
       }
     } else if (genderPair) {
@@ -150,7 +201,7 @@ export default function DexDetail({ id, initialForm = null }) {
         selected: showFemale ? 'female' : 'male',
         onSelect: (key) => {
           setGender(key)
-          playCry(data.id, key === 'female' && femaleForm ? femaleForm.cry : form.cry)
+          requestCry(key === 'female' && femaleForm ? femaleForm.cry : form.cry)
         },
       }
     } else {
@@ -167,16 +218,36 @@ export default function DexDetail({ id, initialForm = null }) {
           },
         ],
         selected: 'single',
-        onSelect: () => playCry(data.id, shown.cry),
+        onSelect: () => requestCry(shown.cry),
       }
     }
   }
+
+  // Final picture lists (shiny / animated versions first when switched on).
+  if (gallery) {
+    gallery.items = gallery.items.map((item) =>
+      animated || shiny
+        ? { ...item, ...imageVariants(item.art, item.fallbackFrom ?? null, { animated, shiny }) }
+        : item,
+    )
+  }
+  const selectedItem = gallery?.items.find((item) => item.key === gallery.selected)
+  const selectedSignature = selectedItem ? selectedItem.art.join('|') : null
+  // Opened on a specific form (e.g. from the evolution chart): wait for all forms to arrive.
+  const formsReady = Boolean(data) && (!data.partial || !initialForm)
+  const pictureReady = formsReady && selectedSignature !== null && loadedArt.has(selectedSignature)
+
+  useEffect(() => {
+    if (!cryRequest || !pictureReady || playedRequest.current === cryRequest.n) return
+    playedRequest.current = cryRequest.n
+    playCry(id, cryRequest.url)
+  }, [cryRequest, pictureReady, id])
 
   const chooseForm = (next) => {
     setFormKey(next.key)
     setStyleKey(null)
     setGender('male')
-    playCry(data.id, next.cry)
+    requestCry(next.cry)
   }
 
   const toggleMode = (next) => {
@@ -184,7 +255,7 @@ export default function DexDetail({ id, initialForm = null }) {
     setMode(turningOn ? next : 'base')
     setSpecialKey(null)
     const group = next === 'mega' ? megaForms : gmaxForms
-    playCry(data.id, turningOn ? group[0].cry : (baseForms.find((f) => f.key === formKey) ?? baseForms[0]).cry)
+    requestCry(turningOn ? group[0].cry : (baseForms.find((f) => f.key === formKey) ?? baseForms[0]).cry)
   }
 
   const toggleAnimated = () => {
@@ -262,14 +333,14 @@ export default function DexDetail({ id, initialForm = null }) {
         </div>
 
         {gallery ? (
-          <Gallery {...gallery} name={data.name} animated={animated} shiny={shiny} />
+          <Gallery {...gallery} name={data.name} animated={animated} shiny={shiny} onReady={markLoaded} />
         ) : (
           <div className="gallery gallery--1" aria-hidden="true">
             <div className="gallery__item gallery__item--loading">
               <span className="gallery__art">
-                <span className="entry-hero__placeholder" />
+                <span className="spinner spinner--light" />
               </span>
-              <span className="gallery__label">Loading…</span>
+              <span className="skeleton skeleton--light skeleton--label" />
             </div>
           </div>
         )}
@@ -301,6 +372,12 @@ export default function DexDetail({ id, initialForm = null }) {
           </div>
         )}
 
+        {data?.partial && (
+          <p className="forms-loading" role="status">
+            <span className="spinner spinner--light spinner--small" aria-hidden="true" /> Loading forms…
+          </p>
+        )}
+
         {data && !inSpecial && (baseForms.length > 1 || styles.length > 1) && (
           <div className="entry-controls">
             {baseForms.length > 1 && (
@@ -322,7 +399,7 @@ export default function DexDetail({ id, initialForm = null }) {
                     onClick={() => {
                       setStyleKey(s.key)
                       // Styles (Vivillon patterns, Flabébé colours, …) share their form's cry.
-                      playCry(data.id, shown.cry)
+                      requestCry(shown.cry)
                     }}
                   >
                     {s.label}
@@ -336,7 +413,7 @@ export default function DexDetail({ id, initialForm = null }) {
       </header>
 
       <section className="entry-sheet">
-        {result.status === 'loading' && <p className="dex-message">Loading…</p>}
+        {result.status === 'loading' && <EntrySkeleton />}
 
         {result.status === 'error' && (
           <div className="dex-message">
@@ -418,9 +495,19 @@ function Pill({ pressed, onClick, children }) {
 // Tries each image URL in turn (animated GIF if on, official artwork, HOME render) until one
 // loads. `fallbackFrom`: index where a style's own pictures end and the base form's begin.
 // GIFs are scaled up in whole steps (max 3×) with crisp pixels, keeping their relative sizes.
-function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240, animated = false, shiny = false }) {
+function Art({
+  candidates,
+  alt,
+  fallbackFrom = null,
+  scale = 1,
+  size = 240,
+  animated = false,
+  shiny = false,
+  onReady,
+}) {
   const [index, setIndex] = useState(0)
   const [gifSize, setGifSize] = useState(null)
+  const [loaded, setLoaded] = useState(false)
   const src = candidates[index]
   const isGif = src?.endsWith('.gif')
   const usedFallback = fallbackFrom !== null && fallbackFrom > 0 && index >= fallbackFrom
@@ -446,17 +533,25 @@ function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240, anim
         alt={alt}
         width={size}
         height={size}
-        className={isGif ? 'is-animated' : undefined}
+        className={[isGif ? 'is-animated' : '', loaded ? 'is-loaded' : 'is-loading'].join(' ').trim()}
         style={style}
+        fetchPriority="high"
         onLoad={(event) => {
           const img = event.currentTarget
           setGifSize(isGif ? { w: img.naturalWidth, h: img.naturalHeight } : null)
+          setLoaded(true)
+          onReady?.()
         }}
         onError={() => {
           setGifSize(null)
-          setIndex((i) => Math.min(i + 1, candidates.length - 1))
+          if (index >= candidates.length - 1) {
+            // Nothing left to try; don't hold up the cry forever.
+            setLoaded(true)
+            onReady?.()
+          } else setIndex(index + 1)
         }}
       />
+      {!loaded && <span className="spinner spinner--light art-spinner" aria-hidden="true" />}
       {usedFallback && <p className="entry-hero__note">No picture for this style in PokéAPI</p>}
       {missing?.length > 0 && <p className="entry-hero__note">No {missing.join(' or ')} in PokéAPI</p>}
     </>
@@ -465,16 +560,12 @@ function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240, anim
 
 // Labelled pictures side by side (gender pair, several Megas, several Gigantamax forms).
 // Tapping one selects it: its details show below and its cry plays.
-function Gallery({ items, selected, onSelect, name, animated, shiny }) {
+function Gallery({ items, selected, onSelect, name, animated, shiny, onReady }) {
   const size = items.length === 1 ? 220 : items.length === 2 ? 160 : items.length === 3 ? 112 : 96
   return (
     <div className={`gallery gallery--${Math.min(items.length, 4)}`} role="group" aria-label="Variants">
-      {items.map((raw) => {
-        // Animated and/or shiny: each picture tries those versions first.
-        const item =
-          animated || shiny
-            ? { ...raw, ...imageVariants(raw.art, raw.fallbackFrom ?? null, { animated, shiny }) }
-            : raw
+      {items.map((item) => {
+        const signature = item.art.join('|')
         return (
           <button
             key={item.key}
@@ -485,7 +576,7 @@ function Gallery({ items, selected, onSelect, name, animated, shiny }) {
           >
             <span className="gallery__art">
               <Art
-                key={item.art.join('|')}
+                key={signature}
                 candidates={item.art}
                 alt={item.alt ?? `${name}, ${item.label}`}
                 size={size}
@@ -493,6 +584,7 @@ function Gallery({ items, selected, onSelect, name, animated, shiny }) {
                 fallbackFrom={item.fallbackFrom ?? null}
                 animated={animated}
                 shiny={shiny}
+                onReady={() => onReady(signature)}
               />
             </span>
             <span className="gallery__label">{item.label}</span>
@@ -616,6 +708,21 @@ function GenderRatio({ rate }) {
       <span className="gender__bar" role="img" aria-label={`${pct(male)} male, ${pct(female)} female`}>
         <span style={{ width: `${male}%` }} />
       </span>
+    </div>
+  )
+}
+
+// Placeholder for the white panel while the entry loads.
+function EntrySkeleton() {
+  return (
+    <div className="entry-skeleton" aria-busy="true" aria-label="Loading">
+      <span className="skeleton skeleton--title" />
+      <span className="skeleton skeleton--line" style={{ width: '40%' }} />
+      <span className="skeleton skeleton--chip" />
+      <span className="skeleton skeleton--tabs" />
+      <span className="skeleton skeleton--line" />
+      <span className="skeleton skeleton--line" style={{ width: '85%' }} />
+      <span className="skeleton skeleton--line" style={{ width: '70%' }} />
     </div>
   )
 }
