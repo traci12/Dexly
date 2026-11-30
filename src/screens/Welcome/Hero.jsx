@@ -1,7 +1,7 @@
-/** The device's display: boot log, glowing wordmark and a "press start" prompt. */
+/** Welcome display: boot log, glowing wordmark and a "press start" prompt. */
 export default function Hero() {
   return (
-    <div className="lcd">
+    <>
       <div className="lcd__boot" aria-hidden="true">
         <p className="lcd__line" style={{ '--delay': '0.1s' }}>DEXLY OS v1.0</p>
         <p className="lcd__line" style={{ '--delay': '0.5s' }}>&gt; CALIBRATING SENSORS.... OK</p>
@@ -19,9 +19,6 @@ export default function Hero() {
       <p className="lcd__prompt" aria-hidden="true">
         PRESS START<span className="lcd__cursor">_</span>
       </p>
-
-      <span className="lcd__sweep" aria-hidden="true" />
-      <span className="lcd__scanlines" aria-hidden="true" />
-    </div>
+    </>
   )
 }

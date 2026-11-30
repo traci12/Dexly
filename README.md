@@ -1,6 +1,12 @@
 # Dexly
 
-Mobile-first React (Vite) app. Currently contains a single welcome screen.
+Mobile-first React (Vite) app styled as a retro handheld. **Start** opens an index of every
+Pokémon species from [PokéAPI](https://pokeapi.co); tap one for its types, size, description
+and base stats.
+
+Data from PokéAPI is saved in the browser's local storage after the first pull (the full list
+once, and each Pokémon the first time it's opened), so repeat visits don't call the API again.
+Sprites load from the PokéAPI sprites repo and are cached by the browser.
 
 ## Run it
 
@@ -15,10 +21,15 @@ Open the URL Vite prints. For a phone view, use your browser's device toolbar (F
 
 ```
 src/
-  App.jsx                    renders the welcome screen
-  index.css                  colour tokens (light + dark) and base styles
-  components/Button.jsx      shared primary / secondary button
-  screens/Welcome/           welcome screen, its hero graphic and styles
+  App.jsx                    picks the screen from the URL hash (#/, #/dex, #/dex/25)
+  index.css                  colour tokens and base styles
+  components/Device.jsx      the handheld shell; screens render on its display
+  components/Button.jsx      shared button
+  hooks/useHashRoute.js      tiny hash router
+  lib/pokeapi.js             PokéAPI client (list + entry), saves results locally
+  lib/cache.js               localStorage wrapper (keys start with dexly:v1:)
+  screens/Welcome/           start screen
+  screens/Dex/               list (with search) and entry detail screens
 ```
 
 ## Hosting

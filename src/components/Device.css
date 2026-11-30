@@ -1,0 +1,251 @@
+.device-page {
+  display: flex;
+  justify-content: center;
+  min-height: 100%;
+  min-height: 100dvh;
+  padding:
+    calc(12px + env(safe-area-inset-top))
+    calc(12px + env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom))
+    calc(12px + env(safe-area-inset-left));
+  background: radial-gradient(120% 80% at 50% 0%, #2a1416 0%, var(--color-page) 70%);
+}
+
+/* Locked to the viewport: the display scrolls, not the page */
+.device-page--fit {
+  height: 100%;
+  height: 100dvh;
+}
+
+.device-page--fit .device {
+  height: 100%;
+}
+
+.device-page--fit .lcd {
+  min-height: 0;
+}
+
+/* ---------- Shell ---------- */
+.device {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 420px;
+  padding: 16px 18px 20px;
+  border-radius: 34px;
+  background: linear-gradient(160deg, var(--shell-light) 0%, var(--shell) 45%, var(--shell-dark) 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    inset 0 -6px 0 rgb(0 0 0 / 0.18),
+    0 24px 48px rgb(0 0 0 / 0.45);
+}
+
+.device__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  color: var(--shell-ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.device__power {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.device__led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff3b0;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.2), 0 0 10px 2px #ffd23f;
+  animation: led-pulse 2.4s ease-in-out infinite;
+}
+
+.device__model {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.14);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+/* ---------- Display ---------- */
+.device__bezel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 14px;
+  border-radius: 20px 20px 20px 48px;
+  background: var(--bezel);
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.25),
+    0 3px 0 var(--shell-dark);
+}
+
+.lcd {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 330px;
+  border-radius: 10px 10px 10px 36px;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 40%, #2a1d08 0%, var(--lcd) 70%);
+  color: var(--lcd-text);
+  font-family: var(--font-lcd);
+  text-shadow: 0 0 6px rgb(var(--glow) / 0.55);
+}
+
+.lcd__content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+}
+
+.lcd__cursor {
+  animation: blink 1s steps(1) infinite;
+}
+
+/* CRT-style overlays */
+.lcd__scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0) 0px,
+    rgb(0 0 0 / 0) 2px,
+    rgb(0 0 0 / 0.28) 3px
+  );
+}
+
+.lcd__sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(var(--glow) / 0), rgb(var(--glow) / 0.08), rgb(var(--glow) / 0));
+  animation: sweep 4s linear infinite;
+}
+
+/* ---------- Hardware details ---------- */
+.device__hardware {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.device__grille {
+  display: flex;
+  gap: 6px;
+}
+
+.device__grille span {
+  width: 6px;
+  height: 28px;
+  border-radius: 3px;
+  background: var(--shell-ink);
+  box-shadow: inset 0 2px 2px rgb(0 0 0 / 0.5), 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+.device__knob {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #d9d2ca 70%);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25), inset 0 -2px 3px rgb(0 0 0 / 0.2);
+}
+
+.device__knob::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 4px;
+  height: 12px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--shell-ink);
+  transform-origin: 50% 14px;
+  transform: rotate(35deg);
+}
+
+.device__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.device__brand {
+  text-align: center;
+  color: var(--shell-ink);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.35em;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+.device__brand span {
+  font-weight: 600;
+  letter-spacing: 0.25em;
+  opacity: 0.7;
+}
+
+/* ---------- Animations ---------- */
+@keyframes line-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes sweep {
+  to {
+    top: 100%;
+  }
+}
+
+@keyframes led-pulse {
+  50% {
+    box-shadow: 0 0 0 2px rgb(0 0 0 / 0.2), 0 0 4px 1px #ffd23f;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lcd__sweep,
+  .lcd__cursor,
+  .device__led {
+    animation: none;
+  }
+}
+
+/* Short screens: tighten things so the buttons stay visible */
+@media (max-height: 700px) {
+  .lcd {
+    min-height: 240px;
+  }
+
+  .device {
+    gap: 14px;
+  }
+
+  .device-page--fit .device__hardware {
+    display: none;
+  }
+}

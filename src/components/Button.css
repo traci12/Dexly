@@ -54,3 +54,9 @@
   outline: 3px solid #ffffff;
   outline-offset: 4px;
 }
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
