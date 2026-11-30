@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
+import Adventure from './Adventure.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import usePartner from '../../hooks/usePartner.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
@@ -14,6 +15,7 @@ import {
   clearChange,
   dayOf,
   daysBetween,
+  expToNext,
   getPartner,
   hearts,
   LEVELS,
@@ -35,11 +37,15 @@ import './PartnerPC.css'
 
 const gif = (id) => `${SPRITES}/other/showdown/${id}.gif`
 
+// Kept while the app is open: which PC view you were on.
+const memory = { view: 'box' }
+
 /** The PC: choose a partner (first time), then visit it in your PC box. */
 export default function PartnerPC() {
   const partner = usePartner()
   const [asking, setAsking] = useState(false)
   const [items, setItems] = useState(null)
+  const [view, setView] = useState(memory.view)
 
   useEffect(() => {
     let alive = true
@@ -54,9 +60,37 @@ export default function PartnerPC() {
   return (
     <div className="app pc-app">
       <header className="quiz-bar">
-        <h1 className="quiz-bar__title">{partner ? 'PC Box' : 'Choose your partner'}</h1>
+        <h1 className="quiz-bar__title">{partner ? 'PC' : 'Choose your partner'}</h1>
       </header>
-      <main className="quiz-body pc-body">{partner ? <PCBox partner={partner} /> : <StarterChoice />}</main>
+      <main className="quiz-body pc-body">
+        {partner ? (
+          <>
+            <div className="pc-tabs" role="tablist" aria-label="PC">
+              {[
+                ['box', 'PC Box'],
+                ['adventure', 'Adventure'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === id}
+                  className="tabs__tab"
+                  onClick={() => {
+                    setView(id)
+                    memory.view = id
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {view === 'adventure' ? <Adventure partner={partner} items={items} /> : <PCBox partner={partner} />}
+          </>
+        ) : (
+          <StarterChoice />
+        )}
+      </main>
       <AppTabBar active="pc" onAskRotom={() => setAsking(true)} askOpen={asking} askDisabled={!items} />
       {asking && items && <RotomPick pool={items} onClose={() => setAsking(false)} />}
     </div>
@@ -223,7 +257,7 @@ function PCBox({ partner }) {
 
       <section className={`pc-box is-${mood}`} aria-label="PC box">
         <div className="pc-box__bar">
-          <span>Box 1</span>
+          <span>Box 1 · Lv. {partner.level}</span>
           <span>{MOODS[mood].label}</span>
         </div>
         <div className="pc-box__room">
@@ -263,8 +297,12 @@ function PCBox({ partner }) {
       <section className="partner-card">
         <div className="partner-card__head">
           <div>
-            <span className="partner-card__name">{name}</span>
-            {partner.nickname && <span className="partner-card__species">{partner.species}</span>}
+            <span className="partner-card__name">
+              {name} <span className="partner-card__lv">Lv. {partner.level}</span>
+            </span>
+            <span className="partner-card__species">
+              {partner.nickname ? `${partner.species} · ` : ''}EXP {partner.exp}/{expToNext(partner.level)}
+            </span>
           </div>
           <button type="button" className="rotom-pick__again partner-card__rename" onClick={() => setRenaming((v) => !v)}>
             Rename

@@ -27,6 +27,23 @@ export const STARTERS = [
   },
 ]
 
+// Levels: every partner starts at Lv. 3. EXP needed for the next level = 10 × current level.
+export const START_LEVEL = 3
+export const MAX_LEVEL = 100
+export const expToNext = (level) => 10 * level
+
+// When each starter evolves (as in the games) and into what.
+export const EVOLUTIONS = {
+  1: { at: 16, to: 2, name: 'Ivysaur' },
+  2: { at: 32, to: 3, name: 'Venusaur' },
+  4: { at: 16, to: 5, name: 'Charmeleon' },
+  5: { at: 36, to: 6, name: 'Charizard' },
+  7: { at: 16, to: 8, name: 'Wartortle' },
+  8: { at: 36, to: 9, name: 'Blastoise' },
+}
+const STAGES = { 1: 1, 2: 2, 3: 3, 4: 1, 5: 2, 6: 3, 7: 1, 8: 2, 9: 3 }
+export const partnerStage = (p) => STAGES[p?.id] ?? 1
+
 export const PET_GAIN = 10
 export const STREAK_BONUS = 5
 export const MISS_PENALTY = 15
@@ -50,7 +67,10 @@ export const hearts = (affection) => Math.min(5, Math.floor(affection / 20))
 
 const clamp = (n) => Math.max(0, Math.min(100, n))
 
-let state = readPref('partner', null)
+// Partners chosen before levels existed start at Lv. 3 too.
+const withLevel = (p) => (p ? { level: START_LEVEL, exp: 0, ...p } : p)
+
+let state = withLevel(readPref('partner', null))
 const listeners = new Set()
 
 function save(next) {
@@ -74,6 +94,8 @@ export function choosePartner(starter, nickname, now = new Date()) {
     species: starter.name,
     nickname: nickname?.trim() || null,
     chosenOn: today,
+    level: START_LEVEL,
+    exp: 0,
     affection: START_AFFECTION,
     lastPet: null,
     streak: 0,
@@ -119,6 +141,31 @@ export function petPartner(now = new Date()) {
   const before = state.affection
   save({ ...state, affection: clamp(before + gain), lastPet: today, streak, penalties: 0, upsetOn: null, lastChange: null })
   return state.affection - before
+}
+
+/**
+ * Add EXP from an adventure. Returns { levelsGained, level, evolved: { from, to } | null }.
+ * Evolves (keeping the nickname) when it reaches its evolution level.
+ */
+export function gainExp(amount) {
+  if (!state || amount <= 0) return { levelsGained: 0, level: state?.level ?? START_LEVEL, evolved: null }
+  let { level, exp, id, species } = state
+  const startLevel = level
+  exp += Math.round(amount)
+  while (level < MAX_LEVEL && exp >= expToNext(level)) {
+    exp -= expToNext(level)
+    level += 1
+  }
+  if (level >= MAX_LEVEL) exp = 0
+  let evolved = null
+  // (several levels at once could pass two evolution levels)
+  while (EVOLUTIONS[id] && level >= EVOLUTIONS[id].at) {
+    evolved = { from: evolved?.from ?? species, to: EVOLUTIONS[id].name }
+    species = EVOLUTIONS[id].name
+    id = EVOLUTIONS[id].to
+  }
+  save({ ...state, level, exp, id, species })
+  return { levelsGained: level - startLevel, level, evolved }
 }
 
 export function renamePartner(nickname) {
