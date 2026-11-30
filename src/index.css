@@ -105,3 +105,49 @@ button {
   outline: 2px solid var(--yellow);
   outline-offset: 2px;
 }
+
+/* Floating background-music button */
+.music-btn {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--muted);
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgb(29 27 32 / 0.25);
+  transition: transform 120ms ease, box-shadow 150ms ease, color 150ms ease;
+}
+
+.music-btn.is-on {
+  color: var(--red);
+  box-shadow: 0 0 0 3px var(--yellow), 0 4px 14px rgb(29 27 32 / 0.25);
+}
+
+.music-btn:active {
+  transform: scale(0.94);
+}
+
+.music-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (min-width: 560px) {
+  /* Keep it beside the centred app column on wide screens */
+  .music-btn {
+    right: max(16px, calc(50vw - 260px + 16px));
+  }
+}
+
+/* On the welcome screen, sit top-right so it doesn't cover "Get started" */
+.welcome ~ .music-btn {
+  top: calc(16px + env(safe-area-inset-top));
+  bottom: auto;
+}

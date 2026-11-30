@@ -174,7 +174,8 @@
 
 /* ---------- List grid ---------- */
 .dex-body {
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  /* extra bottom space so the floating music button never covers the last row */
+  padding: 16px 16px calc(80px + env(safe-area-inset-bottom));
 }
 
 .dex-grid {
@@ -317,7 +318,7 @@
   flex-direction: column;
   gap: 18px;
   margin-top: -24px;
-  padding: 24px 20px calc(32px + env(safe-area-inset-bottom));
+  padding: 24px 20px calc(80px + env(safe-area-inset-bottom));
   border-radius: 28px 28px 0 0;
   background: var(--white);
 }

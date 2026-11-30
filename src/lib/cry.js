@@ -1,5 +1,7 @@
 // Plays a Pokémon's cry (Ogg audio from the PokéAPI cries repo).
 // Only one cry plays at a time; starting a new one stops the last.
+import { duckMusic } from './music.js'
+
 const CRIES = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest'
 
 export const cryUrl = (id) => `${CRIES}/${id}.ogg`
@@ -12,6 +14,7 @@ export async function playCry(id, url = cryUrl(id)) {
     current?.pause()
     current = new Audio(url)
     current.volume = 0.6
+    duckMusic()
     await current.play()
     return true
   } catch {

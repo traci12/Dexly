@@ -13,6 +13,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Animated switch:** shows PokéAPI's animated sprites (Pokémon Showdown GIFs) for whatever is
   on screen — form, style, gender, Mega, Gigantamax — falling back to the still artwork when
   there's no animation. Remembered between visits.
+- **Background music:** an original 8-bit loop ("Dexly Adventure") synthesised live with the
+  Web Audio API (no audio file). Starts on the first tap, ♪ button to turn it off (remembered),
+  dips while a Pokémon cry plays, pauses when the tab is hidden.
 - **About:** description, size, generation, gender ratio, base stats.
 - **Evolution:** the family tree with how each step evolves (level, item, trade, friendship,
   region…). Form-aware: regional results branch off (Bergmite → Avalugg / Hisuian Avalugg),
@@ -46,6 +49,7 @@ src/
   lib/cache.js               localStorage for the species list (keys start with dexly:v4:)
   lib/store.js               IndexedDB key-value store for everything else
   lib/cry.js                 plays a Pokémon's cry
+  lib/music.js               background music: the song, 8-bit instruments and the player
   lib/types.js               type badge colours
   lib/prefs.js               small saved settings (e.g. animated sprites on/off)
   screens/Welcome/           start screen
