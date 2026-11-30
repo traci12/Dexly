@@ -21,7 +21,9 @@ import {
 import { readPref, writePref } from '../../lib/prefs.js'
 import { breatheSeconds, sizeScale } from '../../lib/size.js'
 import { typeStyle } from '../../lib/types.js'
+import Abilities from './Abilities.jsx'
 import Evolution from './Evolution.jsx'
+import Matchups from './Matchups.jsx'
 import Moves from './Moves.jsx'
 import './Dex.css'
 
@@ -37,6 +39,7 @@ const STAT_LABELS = {
 const MAX_STAT = 255
 const TABS = [
   { id: 'about', label: 'About' },
+  { id: 'matchups', label: 'Matchups' },
   { id: 'evolution', label: 'Evolution' },
   { id: 'moves', label: 'Moves' },
 ]
@@ -462,6 +465,7 @@ export default function DexDetail({ id, initialForm = null }) {
 
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="tab-panel">
               {tab === 'about' && <About data={data} shown={shown} generation={generation} />}
+              {tab === 'matchups' && types.length > 0 && <Matchups name={data.name} types={types} />}
               {tab === 'evolution' && (
                 <Evolution
                   shiny={shiny}
@@ -688,6 +692,8 @@ function About({ data, shown, generation }) {
 
       <GenderRatio rate={data.genderRate} />
 
+      <Abilities abilities={shown.abilities} />
+
       <h2 className="entry-section">Base stats</h2>
       <ul className="stat-list">
         {shown.stats.map((stat) => (
@@ -709,10 +715,6 @@ function About({ data, shown, generation }) {
         </li>
       </ul>
 
-      <p className="entry-source">
-        <span className="entry-source__dot" aria-hidden="true" />
-        {data.source === 'cache' ? 'Saved on this device' : 'Downloaded from PokéAPI and saved'}
-      </p>
     </>
   )
 }

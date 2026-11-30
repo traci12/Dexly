@@ -276,6 +276,11 @@ function buildForm(pokemon, { label, kind, sizeRank }, { fallbackCry, femaleAllo
     heightM: pokemon.height / 10,
     weightKg: pokemon.weight / 10,
     stats: pokemon.stats.map((stat) => ({ name: stat.stat.name, value: stat.base_stat })),
+    // Ability names (descriptions load separately, see loadAbility)
+    abilities: (pokemon.abilities ?? [])
+      .slice()
+      .sort((a, b) => a.slot - b.slot)
+      .map((a) => ({ name: a.ability.name, hidden: Boolean(a.is_hidden) })),
     art: { male, female: female ? [female] : null },
     // Some forms have no cry of their own in PokéAPI; they use the original form's cry.
     cry: pokemon.cries?.latest ?? pokemon.cries?.legacy ?? fallbackCry ?? cryUrl(pokemon.id),
@@ -290,7 +295,7 @@ async function withStyles(form, pokemon, signal) {
 
 const toForm = async (pokemon, desc, ctx) => withStyles(buildForm(pokemon, desc, ctx), pokemon, ctx.signal)
 
-const ENTRY_VERSION = 7
+const ENTRY_VERSION = 8
 
 /**
  * One Pokémon's entry: description, gender ratio, evolution chain link, and every form
@@ -635,3 +640,60 @@ const GAME_NAMES = {
 }
 
 export const gameName = (versionGroup) => GAME_NAMES[versionGroup] ?? formatName(versionGroup)
+
+// ---------- Types (battle matchups) ----------
+
+/**
+ * A type's damage relations, from PokéAPI's /type: which attacking types hit it ×2 / ×½ / ×0
+ * (`from`) and which types its moves hit ×2 / ×½ / ×0 (`to`). Saved to IndexedDB.
+ */
+export async function loadType(name) {
+  return cached(`type:1:${name}`, async () => {
+    const type = await getJson(`${API}/type/${name}`)
+    const names = (list) => list.map((t) => t.name)
+    const r = type.damage_relations
+    return {
+      name,
+      from: { double: names(r.double_damage_from), half: names(r.half_damage_from), none: names(r.no_damage_from) },
+      to: { double: names(r.double_damage_to), half: names(r.half_damage_to), none: names(r.no_damage_to) },
+    }
+  })
+}
+
+export const ALL_TYPES = [
+  'normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground',
+  'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy',
+]
+
+/**
+ * How much each attacking type hurts a Pokémon of these `types` (a list of loadType results):
+ * { fire: 2, water: 0.5, ground: 0, … } — multiplied across both types, so ×4 and ×¼ happen.
+ */
+export function defenseMultipliers(typeData) {
+  const result = Object.fromEntries(ALL_TYPES.map((t) => [t, 1]))
+  for (const type of typeData) {
+    for (const t of type.from.double) if (t in result) result[t] *= 2
+    for (const t of type.from.half) if (t in result) result[t] *= 0.5
+    for (const t of type.from.none) if (t in result) result[t] *= 0
+  }
+  return result
+}
+
+// ---------- Abilities ----------
+
+/** An ability's English name and short description. Saved to IndexedDB. */
+export async function loadAbility(name) {
+  return cached(`ability:1:${name}`, async () => {
+    const ability = await getJson(`${API}/ability/${name}`)
+    const effect = inEnglish(ability.effect_entries ?? [])[0]
+    const chance = ability.effect_chance ?? null
+    let text = effect?.short_effect ?? ''
+    if (chance !== null) text = text.replace(/\$effect_chance/g, String(chance))
+    // Newer abilities may have no effect text yet: use the latest game description instead.
+    if (!text) text = inEnglish(ability.flavor_text_entries ?? []).at(-1)?.flavor_text ?? ''
+    return {
+      name: inEnglish(ability.names ?? [])[0]?.name ?? formatName(name),
+      text: text.replace(/[\n\f\r]/g, ' ').replace(/\s+/g, ' ').trim(),
+    }
+  })
+}

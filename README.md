@@ -45,6 +45,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (‹ Home, small DEXLY logo, Rotom Phone icon), large "Pokédex" title with a count, frosted
   search + generation bar that sticks under the status bar, app tiles, and a tab bar (Home,
   Pokédex — tap again to jump to the top — and Ask Rotom). Opens with an app-launch zoom.
+- **Type filter & stat sort:** filter the list by type and sort it by number, name, total or
+  any base stat (highest first), from a bottom sheet; cards show their types and the stat being
+  sorted by. Types and stats for every species come from PokéAPI's data tables (2 small
+  downloads, saved on the device; `lib/dexStats.js`).
 - **Ask Rotom:** Rotom pops up in the Pokédex app, "scans" and recommends a Pokémon (from your
   current search / generation), showing its picture, number and types, and types out a comment
   built from its real data — its category and types plus a fun fact (size or weight compared to
@@ -70,6 +74,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   region…). Form-aware: regional results branch off (Bergmite → Avalugg / Hisuian Avalugg),
   regional forms get their own line (Hisuian Growlithe → Hisuian Arcanine, Galarian Meowth →
   Perrserker), and the line for the form you're viewing is highlighted and shown first.
+- **Matchups:** what the Pokémon (in the form you're viewing) is weak to (×4, ×2), resists
+  (×½, ×¼) and is immune to (×0), and what its own types hit super effectively — from PokéAPI's
+  /type data, saved on the device — with a battle tip from Rotom.
+- **Abilities:** each ability with its description (PokéAPI /ability), hidden ability marked.
 - **Moves:** level-up, TM/HM/TR (with numbers), egg and tutor moves, per game.
 
 **Loading:** shimmering placeholders while data and pictures load. A Pokémon's page shows its

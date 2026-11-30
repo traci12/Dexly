@@ -11,10 +11,14 @@ import { sfxHover } from '../../lib/sfx.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
 import { formatName, formatNumber, loadDexList } from '../../lib/pokeapi.js'
 import { breatheOffset, breatheSeconds } from '../../lib/size.js'
+import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
+import { typeStyle } from '../../lib/types.js'
+import FilterSheet from './FilterSheet.jsx'
+import { SORTS, statValue } from './sorts.js'
 import './Dex.css'
 
 // Kept between visits so coming back from an entry restores the filters and scroll position.
-const memory = { query: '', gen: null, scrollY: 0, limit: 0, opened: false }
+const memory = { query: '', gen: null, type: null, sort: 'number', scrollY: 0, limit: 0, opened: false }
 
 // Cards are drawn in batches as you scroll, instead of all 1025 at once.
 const BATCH = 60
@@ -37,6 +41,9 @@ export default function DexList() {
   const [attempt, setAttempt] = useState(0)
   const [query, setQuery] = useState(memory.query)
   const [gen, setGen] = useState(memory.gen)
+  const [type, setType] = useState(memory.type)
+  const [sortKey, setSortKey] = useState(memory.sort)
+  const [sheet, setSheet] = useState(false) // type / sort sheet open
   const [limit, setLimit] = useState(Math.max(BATCH, memory.limit))
   const sentinel = useRef(null)
   // The first time this visit: the app "opens" like launching an app on the phone.
@@ -44,6 +51,17 @@ export default function DexList() {
   const [asking, setAsking] = useState(false) // Rotom's recommendation open
   useEffect(() => {
     memory.opened = true
+  }, [])
+  // Every species' types and base stats (for the type filter, the stat sort and type badges).
+  const [dexStats, setDexStats] = useState(savedDexStats)
+  useEffect(() => {
+    let alive = true
+    loadDexStats()
+      .then((data) => alive && setDexStats(data))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
   }, [])
   // Heights set each card's breathing speed (bigger = slower). Until they arrive, speeds vary by id.
   const [heights, setHeights] = useState(savedHeights)
@@ -84,10 +102,21 @@ export default function DexList() {
   const visible = useMemo(() => {
     if (result.status !== 'ready') return []
     const q = query.trim().toLowerCase().replace(/^#/, '')
-    return result.items.filter(
-      (item) => (gen === null || item.gen === gen) && (!q || matches(item, q)),
+    const sort = SORTS.find((o) => o.key === sortKey) ?? SORTS[0]
+    const list = result.items.filter(
+      (item) =>
+        (gen === null || item.gen === gen) &&
+        (!q || matches(item, q)) &&
+        (type === null || dexStats?.types[item.id]?.includes(type)),
     )
-  }, [result, query, gen])
+    if (sort.key === 'name') return list.sort((a, b) => a.name.localeCompare(b.name))
+    if (sort.key !== 'number' && dexStats) {
+      const value = (item) => statValue(sort, dexStats.stats[item.id]) ?? -1
+      return list.sort((a, b) => value(b) - value(a) || a.id - b.id)
+    }
+    return list
+  }, [result, query, gen, type, sortKey, dexStats])
+  const sort = SORTS.find((o) => o.key === sortKey) ?? SORTS[0]
 
   // Draw the next batch when the bottom of the list comes near.
   useEffect(() => {
@@ -118,6 +147,18 @@ export default function DexList() {
   const chooseGen = (id) => {
     setGen(id)
     memory.gen = id
+    resetScroll()
+  }
+
+  const chooseType = (next) => {
+    setType(next)
+    memory.type = next
+    resetScroll()
+  }
+
+  const chooseSort = (next) => {
+    setSortKey(next)
+    memory.sort = next
     resetScroll()
   }
 
@@ -210,6 +251,34 @@ export default function DexList() {
             ))}
           </div>
         )}
+
+        {/* Type filter and sort (open the sheet) */}
+        {result.status === 'ready' && (
+          <div className="list-options">
+            <button
+              type="button"
+              className={`list-option${type ? ' is-set' : ''}`}
+              onClick={() => setSheet(true)}
+              disabled={!dexStats}
+            >
+              {type ? (
+                <span className="list-option__dot" style={typeStyle(type)} aria-hidden="true" />
+              ) : null}
+              {type ? <span className="list-option__type">{type}</span> : 'All types'}
+              <span aria-hidden="true">▾</span>
+            </button>
+            <button
+              type="button"
+              className={`list-option${sort.key !== 'number' ? ' is-set' : ''}`}
+              onClick={() => setSheet(true)}
+              disabled={!dexStats}
+            >
+              Sort: {sort.label}
+              <span aria-hidden="true">▾</span>
+            </button>
+            {!dexStats && <span className="list-options__wait">Loading types…</span>}
+          </div>
+        )}
       </div>
 
       <main className="dex-body">
@@ -254,10 +323,24 @@ export default function DexList() {
                   onPointerEnter={(event) => event.pointerType !== 'touch' && sfxHover(item.id)}
                 >
                   <span className="dex-card__num">{formatNumber(item.id)}</span>
+                  {sort.short && dexStats?.stats[item.id] && (
+                    <span className="dex-card__stat">
+                      {sort.short} <b>{statValue(sort, dexStats.stats[item.id])}</b>
+                    </span>
+                  )}
                   <span className="dex-card__art" style={breatheStyle(item.id, heights)}>
                     <CardArt id={item.id} />
                   </span>
                   <span className="dex-card__name">{formatName(item.name)}</span>
+                  {dexStats?.types[item.id] && (
+                    <span className="dex-card__types">
+                      {dexStats.types[item.id].map((t) => (
+                        <span key={t} className="dex-card__type" style={typeStyle(t)}>
+                          {t}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 </a>
               </li>
             ))}
@@ -300,6 +383,16 @@ export default function DexList() {
           Ask Rotom
         </button>
       </nav>
+
+      {sheet && (
+        <FilterSheet
+          type={type}
+          sortKey={sortKey}
+          onType={chooseType}
+          onSort={chooseSort}
+          onClose={() => setSheet(false)}
+        />
+      )}
 
       {asking && (
         <RotomPick pool={visible.length > 0 ? visible : result.items} onClose={() => setAsking(false)} />
