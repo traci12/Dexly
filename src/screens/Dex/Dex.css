@@ -1344,3 +1344,21 @@
   width: 22px;
   height: 22px;
 }
+
+/* Shiny uses the same round toggle as Mega / Gigantamax: faded when off, gold when on */
+.form-toggle--shiny .shiny-btn__icon {
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+  opacity: 0.55;
+  transition: color 150ms ease, opacity 150ms ease;
+}
+
+.form-toggle--shiny:hover .shiny-btn__icon {
+  opacity: 0.85;
+}
+
+.form-toggle--shiny[aria-pressed='true'] .shiny-btn__icon {
+  color: var(--yellow-dark);
+  opacity: 1;
+}

@@ -337,13 +337,13 @@ export default function DexDetail({ id, initialForm = null }) {
             </button>
             <button
               type="button"
-              className="shiny-btn"
+              className="form-toggle form-toggle--row form-toggle--shiny"
               aria-pressed={shiny}
               onClick={toggleShiny}
+              aria-label="Shiny colours"
               title={shiny ? 'Shiny colours on' : 'Shiny colours off'}
             >
               <span className="shiny-btn__icon" style={{ '--icon': `url(${shinyIcon})` }} aria-hidden="true" />
-              Shiny
             </button>
             {megaForms.length > 0 && (
               <button
