@@ -41,6 +41,14 @@ const paths = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  // a door with an arrow leaving through it
+  exit: (
+    <>
+      <path d="M13 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21H13" />
+      <path d="M9.5 12H21" />
+      <path d="M17.5 8.5 21 12l-3.5 3.5" />
+    </>
+  ),
   pc: (
     <>
       <rect x="3" y="4" width="18" height="12" rx="2" />

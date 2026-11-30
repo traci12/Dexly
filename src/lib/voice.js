@@ -32,8 +32,8 @@ if (synth) {
   window.addEventListener('keydown', onFirstGesture)
 }
 
-// Turn the written chatter into something speech can say: electric noises become "bzz",
-// symbols are read out, emoji dropped.
+// Turn the written chatter into something speech can say: electric noises in Rotom's own
+// pronunciation, symbols read out, emoji dropped.
 export function speakable(text) {
   return text
     .replace(/[⚡▼✕]/g, '')
@@ -43,7 +43,15 @@ export function speakable(text) {
     .replace(/×(\d)/g, 'times $1')
     .replace(/\bR(r+)otom/g, 'Rotom')
     .replace(/\bVr+m\b/gi, 'vroom')
-    .replace(/\b(?:[BbKk]?[Zz]{2,}[a-zA-Z]*|[Zz]i|Bz+r+t)(?:-(?:[Zz]i|[Zz]{2,}[a-zA-Z]*|bz+[a-z]*|BZ+T))*\b/g, 'bzz')
+    // Rotom's electric noises, said the Rotom way: Bzzt → "bizizit", Zzt → "zizit",
+    // Bzzrt → "bizizirit" (the spelling on screen stays the same)
+    .replace(/\b([BbKk]?)[Zz]{2,}([Rr]*)(ap|AP|[Tt])?\b/g, (_, lead, r, end = '') => {
+      const start = { b: 'bi', k: 'ki' }[lead.toLowerCase()] ?? ''
+      if (r) return `${start}zizirit`
+      if (/ap/i.test(end)) return `${start}zizap`
+      return `${start}zizi${end ? 't' : ''}`
+    })
+    .replace(/(zi|zit|zap|rit)-(?=\w)/gi, '$1 ')
     .replace(/\s+/g, ' ')
     .trim()
 }

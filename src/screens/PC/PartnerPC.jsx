@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import AppTabBar from '../../components/AppTabBar.jsx'
+import Icon from '../../components/Icon.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import usePartner from '../../hooks/usePartner.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
@@ -316,7 +317,8 @@ function PCBox({ partner }) {
         </p>
         {!releasing ? (
           <button type="button" className="partner-release" onClick={() => setReleasing(true)}>
-            Release {name}…
+            <Icon name="exit" size={16} />
+            Release {name}
           </button>
         ) : (
           <div className="partner-release-confirm">
@@ -328,6 +330,7 @@ function PCBox({ partner }) {
                 releasePartner()
               }}
             >
+              <Icon name="exit" size={15} />
               Release
             </button>
             <button type="button" onClick={() => setReleasing(false)}>
