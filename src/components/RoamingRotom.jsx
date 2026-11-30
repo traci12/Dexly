@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react'
 
 import { playCry } from '../lib/cry.js'
-import { artworkUrl } from '../lib/pokeapi.js'
+import { artworkUrl, SPRITES } from '../lib/pokeapi.js'
 import './RoamingRotom.css'
 
 const ROTOM = 479
-const SIZE = 96 // px at scale 1
+// Rotom's animated sprite (Pokémon Showdown GIF, 105×70), drawn at 2× with crisp pixels.
+const SPRITE = `${SPRITES}/other/showdown/${ROTOM}.gif`
+const W = 210
+const H = 140
 
 const rand = (min, max) => min + Math.random() * (max - min)
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -28,6 +31,8 @@ export default function RoamingRotom({ avoidBottom = 0 }) {
 
   useEffect(() => {
     avoidRef.current = avoidBottom
+    // The panel just slid up: zip out from behind it right away.
+    if (avoidBottom) kickRef.current?.()
   }, [avoidBottom])
 
   useEffect(() => {
@@ -45,16 +50,17 @@ export default function RoamingRotom({ avoidBottom = 0 }) {
       return { width, height: Math.max(160, height - avoidRef.current - (avoidRef.current ? 12 : 0)) }
     }
 
-    const place = ({ x, y, s }) => `translate(${x - SIZE / 2}px, ${y - SIZE / 2}px) scale(${s})`
+    const place = ({ x, y, s }) => `translate(${x - W / 2}px, ${y - H / 2}px) scale(${s})`
 
     // Somewhere new, far enough away to feel like a zip. Sometimes a "zoom in" up close.
     const pickTarget = () => {
       const { width, height } = bounds()
       const zoom = Math.random() < 0.22
-      const s = zoom ? rand(2, 2.7) : rand(0.55, 1.05)
-      const margin = (SIZE * s) / 2 + 8
-      const clampX = (v) => Math.min(width - margin, Math.max(margin, v))
-      const clampY = (v) => Math.min(height - margin, Math.max(margin, v))
+      const s = zoom ? rand(1.3, 1.75) : rand(0.5, 0.85)
+      const mx = (W * s) / 2 + 8
+      const my = (H * s) / 2 + 8
+      const clampX = (v) => Math.min(width - mx, Math.max(mx, v))
+      const clampY = (v) => Math.min(height - my, Math.max(my, v))
       if (zoom) return { x: clampX(width / 2 + rand(-40, 40)), y: clampY(height * 0.42 + rand(-50, 50)), s, zoom }
       let best = null
       for (let i = 0; i < 6; i++) {
@@ -110,7 +116,7 @@ export default function RoamingRotom({ avoidBottom = 0 }) {
 
     const dash = async (target) => {
       const points = zigzag(pos, target)
-      // Face the way it's going (the artwork looks left).
+      // Face the way it's going (the sprite looks left).
       face.style.transform = target.x > pos.x ? 'scaleX(-1)' : 'scaleX(1)'
       rotom.classList.add('is-dashing')
       flashBolt(points)
@@ -138,7 +144,7 @@ export default function RoamingRotom({ avoidBottom = 0 }) {
     async function roam() {
       // Appear somewhere with a spark.
       const { width, height } = bounds()
-      pos = { x: rand(width * 0.2, width * 0.8), y: rand(height * 0.15, height * 0.6), s: 0.8 }
+      pos = { x: rand(width * 0.25, width * 0.75), y: rand(height * 0.15, height * 0.6), s: 0.65 }
       rotom.style.transform = place(pos)
       await wait(900)
       if (!alive) return
@@ -195,7 +201,19 @@ export default function RoamingRotom({ avoidBottom = 0 }) {
         }}
       >
         <span className="rotom-roam__face" ref={faceRef}>
-          <img src={artworkUrl(ROTOM)} alt="" width={SIZE} height={SIZE} crossOrigin="anonymous" draggable="false" />
+          <img
+            src={SPRITE}
+            alt=""
+            width={W}
+            height={H}
+            crossOrigin="anonymous"
+            draggable="false"
+            // No sprite reachable: use the official artwork instead.
+            onError={(event) => {
+              const img = event.currentTarget
+              if (!img.src.endsWith('.png')) img.src = artworkUrl(ROTOM)
+            }}
+          />
         </span>
       </button>
     </div>

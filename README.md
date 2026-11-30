@@ -28,7 +28,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Rotom Phone touches:** the Rotom Phone (PokéAPI item icon) is the Pokédex badge beside the
   list title and the buzzing loading indicator. On the start screen a Rotom roams around: it
   zips from spot to spot along a lightning path (bolt + sparks), sometimes zooms up close and
-  grows big, and plays its cry when tapped.
+  grows big, and plays its cry when tapped. It uses Rotom's animated sprite (Showdown GIF, crisp pixels).
 - **Scanner grid:** the red header has a fine grid drifting slowly with a glowing scan line
   sweeping down, like a Pokédex screen. Always moves.
 - **About:** description, size, generation, gender ratio, base stats.

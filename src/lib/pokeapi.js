@@ -3,7 +3,7 @@ import { cryUrl } from './cry.js'
 import { storeGet, storeSet } from './store.js'
 
 const API = 'https://pokeapi.co/api/v2'
-const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon'
+export const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon'
 
 export const spriteUrl = (id) => `${SPRITES}/${id}.png`
 export const artworkUrl = (id) => `${SPRITES}/other/official-artwork/${id}.png`
