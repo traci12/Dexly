@@ -1,12 +1,12 @@
 # Dexly
 
-Mobile-first React (Vite) app styled as a retro handheld. **Start** opens an index of every
-Pokémon species from [PokéAPI](https://pokeapi.co); tap one for its types, size, description
-and base stats.
+Mobile-first React (Vite) app for browsing every Pokémon from [PokéAPI](https://pokeapi.co):
+search by name or number, filter by generation, and open any Pokémon for its artwork, types,
+description, size, base stats and cry.
 
 Data from PokéAPI is saved in the browser's local storage after the first pull (the full list
-once, and each Pokémon the first time it's opened), so repeat visits don't call the API again.
-Sprites load from the PokéAPI sprites repo and are cached by the browser.
+with generations once, and each Pokémon the first time it's opened), so repeat visits don't call
+the API again. Images and cries are cached by the browser.
 
 ## Run it
 
@@ -22,14 +22,16 @@ Open the URL Vite prints. For a phone view, use your browser's device toolbar (F
 ```
 src/
   App.jsx                    picks the screen from the URL hash (#/, #/dex, #/dex/25)
-  index.css                  colour tokens and base styles
-  components/Device.jsx      the handheld shell; screens render on its display
+  index.css                  colour tokens, Inter font, base styles
   components/Button.jsx      shared button
+  components/Icon.jsx        inline SVG icons
   hooks/useHashRoute.js      tiny hash router
-  lib/pokeapi.js             PokéAPI client (list + entry), saves results locally
-  lib/cache.js               localStorage wrapper (keys start with dexly:v1:)
+  lib/pokeapi.js             PokéAPI client (list + generations, entries), saves results locally
+  lib/cache.js               localStorage wrapper (keys start with dexly:v2:)
+  lib/cry.js                 plays a Pokémon's cry
+  lib/types.js               type badge colours
   screens/Welcome/           start screen
-  screens/Dex/               list (with search) and entry detail screens
+  screens/Dex/               list (search + generation filter) and detail screens
 ```
 
 ## Hosting

@@ -1,7 +1,19 @@
 // Small wrapper around localStorage for data pulled from PokéAPI.
-// Bump VERSION if the saved shape changes, so old entries are ignored.
-const VERSION = 'v1'
+// Bump VERSION when the saved shape changes; entries from older versions are removed.
+const VERSION = 'v2'
 const PREFIX = `dexly:${VERSION}:`
+
+function removeOldVersions() {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('dexly:') && !key.startsWith(PREFIX))
+      .forEach((key) => localStorage.removeItem(key))
+  } catch {
+    // Storage unavailable; nothing to clean.
+  }
+}
+
+removeOldVersions()
 
 export function readCache(key) {
   try {
