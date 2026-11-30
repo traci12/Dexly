@@ -709,3 +709,73 @@ export async function loadAbility(name) {
     }
   })
 }
+
+// ---------- Battle moves ----------
+
+/**
+ * A move as battles need it: type, physical/special/status, power, accuracy, PP, priority, and
+ * the stat changes it makes (to the user or the target). Saved to IndexedDB.
+ */
+export async function loadBattleMove(name) {
+  return cached(`bmove:1:${name}`, async () => {
+    const move = await getJson(`${API}/move/${name}`)
+    return {
+      id: name,
+      name: inEnglish(move.names ?? [])[0]?.name ?? formatName(move.name),
+      type: move.type?.name ?? 'normal',
+      category: move.damage_class?.name ?? 'physical',
+      power: move.power ?? null,
+      accuracy: move.accuracy ?? null,
+      pp: move.pp ?? 10,
+      priority: move.priority ?? 0,
+      target: move.target?.name ?? 'selected-pokemon',
+      effect: move.meta?.category?.name ?? null, // damage, damage+lower, net-good-stats, heal, …
+      statChanges: (move.stat_changes ?? []).map((c) => ({ stat: c.stat.name, change: c.change })),
+      statChance: move.meta?.stat_chance ?? 0, // 0 = always
+      drain: move.meta?.drain ?? 0, // % of damage dealt: + heals the user, − is recoil
+      healing: move.meta?.healing ?? 0, // % of max HP
+      critRate: move.meta?.crit_rate ?? 0,
+      minHits: move.meta?.min_hits ?? null,
+      maxHits: move.meta?.max_hits ?? null,
+    }
+  })
+}
+
+// Which game's level-up moves to use, best first: the newest main games (older Japanese-only
+// releases like Red/Green last; any game not listed comes before those, newest first).
+const LEARNSET_GAMES = [
+  'scarlet-violet',
+  'legends-za',
+  'sword-shield',
+  'brilliant-diamond-shining-pearl',
+  'ultra-sun-ultra-moon',
+  'sun-moon',
+  'lets-go-pikachu-lets-go-eevee',
+  'omega-ruby-alpha-sapphire',
+  'x-y',
+  'legends-arceus',
+]
+const gameRank = (vg, i) => {
+  const at = LEARNSET_GAMES.indexOf(vg)
+  if (at >= 0) return at
+  return (vg.endsWith('-japan') ? 2000 : 1000) + i
+}
+
+/**
+ * The moves a Pokémon learns by levelling up, from the best game that has them (see above):
+ * [{ name, level }] (level 1 for moves it starts with or learns on evolving).
+ */
+export async function learnset(id) {
+  const data = await loadPokemon(id)
+  const { versionGroups, list } = data.forms[0].moves
+  const games = versionGroups.map((vg, i) => [vg, gameRank(vg, i)]).sort((a, b) => a[1] - b[1]).map(([vg]) => vg)
+  for (const vg of games) {
+    const moves = []
+    for (const [name, details] of list) {
+      const hit = details.find(([group, method]) => group === vg && method === 'level-up')
+      if (hit) moves.push({ name, level: Math.max(1, hit[2]) })
+    }
+    if (moves.length) return moves.sort((a, b) => a.level - b.level)
+  }
+  return []
+}

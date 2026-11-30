@@ -308,6 +308,24 @@ export function sfxGrumble() {
   tone(ctx, { type: 'square', from: 220, to: 160, at: 0.05, length: 0.25, volume: 0.03 })
 }
 
+/** A stat rises (up = true): quick climbing chirps; or falls: falling ones. */
+export function sfxStat(up = true) {
+  const ctx = out()
+  if (!ctx) return
+  for (let i = 0; i < 4; i++) {
+    const from = up ? 500 + i * 160 : 1100 - i * 160
+    tone(ctx, { type: 'triangle', from, to: from * (up ? 1.4 : 0.7), at: i * 0.07, length: 0.08, volume: 0.05 })
+  }
+}
+
+/** Learned a new move: a short bright fanfare. */
+export function sfxLearn() {
+  const ctx = out()
+  if (!ctx) return
+  tune(ctx, [[79, 1], [84, 1], [88, 1], [91, 3]], { beat: 0.09, type: 'square', volume: 0.06 })
+  tune(ctx, [[67, 3], [72, 3]], { beat: 0.09, type: 'triangle', volume: 0.05 })
+}
+
 // ---------- Rotom form effects on the start screen ----------
 
 /** Heat Rotom: a roaring whoosh of fire with crackles. */

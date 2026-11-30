@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 
+import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
-import { REGIONS, regionById, scanForPokemon, simulateBattle } from '../../lib/adventure.js'
+import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
+import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
+import { basicMoves, learnOnLevelUp, movesAt } from '../../lib/moves.js'
 import { setBattleMusic } from '../../lib/music.js'
 import {
   battleEmotion,
@@ -18,6 +21,7 @@ import {
   partnerName,
   restLeft,
   restSeconds,
+  setPartnerMoves,
   startRest,
 } from '../../lib/partner.js'
 import { artworkUrl, formatName, SPRITES } from '../../lib/pokeapi.js'
@@ -32,10 +36,12 @@ import {
   sfxGrumble,
   sfxHeal,
   sfxHit,
+  sfxLearn,
   sfxLevelUp,
   sfxLose,
   sfxRadar,
   sfxRun,
+  sfxStat,
   sfxWin,
 } from '../../lib/sfx.js'
 import { loadTypeChart } from '../../lib/teamAnalysis.js'
@@ -44,7 +50,8 @@ import RegionScene from './RegionScene.jsx'
 
 const front = (id) => `${SPRITES}/other/showdown/${id}.gif`
 const back = (id) => `${SPRITES}/other/showdown/back/${id}.gif`
-const TURN_MS = 1150
+// how long each battle message stays up: long enough to read it
+const eventMs = (text) => Math.max(1150, 450 + text.length * 24)
 const CHANSEY = 113
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
@@ -54,6 +61,13 @@ function savedRegion() {
   if (typeof saved === 'number') return REGIONS.find((r) => r.gens[0] === saved && !r.extra)?.id ?? 'kanto'
   return regionById(saved).id
 }
+
+// A promise's value, or null if it takes longer than `ms`.
+const within = (promise, ms) => Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))])
+
+// a hint on each move button: how well it works on the wild Pokémon
+const EFFECT_HINT = (m) =>
+  m === 0 ? ['✕ No effect', 'is-none', 'No effect'] : m >= 2 ? ['▲ Super', 'is-super', 'Super effective'] : m < 1 ? ['▼ Weak', 'is-weak', 'Not very effective'] : null
 
 function HpBar({ value }) {
   const tone = value > 50 ? 'is-good' : value > 20 ? 'is-mid' : 'is-low'
@@ -81,6 +95,10 @@ export default function Adventure({ partner, items }) {
   const [hit, setHit] = useState(null) // 'partner' | 'wild' while an attack lands
   const [line, setLine] = useState({ text: '', voice: true })
   const [evolution, setEvolution] = useState(null) // { fromId, toId, from, to }
+  const [fight, setFight] = useState(null) // the battle (lib/battle.js) while it lasts
+  const [acting, setActing] = useState(false) // a turn is playing out
+  const [statFx, setStatFx] = useState(null) // { on: 'partner' | 'wild', up }
+  const wildMoves = useRef(null) // promise of the wild Pokémon's moves
   const timers = useRef([])
   const [, setTick] = useState(0)
   const resting = isResting(partner)
@@ -98,6 +116,9 @@ export default function Adventure({ partner, items }) {
     }, 1000)
     return () => clearInterval(timer)
   }, [partner.restUntil])
+
+  // The moves your partner knows (real ones from PokéAPI)
+  const myMoves = usePartnerMoves(partner)
 
   const name = partnerName(partner)
   const regionName = regionById(region).name
@@ -174,6 +195,7 @@ export default function Adventure({ partner, items }) {
       }
       setWild(found)
       setPhase('found')
+      wildMoves.current = movesAt(found.item.id, found.level).catch(() => null)
       sfxEncounter(found.rarity)
       later(() => playCry(found.item.id), found.rarity === 'legendary' ? 1900 : 650)
       const wildName = formatName(found.item.name)
@@ -195,67 +217,135 @@ export default function Adventure({ partner, items }) {
     say('Got away safely! Bzzt!')
   }
 
-  const battle = () => {
+  const battle = async () => {
     if (phase !== 'found' || !wild) return
     const wildName = formatName(wild.item.name)
-    const result = simulateBattle({
-      partner,
-      partnerName: name,
-      partnerTypes,
-      partnerStats,
-      wild,
-      wildName,
+    setPhase('battle')
+    setActing(true)
+    sfxBattleStart()
+    say(`Go, ${name}!`, false)
+    const foeMoves = await within(wildMoves.current ?? Promise.resolve(null), 4000)
+    const start = createBattle({
+      partner: { name, level: partner.level, types: partnerTypes, stats: partnerStats, moves: myMoves?.length ? myMoves : basicMoves(partnerTypes) },
+      wild: { name: wildName, level: wild.level, types: wild.types, stats: wild.stats, moves: foeMoves?.length ? foeMoves : basicMoves(wild.types) },
       chart,
       mods,
     })
-    setPhase('battle')
-    sfxBattleStart()
-    say(`Go, ${name}!`, false)
-    result.turns.forEach((turn, i) => {
-      later(() => {
-        say(turn.text, false)
-        setHp({ partner: turn.hpPartner, wild: turn.hpWild })
-        if (turn.skip) {
-          sfxGrumble()
-          return
-        }
-        if (turn.miss) {
-          sfxRun()
-          return
-        }
-        setHit(turn.by === 'partner' ? 'wild' : 'partner')
-        sfxHit(turn.crit ? Math.max(2, turn.m) : turn.m)
-        if (turn.faint) later(sfxFaint, 380)
-        later(() => setHit(null), 450)
-      }, 900 + i * TURN_MS)
-    })
-    const end = 900 + result.turns.length * TURN_MS + 900
-    // 1. win / lose
+    setFight(start)
+    later(() => document.querySelector('.moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     later(() => {
-      battleEmotion(result.won)
-      if (result.won) {
-        setPhase('won')
-        sfxWin()
-        later(() => playCry(partner.id), 900)
-        say(`The wild ${wildName} fainted! ${name} won! Bzzt!`)
-      } else {
-        setPhase('lost')
-        sfxLose()
-        say(`${name} fainted… Zzt. Don’t worry, it still learned something!`)
+      setActing(false)
+      say(`What will ${name} do?`, false)
+    }, 700)
+  }
+
+  // Show one thing that happened in a turn: the message, HP, a hit, a sound.
+  const showEvent = (event) => {
+    say(event.text, false)
+    setHp({ partner: event.hpPartner, wild: event.hpWild })
+    switch (event.kind) {
+      case 'skip':
+        sfxGrumble()
+        break
+      case 'miss':
+      case 'ran':
+        sfxRun()
+        break
+      case 'heal':
+        sfxHeal()
+        break
+      case 'stat-up':
+      case 'stat-down':
+        sfxStat(event.kind === 'stat-up')
+        setStatFx({ on: event.statOn, up: event.kind === 'stat-up' })
+        later(() => setStatFx(null), 900)
+        break
+      case 'faint':
+        sfxFaint()
+        break
+      case 'move': {
+        const on = event.recoilOn ?? (event.by === 'partner' ? 'wild' : 'partner')
+        setHit(on)
+        sfxHit(event.crit ? Math.max(2, event.m) : event.m)
+        later(() => setHit(null), 450)
+        break
       }
-    }, end)
-    // 2. EXP (the bar fills with a sweep), level up
+      default:
+    }
+  }
+
+  // Your turn: a move (index) or { run: true }.
+  const choose = (action) => {
+    if (!fight || acting || fight.over) return
+    const { battle: next, events } = resolveTurn(fight, action)
+    setFight(next)
+    setActing(true)
+    let at = 0
+    for (const event of events) {
+      later(() => showEvent(event), at)
+      at += eventMs(event.text)
+    }
+    later(() => {
+      if (next.over === 'ran') {
+        setFight(null)
+        setActing(false)
+        setPhase('idle')
+        setWild(null)
+        setHp({ partner: 100, wild: 100 })
+        say('Got away safely! Bzzt!')
+      } else if (next.over) finish(next.over === 'won')
+      else {
+        setActing(false)
+        say(`What will ${name} do?`, false)
+      }
+    }, at)
+  }
+
+  // The battle is over: win / lose, EXP, level up, new moves, evolution.
+  const finish = (won) => {
+    const wildName = formatName(wild.item.name)
+    const exp = battleExp(wild, won)
+    setActing(false)
+    setFight(null)
+    battleEmotion(won)
+    if (won) {
+      setPhase('won')
+      sfxWin()
+      later(() => playCry(partner.id), 900)
+      say(`${name} defeated the wild ${wildName}! Bzzt!`)
+    } else {
+      setPhase('lost')
+      sfxLose()
+      say(`${name} fainted… Zzt. Don’t worry, it still learned something!`)
+    }
     later(() => {
       const before = partner
-      const gained = gainExp(result.exp)
+      const gained = gainExp(exp)
       sfxExp(0.9)
       const grew = gained.levelsGained ? ` ${name} grew to Lv. ${gained.level}!` : ''
-      if (!result.won) {
+      if (!won) {
         const seconds = startRest()
-        say(`${name} gained ${result.exp} EXP.${grew} Chansey will take care of it — rest for ${clock(seconds)}. Zzt.`)
-      } else say(`${name} gained ${result.exp} EXP.${grew}`)
+        say(`${name} gained ${exp} EXP.${grew} Chansey will take care of it — rest for ${clock(seconds)}. Zzt.`)
+      } else say(`${name} gained ${exp} EXP.${grew}`)
       if (gained.levelsGained) later(sfxLevelUp, 950)
-      // 3. evolution
+
+      // new moves from the levels it just reached (as its new species, if it evolved)
+      const now = getPartner()
+      const learning = gained.levelsGained
+        ? learnOnLevelUp(now.id, now.moves ?? myMoves?.map((m) => m.id) ?? [], before.level, gained.level).catch(() => null)
+        : null
+      const announceMoves = async () => {
+        const result = await within(learning ?? Promise.resolve(null), 5000)
+        if (!result?.changes.length) return
+        setPartnerMoves(result.moves)
+        const who = partnerName(getPartner())
+        const lines = result.changes.map((c) =>
+          c.forgot ? `1, 2 and… poof! ${who} forgot ${c.forgot} and learned ${c.learned}!` : `${who} learned ${c.learned}!`,
+        )
+        sfxLearn()
+        say(`${lines.join(' ')} Bzzt!`)
+      }
+
       if (gained.evolved) {
         later(() => {
           setPhase('evolving')
@@ -274,17 +364,19 @@ export default function Adventure({ partner, items }) {
           setPhase('idle')
           setEvolution(null)
           setWild(null)
+          announceMoves()
         }, 9800)
-      }
-    }, end + 2300)
+      } else if (learning) later(announceMoves, 2600)
+    }, 2300)
   }
 
   const expNeed = expToNext(partner.level)
+  const struggling = Boolean(fight) && fight.me.moves.every((m) => m.ppLeft === 0)
   const showWild = wild && phase !== 'idle' && phase !== 'scanning' && phase !== 'nothing' && phase !== 'evolving'
 
   return (
     <div className="adventure">
-      <div className="gen-filter adventure-regions" role="group" aria-label="Region">
+      <div className={`gen-filter adventure-regions${phase === 'battle' ? ' is-hidden' : ''}`} role="group" aria-label="Region">
         {REGIONS.map((r) => (
           <button
             key={r.id}
@@ -350,7 +442,7 @@ export default function Adventure({ partner, items }) {
             </div>
             <img
               key={wild.item.id}
-              className={`field__wild${hit === 'wild' ? ' is-hit' : ''}${hp.wild === 0 ? ' is-fainted' : ''}`}
+              className={`field__wild${hit === 'wild' ? ' is-hit' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
               src={front(wild.item.id)}
               alt={formatName(wild.item.name)}
               crossOrigin="anonymous"
@@ -368,7 +460,7 @@ export default function Adventure({ partner, items }) {
         ) : (
           <img
             key={partner.id}
-            className={`field__partner${hit === 'partner' ? ' is-hit' : ''}${hp.partner === 0 ? ' is-fainted' : ''}`}
+            className={`field__partner${hit === 'partner' ? ' is-hit' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(partner.id)}
             alt={name}
             crossOrigin="anonymous"
@@ -408,30 +500,67 @@ export default function Adventure({ partner, items }) {
         {narration.shown}
       </p>
 
-      <div className="adventure__actions">
-        {phase === 'found' ? (
-          <>
-            <button type="button" className="adventure__go" onClick={battle} data-sfx="off">
-              Battle!
-            </button>
-            <button type="button" className="adventure__run" onClick={run}>
-              Run
-            </button>
-          </>
-        ) : (
-          <button type="button" className="adventure__go" onClick={scan} disabled={!ready || busy || resting} data-sfx="off">
-            {resting
-              ? `Resting… ${clock(left)}`
-              : phase === 'scanning'
-                ? 'Scanning…'
-                : busy
-                  ? '…'
-                  : phase === 'idle'
-                    ? 'Scan surroundings'
-                    : 'Scan again'}
+      {phase === 'battle' ? (
+        <div className="moves" role="group" aria-label={`${name}’s moves`}>
+          {(fight?.me.moves ?? []).map((move, i) => {
+            const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []))
+            const outOfPp = move.ppLeft === 0
+            return (
+              <button
+                key={move.id}
+                type="button"
+                className={`move${hint ? ' has-hint' : ''}`}
+                style={typeStyle(move.type)}
+                aria-label={`${move.name}, ${move.type}, ${move.category === 'status' ? 'status move' : `power ${move.power}`}, PP ${move.ppLeft} of ${move.pp}${hint ? `, ${hint[2]}` : ''}`}
+                onClick={() => choose({ move: i })}
+                disabled={acting || (outOfPp && !struggling)}
+              >
+                <span className="move__name">{move.name}</span>
+                <span className="move__meta">
+                  <span className="move__type">{move.type}</span>
+                  <span>{move.category === 'status' ? 'Status' : `Pow ${move.power}`}</span>
+                </span>
+                <span className={`move__pp${outOfPp ? ' is-out' : ''}`}>
+                  PP {move.ppLeft}/{move.pp}
+                </span>
+                {hint && (
+                  <span className={`move__hint ${hint[1]}`} aria-hidden="true">
+                    {hint[0]}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+          <button type="button" className="adventure__run moves__run" onClick={() => choose({ run: true })} disabled={acting || !fight}>
+            Run
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="adventure__actions">
+          {phase === 'found' ? (
+            <>
+              <button type="button" className="adventure__go" onClick={battle} data-sfx="off">
+                Battle!
+              </button>
+              <button type="button" className="adventure__run" onClick={run}>
+                Run
+              </button>
+            </>
+          ) : (
+            <button type="button" className="adventure__go" onClick={scan} disabled={!ready || busy || resting} data-sfx="off">
+              {resting
+                ? `Resting… ${clock(left)}`
+                : phase === 'scanning'
+                  ? 'Scanning…'
+                  : busy
+                    ? '…'
+                    : phase === 'idle'
+                      ? 'Scan surroundings'
+                      : 'Scan again'}
+            </button>
+          )}
+        </div>
+      )}
       {!ready && <p className="adventure__wait">Loading Pokémon data…</p>}
     </div>
   )

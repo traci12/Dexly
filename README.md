@@ -86,9 +86,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
   Paldea, Hisui) and scan with Rotom's radar: a wild Pokémon from that region appears — its level
   within 2 of your partner's, the same evolution stage or lower, never mythical; pseudo-legendary
-  lines are very rare (×0.03) and legendaries extremely rare (×0.003). Battle it (levels, base
-  stats, type matchups, a small trainer bonus and your hearts decide it, shown turn by turn with
-  HP bars) for EXP, or run. Species facts come from PokéAPI's `pokemon_species` table
+  lines are very rare (×0.03) and legendaries extremely rare (×0.003). Battle it for EXP, or run. Species facts come from PokéAPI's `pokemon_species` table
   (`lib/adventure.js`, `screens/PC/Adventure.jsx`). Each region (Kanto … Paldea, plus Hisui —
   ancient Sinnoh with its own species) has its own drawn battle background
   (`screens/PC/RegionScene.jsx`), and every moment has a synthesised sound: radar pings,
@@ -100,7 +98,20 @@ search by name or number and filter by generation. Each Pokémon's page has:
   in 30 s or 15+ a day) annoys it and costs affection (−1 each, up to −5 a day). In battle,
   affection raises its critical-hit rate and speed — more in a happy mood — while a bad mood
   slows it, makes it disobey (skips its attack) and sometimes refuse to go on an adventure.
-  Battles are simulated hit by hit from stats, levels, types, crits and misses.
+- **Choose your moves:** battles are turn by turn (`lib/battle.js`). Each turn you pick one of
+  your partner's 4 moves — each button shows its type, power, PP and whether it's super
+  effective, weak or has no effect on the wild Pokémon — or try to Run (always works if you're
+  faster, otherwise likelier with every try). The wild Pokémon fights back with its own real
+  moves. Turn order follows priority then Speed; damage uses the games' formula (Attack vs
+  Defense for physical moves, Sp. Atk vs Sp. Def for special ones, same-type bonus, type
+  effectiveness, critical hits, random spread); moves have accuracy and PP (Struggle when it's
+  out); Growl, Tail Whip, Growth, Smokescreen and the like change stats by stages; healing,
+  draining, recoil, multi-hit and high-crit moves work too; Fake Out only works on the first turn.
+- **Learning moves:** your partner knows its real level-up moves from PokéAPI (Scarlet/Violet
+  learnsets first, then the newest other games), the latest 4 it can use. Levelling up teaches
+  new ones — Rotom announces them ("Charmander forgot Growl and learned Dragon Breath!"); a full
+  set forgets its weakest move, never an attack for a status move. The PC Box card lists them
+  (`lib/moves.js`, `loadBattleMove`/`learnset` in `lib/pokeapi.js`, saved in IndexedDB).
 - **Rest with Chansey:** if your partner loses, Chansey heals it before the next adventure —
   1 minute at Lv. 3, longer the stronger it gets (≈1.5 min at Lv. 16, ≈5 min at Lv. 100).
 - **Hisui in the Pokédex:** the Pokémon first found in Hisui (Wyrdeer, Kleavor, Ursaluna,

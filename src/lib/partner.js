@@ -170,6 +170,11 @@ export function gainExp(amount) {
   return { levelsGained: level - startLevel, level, evolved }
 }
 
+/** Save the moves your partner knows (move ids, up to 4; see lib/moves.js). */
+export function setPartnerMoves(moves) {
+  if (state) save({ ...state, moves: moves.slice(0, 4) })
+}
+
 export function renamePartner(nickname) {
   if (state) save({ ...state, nickname: nickname?.trim() || null })
 }

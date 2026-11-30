@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.jsx'
 import Adventure from './Adventure.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import usePartner from '../../hooks/usePartner.js'
+import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
@@ -386,6 +387,7 @@ function PCBox({ partner }) {
             </dd>
           </div>
         </dl>
+        <KnownMoves partner={partner} />
         <p className="partner-card__tip">
           Visit once a day and tap {name} to grow your bond. Miss 3 days in a row and it will feel let down.
         </p>
@@ -414,6 +416,27 @@ function PCBox({ partner }) {
         )}
       </section>
     </>
+  )
+}
+
+// The 4 moves your partner knows (it learns new ones as it levels up in the Adventure).
+function KnownMoves({ partner }) {
+  const moves = usePartnerMoves(partner)
+  if (!moves) return null
+  return (
+    <div className="partner-moves">
+      <span className="partner-moves__title">Moves</span>
+      <ul>
+        {moves.map((m) => (
+          <li key={m.id} style={typeStyle(m.type)}>
+            <b>{m.name}</b>
+            <span>
+              {m.category === 'status' ? 'Status' : `Pow ${m.power}`} · PP {m.pp}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

@@ -1,0 +1,299 @@
+import { multiplier } from './teamAnalysis.js'
+
+// Turn-by-turn battles in the Adventure.
+//
+// Each turn you pick one of your partner's moves (or Run) and the wild Pokémon picks one of its
+// own. Who goes first: the move's priority, then Speed. Damage follows the games' formula:
+// level, move power, Attack vs Defense for physical moves (Sp. Atk vs Sp. Def for special ones),
+// same-type bonus ×1.5, type effectiveness, critical hits ×1.5 and a small random spread. Moves
+// have accuracy and PP; stat moves (Growl, Tail Whip, Growth…) raise or lower stats by stages
+// (−6…+6); some moves heal, drain, cause recoil or hit several times. Your bond with your partner
+// changes its critical-hit rate and Speed, and in a bad mood it may not obey.
+
+// Stats at a level, from base stats (simplified game formulas, no IVs/EVs/natures).
+const statAt = (base, level) => Math.floor((2 * base * level) / 100) + 5
+const hpAt = (base, level) => Math.floor((2 * base * level) / 100) + level + 10
+
+export const STAT_NAMES = {
+  attack: 'Attack',
+  defense: 'Defense',
+  'special-attack': 'Sp. Atk',
+  'special-defense': 'Sp. Def',
+  speed: 'Speed',
+  accuracy: 'accuracy',
+  evasion: 'evasiveness',
+}
+
+const stageMult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s))
+const accuracyMult = (s) => (s >= 0 ? (3 + s) / 3 : 3 / (3 - s))
+
+// Moves that only work on the user's first turn in battle
+const FIRST_TURN_ONLY = new Set(['fake-out', 'first-impression', 'mat-block'])
+
+const STRUGGLE = {
+  id: 'struggle',
+  name: 'Struggle',
+  type: null, // typeless
+  category: 'physical',
+  power: 50,
+  accuracy: null,
+  pp: 1,
+  priority: 0,
+  effect: 'damage',
+  statChanges: [],
+  statChance: 0,
+  drain: -25,
+  healing: 0,
+  critRate: 0,
+}
+
+function fighter({ name, lower, level, types, stats, moves, speed = 1, crit = 0.04 }) {
+  const hp = hpAt(stats[0], level)
+  return {
+    name,
+    lower: lower ?? name,
+    level,
+    types,
+    hp,
+    maxHp: hp,
+    crit,
+    stats: {
+      attack: statAt(stats[1], level),
+      defense: statAt(stats[2], level),
+      'special-attack': statAt(stats[3], level),
+      'special-defense': statAt(stats[4], level),
+      speed: statAt(stats[5], level) * speed,
+    },
+    stages: { attack: 0, defense: 0, 'special-attack': 0, 'special-defense': 0, speed: 0, accuracy: 0, evasion: 0 },
+    moves: moves.map((m) => ({ ...m, ppLeft: m.pp })),
+  }
+}
+
+/**
+ * Start a battle. `partner` and `wild` are { name, level, types, stats: [6 base stats], moves }
+ * (moves from lib/moves.js). `mods` from battleMods() in partner.js.
+ */
+export function createBattle({ partner, wild, chart, mods = {} }) {
+  return {
+    me: fighter({ ...partner, speed: mods.speed ?? 1, crit: mods.crit ?? 0.04 }),
+    foe: fighter({ ...wild, name: `The wild ${wild.name}`, lower: `the wild ${wild.name}` }),
+    chart,
+    disobey: mods.disobey ?? 0,
+    runs: 0,
+    turn: 0,
+    over: null, // 'won' | 'lost' | 'ran'
+  }
+}
+
+export const hpPct = (f) => Math.max(0, Math.round((f.hp / f.maxHp) * 100))
+const speedOf = (f) => f.stats.speed * stageMult(f.stages.speed)
+
+/** How well a move hits a Pokémon of these types (1 when the type chart isn't loaded). */
+export function effectiveness(chart, move, types) {
+  if (!move.type || move.category === 'status' || !move.power) return 1
+  return chart ? multiplier(chart, move.type, types) : 1
+}
+
+// Attacks that change the user's own stats (Flame Charge, Close Combat…); PokéAPI calls the
+// category "damage+raise".
+const changesUser = (move) => /^damage.raise$/.test(move.effect ?? '')
+const SELF_TARGETS = new Set(['user', 'users-field', 'user-and-allies', 'user-or-ally'])
+const selfTargeted = (move) => changesUser(move) || SELF_TARGETS.has(move.target)
+
+function stageText(target, stat, change, applied) {
+  const label = STAT_NAMES[stat] ?? stat
+  if (applied === 0) return `${target.name}’s ${label} won’t go any ${change > 0 ? 'higher' : 'lower'}!`
+  const size = Math.abs(applied)
+  if (applied > 0) return `${target.name}’s ${label} ${size >= 3 ? 'rose drastically' : size === 2 ? 'rose sharply' : 'rose'}!`
+  return `${target.name}’s ${label} ${size >= 3 ? 'severely fell' : size === 2 ? 'harshly fell' : 'fell'}!`
+}
+
+/**
+ * What the wild Pokémon does: a random move, likelier an attack that works well (and never a
+ * stat move that can't do anything more).
+ */
+export function chooseWildMove(battle, random = Math.random) {
+  const { foe, me, chart } = battle
+  const options = foe.moves.filter((m) => m.ppLeft > 0)
+  if (!options.length) return -1
+  const weights = options.map((m) => {
+    if (FIRST_TURN_ONLY.has(m.id) && foe.acted) return 0
+    if (m.category !== 'status' && m.power) {
+      const eff = effectiveness(chart, m, me.types)
+      return eff === 0 ? 0.05 : 3 * (eff >= 2 ? 1.6 : eff < 1 ? 0.6 : 1)
+    }
+    if (m.healing) return foe.hp / foe.maxHp < 0.5 ? 2 : 0
+    const target = selfTargeted(m) ? foe : me
+    const useful = m.statChanges.some(({ stat, change }) => Math.abs(target.stages[stat] + Math.sign(change)) <= 6)
+    return useful ? 0.8 : 0
+  })
+  const total = weights.reduce((a, b) => a + b, 0)
+  if (total <= 0) return foe.moves.indexOf(options.find((m) => !FIRST_TURN_ONLY.has(m.id)) ?? options[0])
+  let pick = random() * total
+  for (let i = 0; i < options.length; i++) {
+    pick -= weights[i]
+    if (pick <= 0) return foe.moves.indexOf(options[i])
+  }
+  return foe.moves.indexOf(options[options.length - 1])
+}
+
+/**
+ * Play one turn. `action` is { move: index } or { run: true }. Returns the next battle state and
+ * the events to show, in order: { by, kind, text, m, crit, moveType, hpPartner, hpWild, faint }.
+ * kind: 'move' (a hit), 'miss', 'skip', 'stat-up', 'stat-down', 'heal', 'info', 'faint', 'ran'.
+ */
+export function resolveTurn(state, action, random = Math.random) {
+  const battle = { ...state, me: structuredClone(state.me), foe: structuredClone(state.foe), turn: state.turn + 1 }
+  const { me, foe, chart } = battle
+  const events = []
+  const push = (event) => events.push({ m: 1, crit: false, hpPartner: hpPct(me), hpWild: hpPct(foe), faint: null, ...event })
+
+  const wildIndex = chooseWildMove(battle, random)
+  const wildMove = wildIndex >= 0 ? foe.moves[wildIndex] : { ...STRUGGLE }
+
+  // Run away: always works if your partner is faster; otherwise it gets likelier each try.
+  if (action.run) {
+    battle.runs += 1
+    if (speedOf(me) >= speedOf(foe) || random() < 0.35 + 0.2 * battle.runs) {
+      battle.over = 'ran'
+      push({ by: 'partner', kind: 'ran', text: 'Got away safely!' })
+      return { battle, events }
+    }
+    push({ by: 'partner', kind: 'info', text: 'Can’t escape!' })
+    act('wild', wildMove)
+    return { battle, events }
+  }
+
+  const myMove = me.moves[action.move]?.ppLeft > 0 ? me.moves[action.move] : me.moves.some((m) => m.ppLeft > 0) ? me.moves.find((m) => m.ppLeft > 0) : { ...STRUGGLE }
+  if (myMove.id === 'struggle') push({ by: 'partner', kind: 'info', text: `${me.name} has no moves left!` })
+
+  const myFirst =
+    myMove.priority !== wildMove.priority
+      ? myMove.priority > wildMove.priority
+      : speedOf(me) !== speedOf(foe)
+        ? speedOf(me) > speedOf(foe)
+        : random() < 0.5
+  const order = myFirst ? [['partner', myMove], ['wild', wildMove]] : [['wild', wildMove], ['partner', myMove]]
+  for (const [by, move] of order) {
+    if (battle.over) break
+    act(by, move)
+  }
+  return { battle, events }
+
+  function act(by, move) {
+    const user = by === 'partner' ? me : foe
+    const target = by === 'partner' ? foe : me
+    if (by === 'partner' && random() < battle.disobey) {
+      const excuses = ['is loafing around', 'won’t obey', 'turned away', 'is ignoring orders', 'pretended not to hear']
+      push({ by, kind: 'skip', text: `${me.name} ${excuses[Math.floor(random() * excuses.length)]}!` })
+      return
+    }
+    if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
+    const used = `${user.name} used ${move.name}!`
+    const firstTurn = !user.acted
+    user.acted = true
+    if (FIRST_TURN_ONLY.has(move.id) && !firstTurn) {
+      push({ by, kind: 'miss', text: `${used} But it failed!` })
+      return
+    }
+    const aimsAtTarget = move.category !== 'status' || !selfTargeted(move)
+
+    // accuracy (moves with no accuracy never miss)
+    if (aimsAtTarget && move.accuracy != null) {
+      const chance = move.accuracy * accuracyMult(Math.max(-6, Math.min(6, user.stages.accuracy - target.stages.evasion)))
+      if (random() * 100 >= chance) {
+        push({ by, kind: 'miss', text: `${used} But it missed!` })
+        return
+      }
+    }
+
+    // status moves: heal, or change stats
+    if (move.category === 'status' || !move.power) {
+      if (move.healing > 0) {
+        if (user.hp >= user.maxHp) {
+          push({ by, kind: 'info', text: `${used} But it failed! Its HP is already full.` })
+          return
+        }
+        user.hp = Math.min(user.maxHp, user.hp + Math.max(1, Math.floor((user.maxHp * move.healing) / 100)))
+        push({ by, kind: 'heal', text: `${used} ${user.name} regained health!` })
+      }
+      if (move.statChanges.length) changeStats(by, move, selfTargeted(move) ? user : target, used)
+      else if (!move.healing) push({ by, kind: 'info', text: `${used} But nothing happened!` })
+      return
+    }
+
+    // attacks
+    const m = move.type ? effectiveness(chart, move, target.types) : 1
+    if (m === 0) {
+      push({ by, kind: 'miss', m: 0, text: `${used} It doesn’t affect ${target.lower}…` })
+      return
+    }
+    const hits = move.minHits ? move.minHits + Math.floor(random() * ((move.maxHits ?? move.minHits) - move.minHits + 1)) : 1
+    const physical = move.category === 'physical'
+    const attack = user.stats[physical ? 'attack' : 'special-attack'] * stageMult(user.stages[physical ? 'attack' : 'special-attack'])
+    const defense = target.stats[physical ? 'defense' : 'special-defense'] * stageMult(target.stages[physical ? 'defense' : 'special-defense'])
+    const stab = move.type && user.types.includes(move.type) ? 1.5 : 1
+    const critChance = Math.min(0.5, user.crit * (move.critRate ? 3 : 1))
+    let dealt = 0
+    let crits = 0
+    let landed = 0
+    for (let i = 0; i < hits && target.hp > 0; i++) {
+      const crit = random() < critChance
+      const base = Math.floor(Math.floor((Math.floor((2 * user.level) / 5 + 2) * move.power * attack) / defense) / 50) + 2
+      const spread = 0.85 + random() * 0.15
+      const damage = Math.max(1, Math.floor(base * stab * m * spread * (crit ? 1.5 : 1) * (by === 'partner' ? 1.1 : 1)))
+      target.hp = Math.max(0, target.hp - damage)
+      dealt += damage
+      if (crit) crits += 1
+      landed += 1
+    }
+    const notes = [
+      crits ? (landed > 1 && crits > 1 ? `${crits} critical hits!` : 'A critical hit!') : '',
+      m >= 2 ? 'It’s super effective!' : m < 1 ? 'It’s not very effective…' : '',
+      landed > 1 ? `It hit ${landed} times!` : '',
+    ].filter(Boolean)
+    push({ by, kind: 'move', m, crit: crits > 0, moveType: move.type, text: `${used} ${notes.join(' ')}`.trim() })
+
+    // drain heals the user; recoil hurts it (Struggle: a quarter of its max HP)
+    if (move.drain > 0 && user.hp < user.maxHp) {
+      user.hp = Math.min(user.maxHp, user.hp + Math.max(1, Math.floor((dealt * move.drain) / 100)))
+      push({ by, kind: 'heal', text: `${target.name} had its energy drained!` })
+    } else if (move.drain < 0) {
+      const recoil = move.id === 'struggle' ? Math.floor(user.maxHp / 4) : Math.floor((dealt * -move.drain) / 100)
+      user.hp = Math.max(0, user.hp - Math.max(1, recoil))
+      push({ by, kind: 'move', m: 1, text: `${user.name} is damaged by recoil!`, recoilOn: by })
+    }
+
+    if (move.statChanges.length && random() * 100 < (move.statChance || 100)) {
+      const who = changesUser(move) ? user : target
+      if (who.hp > 0) changeStats(by, move, who, '')
+    }
+    faintCheck(target, user)
+  }
+
+  function changeStats(by, move, who, prefix) {
+    const lines = move.statChanges.map(({ stat, change }) => {
+      const before = who.stages[stat] ?? 0
+      const after = Math.max(-6, Math.min(6, before + change))
+      who.stages[stat] = after
+      return stageText(who, stat, change, after - before)
+    })
+    const up = move.statChanges.every((c) => c.change > 0)
+    push({ by, kind: up ? 'stat-up' : 'stat-down', text: [prefix, ...lines].filter(Boolean).join(' '), statOn: who === me ? 'partner' : 'wild' })
+  }
+
+  function faintCheck(target, user) {
+    for (const f of [target, user]) {
+      if (f.hp > 0 || battle.over) continue
+      const isMe = f === me
+      battle.over = isMe ? 'lost' : 'won'
+      push({ by: isMe ? 'wild' : 'partner', kind: 'faint', faint: isMe ? 'partner' : 'wild', text: `${f.name} fainted!` })
+    }
+  }
+}
+
+/** EXP for a battle (a quarter if your partner lost; none for running away). */
+export function battleExp(wild, won) {
+  const bonus = wild.rarity === 'legendary' ? 3 : wild.rarity === 'pseudo' ? 2 : 1
+  return Math.max(1, Math.round(wild.level * 6 * (wild.total / 400) * bonus * (won ? 1 : 0.25)))
+}
