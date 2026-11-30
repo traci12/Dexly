@@ -27,7 +27,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   plays, pauses when the tab is hidden.
 - **Phone frame on every screen:** the app is shown inside a smartphone emulator in Rotom Phone
   colours — orange-red case with a thicker chin (DEXLY wordmark), electric-blue screen edge,
-  side keys, lightning tabs (wide screens) — on a dark backdrop with a margin all round. Status
+  side keys, lightning tabs (smaller on phones) — on a dark backdrop with a margin all round. Status
   bar with the live time, camera island and home bar. The
   installed app opens full screen (Android) and the theme colour is the dark backdrop, so the
   real status/navigation bars don't show red. The

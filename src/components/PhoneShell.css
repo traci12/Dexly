@@ -143,10 +143,26 @@ html::-webkit-scrollbar {
   transform: rotate(198deg);
 }
 
-/* Phones: no room above/below the case for the tabs */
+/* Phones: smaller tabs, mostly on the case itself, so they fit the slim margin and never cover
+   the screen */
 @media not all and (min-width: 560px) and (min-height: 600px) {
   .shell__tab {
-    display: none;
+    width: 17px;
+    height: 22px;
+  }
+
+  .shell__tab path {
+    stroke-width: 4;
+  }
+
+  .shell__tab--top {
+    top: calc(var(--bz-top) * -1 - 10px);
+    right: calc(var(--bz-side) * -1 + 50px);
+  }
+
+  .shell__tab--bottom {
+    bottom: calc(var(--chin) * -1 - 10px);
+    left: calc(var(--bz-side) * -1 + 50px);
   }
 }
 
