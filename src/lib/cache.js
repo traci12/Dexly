@@ -1,19 +1,24 @@
-// Small wrapper around localStorage for data pulled from PokéAPI.
-// Bump VERSION when the saved shape changes; entries from older versions are removed.
+// localStorage holds the small species list (read synchronously on screen load).
+// Bigger data (entries, moves, evolution chains) lives in IndexedDB — see store.js.
 const VERSION = 'v4'
 const PREFIX = `dexly:${VERSION}:`
 
-function removeOldVersions() {
+function removeStaleKeys() {
   try {
     Object.keys(localStorage)
-      .filter((key) => key.startsWith('dexly:') && !key.startsWith(PREFIX))
+      .filter(
+        (key) =>
+          key.startsWith('dexly:') &&
+          // older versions, and Pokémon entries that now live in IndexedDB
+          (!key.startsWith(PREFIX) || key.startsWith(`${PREFIX}pokemon:`)),
+      )
       .forEach((key) => localStorage.removeItem(key))
   } catch {
     // Storage unavailable; nothing to clean.
   }
 }
 
-removeOldVersions()
+removeStaleKeys()
 
 export function readCache(key) {
   try {

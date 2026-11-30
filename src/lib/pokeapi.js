@@ -1,5 +1,6 @@
 import { readCache, writeCache } from './cache.js'
 import { cryUrl } from './cry.js'
+import { storeGet, storeSet } from './store.js'
 
 const API = 'https://pokeapi.co/api/v2'
 const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon'
@@ -15,10 +16,45 @@ export const formatName = (name) =>
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ')
 
+// At most a few PokéAPI requests in flight at once (moves can mean dozens of lookups).
+function createLimiter(max) {
+  let active = 0
+  const queue = []
+  const next = () => {
+    if (active >= max || queue.length === 0) return
+    active++
+    const { task, resolve, reject } = queue.shift()
+    task()
+      .then(resolve, reject)
+      .finally(() => {
+        active--
+        next()
+      })
+  }
+  return (task) =>
+    new Promise((resolve, reject) => {
+      queue.push({ task, resolve, reject })
+      next()
+    })
+}
+
+const limit = createLimiter(6)
+
 async function getJson(url, signal) {
-  const response = await fetch(url, { signal })
-  if (!response.ok) throw new Error(`PokéAPI responded ${response.status}`)
-  return response.json()
+  return limit(async () => {
+    const response = await fetch(url, { signal })
+    if (!response.ok) throw new Error(`PokéAPI responded ${response.status}`)
+    return response.json()
+  })
+}
+
+// Read from IndexedDB, or load from PokéAPI and save. Adds source: 'cache' | 'api'.
+async function cached(key, load) {
+  const saved = await storeGet(key)
+  if (saved) return { ...saved, source: 'cache' }
+  const value = await load()
+  await storeSet(key, value)
+  return { ...value, source: 'api' }
 }
 
 const idFromUrl = (url) => Number(url.split('/').filter(Boolean).pop())
@@ -109,13 +145,60 @@ function describeVariety(varietyName, speciesName, isDefault) {
   return { label, kind }
 }
 
+// Compact move list: which version groups (games) teach each move, how, and at what level.
+function compactMoves(pokemon) {
+  const versionIds = new Map()
+  const list = pokemon.moves.map((entry) => [
+    entry.move.name,
+    entry.version_group_details.map((detail) => {
+      versionIds.set(detail.version_group.name, idFromUrl(detail.version_group.url))
+      return [detail.version_group.name, detail.move_learn_method.name, detail.level_learned_at]
+    }),
+  ])
+  const versionGroups = [...versionIds]
+    .sort((a, b) => b[1] - a[1])
+    .map(([name]) => name)
+  return { versionGroups, list }
+}
+
+/**
+ * Cosmetic styles of a form (PokéAPI "pokemon-form"s: Vivillon patterns, Flabébé colours,
+ * Furfrou trims, Alcremie creams, Unown letters, Arceus types, …). Same stats and cry; some
+ * change type. `art` is a list of image URLs to try in order, ending with the form's own art.
+ */
+async function loadStyles(pokemon, baseArt, signal) {
+  if (!pokemon.forms || pokemon.forms.length < 2) return []
+  const forms = await Promise.all(pokemon.forms.map((form) => getJson(form.url, signal)))
+  return forms.map((form) => {
+    const name = form.form_name || ''
+    const art = form.is_default
+      ? [baseArt]
+      : [
+          `${SPRITES}/other/official-artwork/${pokemon.id}-${name}.png`,
+          `${SPRITES}/other/home/${pokemon.id}-${name}.png`,
+          form.sprites?.front_default,
+          baseArt,
+        ].filter(Boolean)
+    return {
+      key: form.name,
+      label: name ? formatName(name) : 'Default',
+      isDefault: Boolean(form.is_default),
+      types: form.types?.length ? form.types.map((slot) => slot.type.name) : null,
+      art,
+    }
+  })
+}
+
 // One form of a Pokémon, trimmed to what the app shows. When the form has a cosmetic female
 // look, both genders use PokéAPI's HOME renders so they match; otherwise official artwork.
-function toForm(pokemon, { label, kind }, fallbackCry) {
+async function toForm(pokemon, { label, kind }, fallbackCry, signal) {
   const sprites = pokemon.sprites
   const home = sprites.other?.home ?? {}
   const official = sprites.other?.['official-artwork']?.front_default
   const female = home.front_female ?? null
+  const male = female
+    ? (home.front_default ?? official)
+    : (official ?? home.front_default ?? sprites.front_default ?? artworkUrl(pokemon.id))
   return {
     key: pokemon.name,
     label,
@@ -124,69 +207,181 @@ function toForm(pokemon, { label, kind }, fallbackCry) {
     heightM: pokemon.height / 10,
     weightKg: pokemon.weight / 10,
     stats: pokemon.stats.map((stat) => ({ name: stat.stat.name, value: stat.base_stat })),
-    art: {
-      male: female
-        ? (home.front_default ?? official)
-        : (official ?? home.front_default ?? sprites.front_default ?? artworkUrl(pokemon.id)),
-      female,
-    },
+    art: { male, female },
     // Some forms have no cry of their own in PokéAPI; they use the original form's cry.
     cry: pokemon.cries?.latest ?? pokemon.cries?.legacy ?? fallbackCry ?? cryUrl(pokemon.id),
+    moves: compactMoves(pokemon),
+    styles: await loadStyles(pokemon, male, signal),
   }
 }
 
+const ENTRY_VERSION = 5
+
 /**
- * One Pokémon's entry: description and gender ratio, plus every form PokéAPI lists for the
- * species (original, regional, Mega/Primal, Gigantamax, sizes and other forms such as Rotom's
- * appliances), each with its artwork, types, stats, size and cry. Where the female is its own
- * form in PokéAPI (e.g. Meowstic, Indeedee), it's attached as `female` with its own cry.
- * Pulled on first view, trimmed, and saved to local storage.
+ * One Pokémon's entry: description, gender ratio, evolution chain link, and every form
+ * PokéAPI lists for the species (original, regional, Mega/Primal, Gigantamax, sizes, Rotom's
+ * appliances, …) with artwork, styles, types, stats, size, cry and moves. Where the female is
+ * its own form in PokéAPI (e.g. Meowstic), it's attached as `female`.
+ * Pulled on first view, trimmed, and saved to IndexedDB.
  * Returns { ...entry, source: 'api' | 'cache' }.
  */
 export async function loadPokemon(id, { signal } = {}) {
-  const key = `pokemon:${id}`
-  const saved = readCache(key)
-  if (saved) return { ...saved, source: 'cache' }
+  return cached(`pokemon:${ENTRY_VERSION}:${id}`, async () => {
+    const [pokemon, species] = await Promise.all([
+      getJson(`${API}/pokemon/${id}`, signal),
+      getJson(`${API}/pokemon-species/${id}`, signal),
+    ])
 
-  const [pokemon, species] = await Promise.all([
-    getJson(`${API}/pokemon/${id}`, signal),
-    getJson(`${API}/pokemon-species/${id}`, signal),
-  ])
+    const defaultCry = pokemon.cries?.latest ?? pokemon.cries?.legacy ?? cryUrl(id)
+    const others = (species.varieties ?? []).filter((variety) => !variety.is_default)
+    const otherPokemon = await Promise.all(
+      others.map((variety) => getJson(variety.pokemon.url, signal)),
+    )
 
-  const defaultCry = pokemon.cries?.latest ?? pokemon.cries?.legacy ?? cryUrl(id)
-  const others = (species.varieties ?? []).filter((variety) => !variety.is_default)
-  const otherPokemon = await Promise.all(
-    others.map((variety) => getJson(variety.pokemon.url, signal)),
-  )
-
-  const original = toForm(pokemon, describeVariety(pokemon.name, species.name, true), defaultCry)
-  const forms = [original]
-  for (const other of otherPokemon) {
-    // "<species>-female" is the female of the original form, not a separate form.
-    if (other.name.endsWith('-female')) {
-      original.female = toForm(other, { label: original.label, kind: 'original' }, defaultCry)
-      continue
+    const original = await toForm(
+      pokemon,
+      describeVariety(pokemon.name, species.name, true),
+      defaultCry,
+      signal,
+    )
+    const forms = [original]
+    for (const other of otherPokemon) {
+      // "<species>-female" is the female of the original form, not a separate form.
+      if (other.name.endsWith('-female')) {
+        original.female = await toForm(other, { label: original.label, kind: 'original' }, defaultCry, signal)
+        continue
+      }
+      forms.push(await toForm(other, describeVariety(other.name, species.name, false), defaultCry, signal))
     }
-    forms.push(toForm(other, describeVariety(other.name, species.name, false), defaultCry))
-  }
-  forms.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind])
-  // A lone form doesn't need a label.
-  if (forms.length === 1) forms[0].label = null
+    forms.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind])
+    // A lone form doesn't need a label.
+    if (forms.length === 1) forms[0].label = null
 
-  const flavor = inEnglish(species.flavor_text_entries).at(-1)?.flavor_text ?? ''
+    const flavor = inEnglish(species.flavor_text_entries).at(-1)?.flavor_text ?? ''
 
-  const entry = {
-    savedAt: Date.now(),
-    id,
-    name: inEnglish(species.names)[0]?.name ?? formatName(species.name),
-    genus: inEnglish(species.genera)[0]?.genus ?? '',
-    gen: species.generation ? idFromUrl(species.generation.url) : null,
-    // -1 = genderless, otherwise chance of being female in eighths
-    genderRate: species.gender_rate ?? -1,
-    forms,
-    flavor: flavor.replace(/[\n\f\r\u00ad]/g, ' ').replace(/\s+/g, ' ').trim(),
-  }
-
-  writeCache(key, entry)
-  return { ...entry, source: 'api' }
+    return {
+      savedAt: Date.now(),
+      id,
+      name: inEnglish(species.names)[0]?.name ?? formatName(species.name),
+      genus: inEnglish(species.genera)[0]?.genus ?? '',
+      gen: species.generation ? idFromUrl(species.generation.url) : null,
+      // -1 = genderless, otherwise chance of being female in eighths
+      genderRate: species.gender_rate ?? -1,
+      evolutionChain: species.evolution_chain?.url ?? null,
+      forms,
+      flavor: flavor.replace(/[\n\f\r­]/g, ' ').replace(/\s+/g, ' ').trim(),
+    }
+  })
 }
+
+// ---------- Evolution ----------
+
+const named = (resource) => (resource ? formatName(resource.name) : '')
+
+// One way to evolve, as a short sentence: "Level 16", "Use Thunder Stone",
+// "Trade holding Metal Coat", "Level up with high friendship at night", …
+function describeMethod(d) {
+  const parts = []
+  const trigger = d.trigger?.name
+  if (trigger === 'level-up') parts.push(d.min_level ? `Level ${d.min_level}` : 'Level up')
+  else if (trigger === 'use-item') parts.push(d.item ? `Use ${named(d.item)}` : 'Use an item')
+  else if (trigger === 'trade') parts.push('Trade')
+  else if (trigger) parts.push(formatName(trigger))
+
+  if (d.held_item) parts.push(`holding ${named(d.held_item)}`)
+  if (d.trade_species) parts.push(`for ${named(d.trade_species)}`)
+  if (d.min_happiness) parts.push('with high friendship')
+  if (d.min_affection) parts.push('with high affection')
+  if (d.min_beauty) parts.push('with high beauty')
+  if (d.known_move) parts.push(`knowing ${named(d.known_move)}`)
+  if (d.known_move_type) parts.push(`knowing a ${named(d.known_move_type)}-type move`)
+  if (d.party_species) parts.push(`with ${named(d.party_species)} in the party`)
+  if (d.party_type) parts.push(`with a ${named(d.party_type)}-type in the party`)
+  if (d.relative_physical_stats === 1) parts.push('(Attack > Defense)')
+  if (d.relative_physical_stats === -1) parts.push('(Attack < Defense)')
+  if (d.relative_physical_stats === 0) parts.push('(Attack = Defense)')
+  if (d.time_of_day === 'day') parts.push('during the day')
+  else if (d.time_of_day === 'night') parts.push('at night')
+  else if (d.time_of_day) parts.push(`at ${d.time_of_day}`)
+  if (d.needs_overworld_rain) parts.push('while raining')
+  if (d.turn_upside_down) parts.push('with the device upside down')
+  if (d.location) parts.push(`at ${named(d.location)}`)
+  if (d.gender === 1) parts.push('(female only)')
+  if (d.gender === 2) parts.push('(male only)')
+  return parts.join(' ')
+}
+
+/**
+ * The species' evolution family as a tree: { id, name, methods: [string], children: [...] }.
+ * `methods` lists the different ways (across games) to evolve into that species.
+ * Saved to IndexedDB and shared by every species in the family.
+ */
+export async function loadEvolution(chainUrl, { signal } = {}) {
+  return cached(`chain:${idFromUrl(chainUrl)}`, async () => {
+    const data = await getJson(chainUrl, signal)
+    const walk = (link) => ({
+      id: idFromUrl(link.species.url),
+      name: link.species.name,
+      methods: [...new Set((link.evolution_details ?? []).map(describeMethod).filter(Boolean))],
+      children: link.evolves_to.map(walk),
+    })
+    return { tree: walk(data.chain) }
+  })
+}
+
+// ---------- Moves ----------
+
+/** A move's details (name, type, category, power, accuracy, PP, TM machines per game). Cached. */
+export async function loadMove(name) {
+  return cached(`move:${name}`, async () => {
+    const move = await getJson(`${API}/move/${name}`)
+    return {
+      name: inEnglish(move.names ?? [])[0]?.name ?? formatName(move.name),
+      type: move.type?.name ?? null,
+      category: move.damage_class?.name ?? null,
+      power: move.power,
+      accuracy: move.accuracy,
+      pp: move.pp,
+      machines: Object.fromEntries(
+        (move.machines ?? []).map((m) => [m.version_group.name, m.machine.url]),
+      ),
+    }
+  })
+}
+
+/** TM/HM/TR label ("TM25") for a machine URL. Cached. */
+export async function loadMachine(url) {
+  return cached(`machine:${idFromUrl(url)}`, async () => {
+    const machine = await getJson(url)
+    const label = machine.item.name.toUpperCase().replace(/^([A-Z]+)0*(\d+)$/, '$1$2')
+    return { label }
+  })
+}
+
+// Friendly names for version groups (games); anything else is title-cased.
+const GAME_NAMES = {
+  'red-blue': 'Red / Blue',
+  'gold-silver': 'Gold / Silver',
+  'ruby-sapphire': 'Ruby / Sapphire',
+  'firered-leafgreen': 'FireRed / LeafGreen',
+  'diamond-pearl': 'Diamond / Pearl',
+  'heartgold-soulsilver': 'HeartGold / SoulSilver',
+  'black-white': 'Black / White',
+  'black-2-white-2': 'Black 2 / White 2',
+  'x-y': 'X / Y',
+  'omega-ruby-alpha-sapphire': 'Omega Ruby / Alpha Sapphire',
+  'sun-moon': 'Sun / Moon',
+  'ultra-sun-ultra-moon': 'Ultra Sun / Ultra Moon',
+  'lets-go-pikachu-lets-go-eevee': "Let's Go Pikachu / Eevee",
+  'sword-shield': 'Sword / Shield',
+  'the-isle-of-armor': 'Sword / Shield: Isle of Armor',
+  'the-crown-tundra': 'Sword / Shield: Crown Tundra',
+  'brilliant-diamond-and-shining-pearl': 'Brilliant Diamond / Shining Pearl',
+  'legends-arceus': 'Legends: Arceus',
+  'scarlet-violet': 'Scarlet / Violet',
+  'the-teal-mask': 'Scarlet / Violet: Teal Mask',
+  'the-indigo-disk': 'Scarlet / Violet: Indigo Disk',
+  xd: 'XD',
+}
+
+export const gameName = (versionGroup) => GAME_NAMES[versionGroup] ?? formatName(versionGroup)

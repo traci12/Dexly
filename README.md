@@ -1,13 +1,17 @@
 # Dexly
 
 Mobile-first React (Vite) app for browsing every Pokémon from [PokéAPI](https://pokeapi.co):
-search by name or number, filter by generation, and open any Pokémon for its artwork (with
-female look and every form PokéAPI lists: regional, Mega, Gigantamax, sizes, Rotom and
-the like), each with its own cry, plus gender ratio, types,
-description, size, base stats and cry.
+search by name or number and filter by generation. Each Pokémon's page has:
 
-Data from PokéAPI is saved in the browser's local storage after the first pull (the full list
-with generations once, and each Pokémon the first time it's opened), so repeat visits don't call
+- **Forms:** every form PokéAPI lists (regional, Mega/Primal, Gigantamax, sizes, Rotom and the
+  like) with its own artwork, types, stats, size and cry; cosmetic **styles** (Vivillon,
+  Flabébé, Furfrou, Alcremie, Unown, Arceus…); **♂/♀** looks and female-only forms.
+- **About:** description, size, generation, gender ratio, base stats.
+- **Evolution:** the family tree with how each step evolves (level, item, trade, friendship…).
+- **Moves:** level-up, TM/HM/TR (with numbers), egg and tutor moves, per game.
+
+Everything pulled from PokéAPI is saved on the device: the species list in localStorage, and
+entries, evolution chains, move details and TM numbers in IndexedDB. Repeat visits don't call
 the API again. Images and cries are cached by the browser.
 
 ## Run it
@@ -28,12 +32,13 @@ src/
   components/Button.jsx      shared button
   components/Icon.jsx        inline SVG icons
   hooks/useHashRoute.js      tiny hash router
-  lib/pokeapi.js             PokéAPI client (list + generations, entries), saves results locally
-  lib/cache.js               localStorage wrapper (keys start with dexly:v4:)
+  lib/pokeapi.js             PokéAPI client (list, entries, forms, evolutions, moves), saves locally
+  lib/cache.js               localStorage for the species list (keys start with dexly:v4:)
+  lib/store.js               IndexedDB key-value store for everything else
   lib/cry.js                 plays a Pokémon's cry
   lib/types.js               type badge colours
   screens/Welcome/           start screen
-  screens/Dex/               list (search + generation filter) and detail screens
+  screens/Dex/               list (search + generation filter), detail page, Evolution and Moves tabs
 ```
 
 ## Hosting
