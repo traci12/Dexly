@@ -3,9 +3,8 @@ import Hero from './Hero.jsx'
 import './Welcome.css'
 
 export default function Welcome() {
-  // TODO: point these at the sign-up and sign-in screens once they exist.
+  // TODO: point this at the next screen once it exists.
   const handleStart = () => {}
-  const handleLogIn = () => {}
 
   return (
     <main className="welcome">
@@ -35,9 +34,6 @@ export default function Welcome() {
 
         <div className="device__actions">
           <Button onClick={handleStart}>Start</Button>
-          <Button variant="secondary" onClick={handleLogIn}>
-            Log in
-          </Button>
         </div>
 
         <p className="device__brand" aria-hidden="true">
