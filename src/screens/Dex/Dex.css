@@ -1362,3 +1362,71 @@
   color: var(--yellow-dark);
   opacity: 1;
 }
+
+/* ---------- Depth: pictures float above the moving grid ---------- */
+.entry-hero .depth-grid {
+  --horizon: 46%;
+}
+
+.gallery__art {
+  animation: float-bob 4.5s ease-in-out infinite;
+}
+
+/* A soft shadow on the "floor" under each picture, shrinking as the picture rises */
+.gallery__art::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 2%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(60 6 8 / 0.45), transparent);
+  z-index: -1;
+  animation: float-shadow 4.5s ease-in-out infinite;
+}
+
+.gallery__item:nth-child(2) .gallery__art,
+.gallery__item:nth-child(2) .gallery__art::after {
+  animation-delay: -1.5s;
+}
+
+.gallery__item:nth-child(3) .gallery__art,
+.gallery__item:nth-child(3) .gallery__art::after {
+  animation-delay: -3s;
+}
+
+@keyframes float-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes float-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(6px) scaleX(0.82);
+    opacity: 0.6;
+  }
+}
+
+/* Boxes: a touch of blur so the grid behind reads as depth, not clutter */
+.gallery__item {
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery__art,
+  .gallery__art::after {
+    animation: none;
+  }
+}

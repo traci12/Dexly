@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import gigantamaxIcon from '../../assets/icons/gigantamax.webp'
 import megaIcon from '../../assets/icons/mega.webp'
 import shinyIcon from '../../assets/icons/shiny.webp'
+import DepthGrid from '../../components/DepthGrid.jsx'
 import Icon from '../../components/Icon.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import { clearQueuedCry, peekQueuedCry, playCry, preloadCry, queueCry } from '../../lib/cry.js'
@@ -280,7 +281,8 @@ export default function DexDetail({ id, initialForm = null }) {
 
   return (
     <div className="app entry-page">
-      <header className="entry-hero">
+      <header className="entry-hero has-depth-grid">
+        <DepthGrid />
         <div className="entry-hero__bar">
           <a className="icon-btn" href="#/dex" aria-label="Back to list">
             <Icon name="back" />

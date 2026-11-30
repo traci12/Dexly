@@ -1,0 +1,92 @@
+/* Container that holds a DepthGrid: keep the grid behind everything else. */
+.has-depth-grid {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.has-depth-grid > :not(.depth-grid) {
+  position: relative;
+  z-index: 1;
+}
+
+.depth-grid {
+  --cell: 34px;
+  --line: rgb(255 255 255 / 0.32);
+  --horizon: 50%;
+
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 420px;
+  perspective-origin: 50% var(--horizon);
+}
+
+/* Each plane is a wide strip tilted away from the viewer; its grid lines scroll toward us. */
+.depth-grid__plane {
+  position: absolute;
+  left: -100%;
+  right: -100%;
+  height: 60%;
+  overflow: hidden;
+}
+
+.depth-grid__plane::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--cell) * -1) 0 0;
+  background-image:
+    linear-gradient(var(--line) 2px, transparent 2px),
+    linear-gradient(90deg, var(--line) 2px, transparent 2px);
+  background-size: var(--cell) var(--cell);
+  background-position: 50% 0;
+  animation: depth-grid-scroll 1.4s linear infinite;
+  will-change: transform;
+}
+
+.depth-grid__plane--floor {
+  top: var(--horizon);
+  transform-origin: 50% 0;
+  transform: rotateX(66deg);
+  /* fade out toward the horizon */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 25%);
+  mask-image: linear-gradient(to bottom, transparent, #000 25%);
+}
+
+.depth-grid__plane--ceiling {
+  bottom: calc(100% - var(--horizon));
+  transform-origin: 50% 100%;
+  transform: rotateX(-66deg);
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 45%);
+  mask-image: linear-gradient(to top, transparent, #000 45%);
+}
+
+.depth-grid__plane--ceiling::before {
+  /* lines on the ceiling move the other way so both flow toward the viewer */
+  animation-direction: reverse;
+}
+
+/* Soft glow where floor and ceiling meet */
+.depth-grid__glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--horizon) - 60px);
+  height: 120px;
+  background: radial-gradient(60% 50% at 50% 50%, rgb(255 210 63 / 0.28), transparent 70%);
+}
+
+@keyframes depth-grid-scroll {
+  to {
+    transform: translate3d(0, var(--cell), 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .depth-grid__plane::before {
+    animation: none;
+  }
+}
