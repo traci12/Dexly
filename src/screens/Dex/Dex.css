@@ -342,7 +342,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: clamp(4px, 2.4vw, 12px);
 }
 
 .entry-hero__num {
@@ -355,7 +355,7 @@
 
 .entry-hero__nav {
   display: flex;
-  gap: 8px;
+  gap: clamp(4px, 1.8vw, 8px);
 }
 
 .entry-hero__art {
@@ -429,7 +429,12 @@
 }
 
 /* Small DEXLY logo in the middle of the detail bar */
+.entry-hero__logo .dexly-logo--sm {
+  font-size: clamp(19px, 6.8vw, 26px);
+}
+
 .entry-hero__logo {
+  min-width: 0;
   display: grid;
   place-items: center;
   padding-top: 4px;
@@ -750,9 +755,10 @@
   border-radius: 10px;
   background: transparent;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: clamp(11px, 3.6vw, 13.5px);
   font-weight: 700;
   letter-spacing: -0.01em;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease;
 }
@@ -958,8 +964,8 @@
 .move-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: clamp(8px, 3vw, 12px);
+  padding: 10px clamp(8px, 3vw, 12px);
 }
 
 .move-row + .move-row {
@@ -968,8 +974,8 @@
 
 .move-row__lead {
   flex: none;
-  width: 48px;
-  font-size: 13px;
+  width: clamp(38px, 12vw, 48px);
+  font-size: clamp(11.5px, 3.6vw, 13px);
   font-weight: 700;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -992,7 +998,7 @@
 
 .move-row__name {
   overflow: hidden;
-  font-size: 15px;
+  font-size: clamp(13px, 4.2vw, 15px);
   font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1008,7 +1014,8 @@
 }
 
 .move-row__meta {
-  font-size: 12.5px;
+  font-size: clamp(11px, 3.5vw, 12.5px);
+  white-space: nowrap;
   color: var(--muted);
 }
 

@@ -232,7 +232,7 @@ export default function Adventure({ partner, items }) {
       mods,
     })
     setFight(start)
-    later(() => document.querySelector('.moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
+    later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     later(() => {
       setActing(false)
       say(`What will ${name} do?`, false)
@@ -501,7 +501,7 @@ export default function Adventure({ partner, items }) {
       </p>
 
       {phase === 'battle' ? (
-        <div className="moves" role="group" aria-label={`${name}’s moves`}>
+        <div className="battle-moves" role="group" aria-label={`${name}’s moves`}>
           {(fight?.me.moves ?? []).map((move, i) => {
             const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []))
             const outOfPp = move.ppLeft === 0
@@ -509,7 +509,7 @@ export default function Adventure({ partner, items }) {
               <button
                 key={move.id}
                 type="button"
-                className={`move${hint ? ' has-hint' : ''}`}
+                className="move"
                 style={typeStyle(move.type)}
                 aria-label={`${move.name}, ${move.type}, ${move.category === 'status' ? 'status move' : `power ${move.power}`}, PP ${move.ppLeft} of ${move.pp}${hint ? `, ${hint[2]}` : ''}`}
                 onClick={() => choose({ move: i })}
@@ -520,18 +520,20 @@ export default function Adventure({ partner, items }) {
                   <span className="move__type">{move.type}</span>
                   <span>{move.category === 'status' ? 'Status' : `Pow ${move.power}`}</span>
                 </span>
-                <span className={`move__pp${outOfPp ? ' is-out' : ''}`}>
-                  PP {move.ppLeft}/{move.pp}
-                </span>
-                {hint && (
-                  <span className={`move__hint ${hint[1]}`} aria-hidden="true">
-                    {hint[0]}
+                <span className="move__foot">
+                  <span className={`move__pp${outOfPp ? ' is-out' : ''}`}>
+                    PP {move.ppLeft}/{move.pp}
                   </span>
-                )}
+                  {hint && (
+                    <span className={`move__hint ${hint[1]}`} aria-hidden="true">
+                      {hint[0]}
+                    </span>
+                  )}
+                </span>
               </button>
             )
           })}
-          <button type="button" className="adventure__run moves__run" onClick={() => choose({ run: true })} disabled={acting || !fight}>
+          <button type="button" className="adventure__run battle-moves__run" onClick={() => choose({ run: true })} disabled={acting || !fight}>
             Run
           </button>
         </div>

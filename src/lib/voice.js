@@ -73,7 +73,7 @@ export function speak(text) {
   utterance.lang = voice?.lang ?? 'en-US'
   utterance.pitch = 1.9 // little robot
   utterance.rate = 1.12
-  utterance.volume = 0.95
+  utterance.volume = 0.45 // quieter than the music, clicks and cries
   duckMusic(Math.min(12, 1 + line.length / 13))
   synth.speak(utterance)
 }

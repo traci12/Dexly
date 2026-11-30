@@ -509,12 +509,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.partner-card__head > div {
+  min-width: 0;
 }
 
 .partner-card__name {
-  display: block;
+  display: flex;
+  flex-wrap: wrap; /* the Lv. badge drops below a long name instead of overlapping */
+  align-items: center;
+  gap: 4px;
   font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 26px;
+  font-size: clamp(18px, 6vw, 26px);
+  overflow-wrap: anywhere;
   line-height: 1;
 }
 
@@ -525,11 +534,12 @@
 }
 
 .partner-card__rename {
-  padding: 6px 12px;
+  flex: none;
+  padding: 6px clamp(8px, 2.8vw, 12px);
   border: 2px solid #3b0a10;
   border-radius: 999px;
   font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 13px;
+  font-size: clamp(11.5px, 3.6vw, 13px);
   cursor: pointer;
 }
 
@@ -600,7 +610,8 @@
 }
 
 .partner-facts div {
-  padding: 8px 10px;
+  min-width: 0;
+  padding: 8px clamp(6px, 2.4vw, 10px);
   border-radius: 12px;
   background: var(--surface);
 }
@@ -613,7 +624,8 @@
 
 .partner-facts dd {
   margin: 2px 0 0;
-  font-size: 14px;
+  font-size: clamp(12px, 3.6vw, 14px);
+  white-space: nowrap;
   font-weight: 800;
 }
 
@@ -692,7 +704,7 @@
 }
 
 .partner-card__lv {
-  margin-left: 4px;
+  margin-left: 0;
   padding: 2px 8px;
   border-radius: 999px;
   background: #3b0a10;
@@ -701,6 +713,7 @@
   font-size: 12px;
   font-weight: 800;
   vertical-align: middle;
+  white-space: nowrap;
 }
 
 /* ---------- Adventure ---------- */
@@ -876,6 +889,7 @@
 }
 
 .field__wild {
+  z-index: 3; /* drawn over its name and HP box */
   right: 16%;
   bottom: 52%;
   zoom: 1.6;
@@ -1194,7 +1208,7 @@
 }
 
 /* ---------- Choosing a move ---------- */
-.moves {
+.battle-moves {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
@@ -1208,8 +1222,9 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 1px;
+  min-width: 0;
   min-height: 64px;
-  padding: 7px 10px 7px 12px;
+  padding: 7px clamp(7px, 2.4vw, 10px) 7px clamp(8px, 3vw, 12px);
   border: 2.5px solid #3b0a10;
   border-radius: 16px;
   box-shadow: 0 4px 0 #3b0a10, inset 0 2px 0 rgb(255 255 255 / 0.3);
@@ -1220,20 +1235,17 @@
 
 .move__name {
   font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 16px;
+  font-size: clamp(13px, 4.3vw, 16px);
+  white-space: nowrap;
   line-height: 1.1;
   letter-spacing: 0.02em;
 }
 
-.move.has-hint .move__name {
-  padding-right: 58px;
-}
-
 .move__meta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  font-size: 11px;
+  gap: clamp(4px, 1.8vw, 8px);
+  white-space: nowrap;
+  font-size: clamp(9.5px, 3vw, 11px);
   font-weight: 600;
   opacity: 0.92;
 }
@@ -1244,8 +1256,9 @@
 }
 
 .move__pp {
-  font-size: 11px;
+  font-size: clamp(9.5px, 3vw, 11px);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .move__pp.is-out {
@@ -1255,15 +1268,21 @@
   color: #fff;
 }
 
+.move__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  align-self: stretch;
+}
+
 .move__hint {
-  position: absolute;
-  top: 6px;
-  right: 8px;
   padding: 1px 6px;
+  white-space: nowrap;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.92);
   color: var(--ink);
-  font-size: 9.5px;
+  font-size: clamp(8px, 2.6vw, 9.5px);
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -1288,7 +1307,7 @@
   box-shadow: 0 1px 0 #3b0a10;
 }
 
-.moves__run {
+.battle-moves__run {
   grid-column: 1 / -1;
   height: 42px;
 }
@@ -1297,7 +1316,7 @@
   display: none;
 }
 
-.moves__run:disabled {
+.battle-moves__run:disabled {
   opacity: 0.5;
 }
 

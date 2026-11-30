@@ -38,6 +38,7 @@ body,
 
 body {
   -webkit-tap-highlight-color: transparent;
+  overflow-x: clip; /* nothing should ever widen the page sideways on a phone */
 }
 
 h1,
