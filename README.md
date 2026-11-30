@@ -41,6 +41,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (zap sound, bolt, sparks), sometimes zooming up close or crying. Tap it: flash, it jumps right
   up to the screen, cries, the phone buzzes (and vibrates where supported) and a game dialogue
   box types out its electric chatter; then it zips off again.
+- **Dancing Rotom form:** under GET STARTED, one of Rotom's forms (Heat, Wash, Frost, Fan, Mow
+  — never the same as last visit) dances with its animated sprite: bounces, sways, shimmies and
+  spins. Tap it for its cry and an extra spin.
 - **Sounds:** synthesised effects (`lib/sfx.js`): a pop on every tap, a soft blip when the
   pointer moves over list cards, Rotom's zaps and chatter, the start chime.
 - **Rotom Phone touches:** the Rotom Phone (PokéAPI item icon) is the badge beside the list

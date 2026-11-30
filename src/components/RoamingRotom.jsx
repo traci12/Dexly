@@ -32,10 +32,11 @@ const soundOn = () => getAudioContext()?.state === 'running'
  * lands), now and then zooms up close, and sometimes cries.
  * Tap it: flash, it jumps right up to the screen, cries, the phone buzzes and a game-style
  * dialogue box types out its electric chatter; tap again (or wait) and it zips off.
- * `avoidBottom`: pixels at the bottom to keep clear. `onTalkingChange(bool)`: dialogue open.
+ * `avoidBottom`: pixels at the bottom to keep clear, or `floorRef`: an element Rotom stays above
+ * (GET STARTED). `onTalkingChange(bool)`: dialogue open.
  * Always moves, like the grid. Animated directly on the elements (no re-renders).
  */
-export default function RoamingRotom({ avoidBottom = 0, onTalkingChange }) {
+export default function RoamingRotom({ avoidBottom = 0, floorRef = null, onTalkingChange }) {
   const layerRef = useRef(null)
   const rotomRef = useRef(null)
   const faceRef = useRef(null)
@@ -44,6 +45,7 @@ export default function RoamingRotom({ avoidBottom = 0, onTalkingChange }) {
   const flashRef = useRef(null)
   const dialogRef = useRef(null)
   const avoidRef = useRef(avoidBottom)
+  const floorElRef = useRef(floorRef)
   const talkChangeRef = useRef(onTalkingChange)
   const actionsRef = useRef({ tapRotom: () => {}, tapLayer: () => {} })
 
@@ -53,7 +55,8 @@ export default function RoamingRotom({ avoidBottom = 0, onTalkingChange }) {
 
   useEffect(() => {
     avoidRef.current = avoidBottom
-  }, [avoidBottom])
+    floorElRef.current = floorRef
+  }, [avoidBottom, floorRef])
 
   useEffect(() => {
     const layer = layerRef.current
@@ -72,8 +75,10 @@ export default function RoamingRotom({ avoidBottom = 0, onTalkingChange }) {
     let advance = null // closes / fast-forwards the dialogue
 
     const bounds = () => {
-      const { width, height } = layer.getBoundingClientRect()
-      return { width, height: Math.max(160, height - avoidRef.current) }
+      const rect = layer.getBoundingClientRect()
+      const floor = floorElRef.current?.current?.getBoundingClientRect()
+      const height = floor ? floor.top - rect.top - 6 : rect.height - avoidRef.current
+      return { width: rect.width, height: Math.max(160, height) }
     }
 
     const place = ({ x, y, s }) => `translate(${x - W / 2}px, ${y - H / 2}px) scale(${s})`

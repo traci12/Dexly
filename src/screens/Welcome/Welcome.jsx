@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
+import DancingRotom from '../../components/DancingRotom.jsx'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
 import MovingGrid from '../../components/MovingGrid.jsx'
 import RoamingRotom from '../../components/RoamingRotom.jsx'
@@ -129,28 +130,32 @@ export default function Welcome() {
       {/* Title screen */}
       {onTitle && (
         <>
-          <RoamingRotom avoidBottom={120} onTalkingChange={setTalking} />
+          <RoamingRotom floorRef={startButton} onTalkingChange={setTalking} />
           <div className="title-screen">
             <DexlyLogo size="lg" heading />
 
-            <button
-              ref={startButton}
-              type="button"
-              className="press-start"
-              data-sfx="off"
-              onClick={(event) => {
-                event.stopPropagation()
-                start()
-              }}
-            >
-              <span className="press-start__arrow" aria-hidden="true">
-                ▶
-              </span>
-              Get started
-              <span className="press-start__arrow press-start__arrow--end" aria-hidden="true">
-                ◀
-              </span>
-            </button>
+            <div className="title-screen__play">
+              <button
+                ref={startButton}
+                type="button"
+                className="press-start"
+                data-sfx="off"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  start()
+                }}
+              >
+                <span className="press-start__arrow" aria-hidden="true">
+                  ▶
+                </span>
+                Get started
+                <span className="press-start__arrow press-start__arrow--end" aria-hidden="true">
+                  ◀
+                </span>
+              </button>
+              {/* A random Rotom form dancing under GET STARTED (a new one each visit) */}
+              <DancingRotom />
+            </div>
 
             <p className="title-screen__foot">© 2026 Dexly · Data from PokéAPI</p>
           </div>

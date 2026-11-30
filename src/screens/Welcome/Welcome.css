@@ -185,6 +185,13 @@
   padding: max(84px, 13dvh) 20px 30px;
 }
 
+.title-screen__play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
 .welcome--starting .title-screen {
   animation: title-out 520ms ease-in forwards;
 }
