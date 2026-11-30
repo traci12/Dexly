@@ -27,3 +27,31 @@ export function useHashRoute() {
 export function navigate(path) {
   window.location.hash = path
 }
+
+// The screens visited in this session, so "back" can return to the previous screen. A hash that
+// matches the one before the current is a step back (browser back button or goBack()).
+const visited = typeof window !== 'undefined' ? [window.location.hash || '#/'] : []
+let replacing = false
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('hashchange', () => {
+    const hash = window.location.hash || '#/'
+    if (replacing) {
+      replacing = false
+      visited[visited.length - 1] = hash
+    } else if (visited.length > 1 && visited[visited.length - 2] === hash) visited.pop()
+    else visited.push(hash)
+  })
+}
+
+/** Go to `path` without adding a history step (e.g. ◀ / ▶ between Pokémon). */
+export function replaceRoute(path) {
+  replacing = true
+  window.location.replace(`#${path}`)
+}
+
+/** Back to the previous screen in the app, or to `fallback` if this is the first one. */
+export function goBack(fallback = '/dex') {
+  if (visited.length > 1) window.history.back()
+  else replaceRoute(fallback)
+}

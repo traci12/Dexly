@@ -7,7 +7,7 @@ import MovingGrid from '../../components/MovingGrid.jsx'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
 import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
-import { navigate } from '../../hooks/useHashRoute.js'
+import { goBack, replaceRoute } from '../../hooks/useHashRoute.js'
 import useTeam from '../../hooks/useTeam.js'
 import { clearQueuedCry, peekQueuedCry, playCry, preloadCry, queueCry } from '../../lib/cry.js'
 import {
@@ -115,9 +115,10 @@ export default function DexDetail({ id, initialForm = null }) {
     return () => cancel(handle)
   }, [complete, chainUrl, id, total])
 
+  // ◀ / ▶: flip to the neighbour without adding history, so Back still leaves the Pokédex page.
   const go = (nextId) => {
     queueCry(nextId)
-    navigate(`/dex/${nextId}`)
+    replaceRoute(`/dex/${nextId}`)
   }
 
   // Ask for a cry; it plays as soon as the picture on screen is ready (often immediately).
@@ -299,9 +300,10 @@ export default function DexDetail({ id, initialForm = null }) {
       <header className="entry-hero has-grid">
         <MovingGrid />
         <div className="entry-hero__bar">
-          <a className="icon-btn" href="#/dex" aria-label="Back to list">
+          {/* Back to wherever you came from (list, team, quiz, PC…) */}
+          <button type="button" className="icon-btn" onClick={() => goBack('/dex')} aria-label="Back">
             <Icon name="back" />
-          </a>
+          </button>
           <a className="entry-hero__logo" href="#/dex" aria-label="Dexly: back to list">
             <DexlyLogo size="sm" />
           </a>
