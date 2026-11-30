@@ -135,12 +135,10 @@
   background: rgb(var(--glow) / 0.1);
 }
 
-/* Sprites are tinted to the display's amber so the list reads as one monochrome screen */
 .dex__sprite {
   width: 48px;
   height: 48px;
   image-rendering: pixelated;
-  filter: grayscale(1) sepia(1) saturate(3.5) brightness(1.05) drop-shadow(0 0 3px rgb(var(--glow) / 0.35));
 }
 
 .dex__sprite.is-missing {
@@ -187,7 +185,6 @@
   border: 1px solid rgb(var(--glow) / 0.35);
   border-radius: 12px;
   background: radial-gradient(circle, rgb(var(--glow) / 0.16), transparent 70%);
-  filter: drop-shadow(0 0 6px rgb(var(--glow) / 0.25));
 }
 
 .entry__heading {
@@ -294,4 +291,30 @@
   display: grid;
   grid-template-columns: 1fr 2fr 1fr;
   gap: 12px;
+}
+
+/* ---------- Cry button ---------- */
+.entry__cry {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--lcd-text);
+  border-radius: 4px;
+  background: none;
+  color: var(--lcd-text);
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.entry__cry:active,
+.entry__cry.is-playing {
+  background: rgb(var(--glow) / 0.18);
+}
+
+.entry__cry:focus-visible {
+  outline: 2px solid var(--lcd-text);
+  outline-offset: 2px;
 }

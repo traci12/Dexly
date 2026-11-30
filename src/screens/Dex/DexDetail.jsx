@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Button from '../../components/Button.jsx'
 import Device from '../../components/Device.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
+import { playCry } from '../../lib/cry.js'
 import { formatNumber, loadPokemon, savedDexCount, spriteUrl } from '../../lib/pokeapi.js'
 import './Dex.css'
 
@@ -42,7 +43,10 @@ export default function DexDetail({ id }) {
       <Button
         variant="secondary"
         disabled={id <= 1}
-        onClick={() => navigate(`/dex/${id - 1}`)}
+        onClick={() => {
+          playCry(id - 1)
+          navigate(`/dex/${id - 1}`)
+        }}
         aria-label="Previous entry"
       >
         ◀
@@ -53,7 +57,10 @@ export default function DexDetail({ id }) {
       <Button
         variant="secondary"
         disabled={id >= total}
-        onClick={() => navigate(`/dex/${id + 1}`)}
+        onClick={() => {
+          playCry(id + 1)
+          navigate(`/dex/${id + 1}`)
+        }}
         aria-label="Next entry"
       >
         ▶
@@ -85,6 +92,15 @@ export default function DexDetail({ id }) {
 }
 
 function Entry({ data }) {
+  // 'idle' | 'playing' | 'unsupported'
+  const [cry, setCry] = useState('idle')
+
+  const replayCry = async () => {
+    setCry('playing')
+    const played = await playCry(data.id, data.cry)
+    setCry(played ? 'idle' : 'unsupported')
+  }
+
   return (
     <article className="entry">
       <div className="entry__top">
@@ -104,6 +120,14 @@ function Entry({ data }) {
               <li key={type}>{type.toUpperCase()}</li>
             ))}
           </ul>
+          <button
+            type="button"
+            className={`entry__cry${cry === 'playing' ? ' is-playing' : ''}`}
+            onClick={replayCry}
+            aria-label={`Play ${data.name}'s cry`}
+          >
+            {cry === 'unsupported' ? '♪ NO AUDIO' : '♪ CRY'}
+          </button>
         </div>
       </div>
 

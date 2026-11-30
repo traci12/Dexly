@@ -1,4 +1,5 @@
 import { readCache, writeCache } from './cache.js'
+import { cryUrl } from './cry.js'
 
 const API = 'https://pokeapi.co/api/v2'
 const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon'
@@ -73,6 +74,7 @@ export async function loadPokemon(id, { signal } = {}) {
     weightKg: pokemon.weight / 10,
     stats: pokemon.stats.map((stat) => ({ name: stat.stat.name, value: stat.base_stat })),
     sprite: pokemon.sprites.front_default ?? spriteUrl(id),
+    cry: pokemon.cries?.latest ?? pokemon.cries?.legacy ?? cryUrl(id),
     flavor: flavor.replace(/[\n\f\r­]/g, ' ').replace(/\s+/g, ' ').trim(),
   }
 

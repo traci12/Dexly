@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Button from '../../components/Button.jsx'
 import Device from '../../components/Device.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
+import { playCry } from '../../lib/cry.js'
 import { formatName, formatNumber, loadDexList, spriteUrl } from '../../lib/pokeapi.js'
 import './Dex.css'
 
@@ -109,7 +110,7 @@ export default function DexList() {
           >
             {visible.map((item) => (
               <li key={item.id}>
-                <a className="dex__item" href={`#/dex/${item.id}`}>
+                <a className="dex__item" href={`#/dex/${item.id}`} onClick={() => playCry(item.id)}>
                   <img
                     className="dex__sprite"
                     src={spriteUrl(item.id)}
