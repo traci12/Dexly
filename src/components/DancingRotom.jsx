@@ -3,16 +3,21 @@ import { useEffect, useRef, useState } from 'react'
 import { playCry, START_SCREEN_CRY } from '../lib/cry.js'
 import { artworkUrl, SPRITES } from '../lib/pokeapi.js'
 import { readPref, writePref } from '../lib/prefs.js'
+import { buzzPhone } from '../lib/buzz.js'
+import { sfxFire, sfxFreeze, sfxLeaves, sfxSplash, sfxWind } from '../lib/sfx.js'
 import './DancingRotom.css'
 
 // Rotom's appliance forms (PokéAPI Pokémon ids).
 const FORMS = [
-  { id: 10008, name: 'Heat Rotom' },
-  { id: 10009, name: 'Wash Rotom' },
-  { id: 10010, name: 'Frost Rotom' },
-  { id: 10011, name: 'Fan Rotom' },
-  { id: 10012, name: 'Mow Rotom' },
+  { id: 10008, name: 'Heat Rotom', effect: 'heat' },
+  { id: 10009, name: 'Wash Rotom', effect: 'wash' },
+  { id: 10010, name: 'Frost Rotom', effect: 'frost' },
+  { id: 10011, name: 'Fan Rotom', effect: 'fan' },
+  { id: 10012, name: 'Mow Rotom', effect: 'mow' },
 ]
+
+// Each form's attack sound
+const EFFECT_SOUND = { heat: sfxFire, wash: sfxSplash, frost: sfxFreeze, fan: sfxWind, mow: sfxLeaves }
 
 // A different form from last time, so each visit to the start screen brings a new dancer.
 function pickForm() {
@@ -43,16 +48,17 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
  * One of Rotom's forms, picked at random on each visit, dancing at the bottom centre of the
  * start screen with its animated sprite. Mostly it dances on the spot; sometimes it strolls a
  * little left or right, and now and then it walks right off the screen and comes back.
- * Tap it for its cry. Always moves, like the rest of the start screen.
+ * Tap it for its cry and its attack over the whole screen (onAttack(effect, x 0–1)): Heat burns,
+ * Wash splashes water, Frost freezes, Fan blows a gale, Mow blows leaves. Always moves.
  */
-export default function DancingRotom() {
+export default function DancingRotom({ onAttack }) {
   const [form] = useState(pickForm)
   const stageRef = useRef(null)
   const moverRef = useRef(null)
   const faceRef = useRef(null)
   const spriteRef = useRef(null)
   const shadowRef = useRef(null)
-  const tapRef = useRef(() => {})
+  const tapRef = useRef(() => 0.5)
 
   useEffect(() => {
     const stage = stageRef.current
@@ -131,7 +137,19 @@ export default function DancingRotom() {
     }
 
     tapRef.current = () => {
-      if (!walk || walk.playState !== 'running') perform('hop')
+      // lunge at the screen, then the attack
+      move?.cancel()
+      move = sprite.animate(
+        [
+          { transform: 'translateY(0) scale(1)' },
+          { transform: 'translateY(-30px) scale(1.5)' },
+          { transform: 'translateY(0) scale(1)' },
+        ],
+        { duration: 650, easing: 'ease-in-out' },
+      )
+      const stageRect = stage.getBoundingClientRect()
+      const rect = mover.getBoundingClientRect()
+      return (rect.left + rect.width / 2 - stageRect.left) / stageRect.width
     }
 
     dance()
@@ -149,11 +167,14 @@ export default function DancingRotom() {
           type="button"
           className="rotom-dancer__btn"
           data-sfx="off"
-          aria-label={`${form.name}: play its cry`}
+          aria-label={`${form.name}: tap for its attack`}
           onClick={(event) => {
             event.stopPropagation() // don't start the game
             playCry(form.id, undefined, { volume: START_SCREEN_CRY })
-            tapRef.current()
+            const x = tapRef.current() ?? 0.5
+            EFFECT_SOUND[form.effect]?.()
+            if (form.effect === 'wash' || form.effect === 'fan') buzzPhone([50, 40, 50])
+            onAttack?.(form.effect, Math.max(0.1, Math.min(0.9, x)))
           }}
         >
           <span className="rotom-dancer__shadow" ref={shadowRef} aria-hidden="true" />

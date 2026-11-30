@@ -307,3 +307,51 @@ export function sfxGrumble() {
   tone(ctx, { type: 'sawtooth', from: 140, to: 90, length: 0.35, volume: 0.06 })
   tone(ctx, { type: 'square', from: 220, to: 160, at: 0.05, length: 0.25, volume: 0.03 })
 }
+
+// ---------- Rotom form effects on the start screen ----------
+
+/** Heat Rotom: a roaring whoosh of fire with crackles. */
+export function sfxFire() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 1.6, from: 600, to: 2600, type: 'lowpass', volume: 0.3 })
+  noiseHit(ctx, { at: 0.2, length: 1.8, from: 1200, to: 300, type: 'bandpass', q: 0.8, volume: 0.22 })
+  for (let i = 0; i < 14; i++)
+    noiseHit(ctx, { at: 0.1 + Math.random() * 2.2, length: 0.04, from: 5000, to: 1500, type: 'highpass', volume: 0.18 })
+}
+
+/** Wash Rotom: a big splash, then drips and bubbles. */
+export function sfxSplash() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 0.6, from: 4000, to: 300, type: 'bandpass', q: 1.2, volume: 0.4 })
+  noiseHit(ctx, { at: 0.08, length: 0.9, from: 1500, to: 200, type: 'lowpass', volume: 0.25 })
+  for (let i = 0; i < 10; i++)
+    tone(ctx, { type: 'sine', from: 500 + Math.random() * 700, to: 1400 + Math.random() * 900, at: 0.4 + i * 0.16, length: 0.07, volume: 0.04 })
+}
+
+/** Frost Rotom: icy chimes and a creaking freeze. */
+export function sfxFreeze() {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'sawtooth', from: 120, to: 60, length: 1.4, volume: 0.035 })
+  noiseHit(ctx, { length: 1.5, from: 9000, to: 4000, type: 'highpass', volume: 0.08 })
+  ;[96, 91, 88, 84, 91, 96, 100].forEach((n, i) => tone(ctx, { type: 'sine', from: note(n), at: 0.1 + i * 0.18, length: 0.5, volume: 0.04 }))
+}
+
+/** Fan Rotom: a gust of wind. */
+export function sfxWind() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 2.4, from: 300, to: 1800, type: 'bandpass', q: 1.5, volume: 0.32 })
+  noiseHit(ctx, { at: 0.6, length: 1.8, from: 1500, to: 400, type: 'bandpass', q: 2, volume: 0.22 })
+}
+
+/** Mow Rotom: a mower's motor and rustling leaves. */
+export function sfxLeaves() {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'sawtooth', from: 70, to: 95, length: 1.8, volume: 0.04 })
+  for (let i = 0; i < 18; i++)
+    noiseHit(ctx, { at: Math.random() * 2.2, length: 0.12, from: 7000, to: 2500, type: 'highpass', volume: 0.12 })
+}

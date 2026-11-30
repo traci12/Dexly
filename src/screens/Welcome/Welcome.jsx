@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import DancingRotom from '../../components/DancingRotom.jsx'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
+import FormEffect from '../../components/FormEffect.jsx'
 import MovingGrid from '../../components/MovingGrid.jsx'
 import RoamingRotom from '../../components/RoamingRotom.jsx'
 import useTypewriter from '../../hooks/useTypewriter.js'
@@ -36,6 +37,7 @@ export default function Welcome() {
   const [updateLabel, setUpdateLabel] = useState(null)
   const [dbDone, setDbDone] = useState(false)
   const [talking, setTalking] = useState(false)
+  const [fx, setFx] = useState(null) // a Rotom form's attack over the screen: { type, from, key }
   const skipped = useRef(false)
   const startButton = useRef(null)
 
@@ -150,7 +152,11 @@ export default function Welcome() {
   const onTitle = view === 'title' || view === 'starting'
 
   return (
-    <main className={`welcome has-grid welcome--${view}`} onClick={onScreenTap} role="presentation">
+    <main
+      className={`welcome has-grid welcome--${view}${fx ? ` fx-${fx.type}` : ''}`}
+      onClick={onScreenTap}
+      role="presentation"
+    >
       <MovingGrid />
 
       {/* Powering on */}
@@ -205,7 +211,7 @@ export default function Welcome() {
         <>
           {/* Rotom roams the whole screen; one of its forms dances at the bottom (new one each visit) */}
           <RoamingRotom onTalkingChange={setTalking} />
-          <DancingRotom />
+          <DancingRotom onAttack={(type, from) => setFx({ type, from, key: Date.now() })} />
           <div className="title-screen">
             <DexlyLogo size="lg" heading />
 
@@ -232,6 +238,8 @@ export default function Welcome() {
           </div>
         </>
       )}
+
+      {fx && <FormEffect key={fx.key} type={fx.type} from={fx.from} onDone={() => setFx(null)} />}
 
       <span className="welcome__flash" aria-hidden="true" />
     </main>

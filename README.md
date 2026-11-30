@@ -111,7 +111,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Dancing Rotom form:** at the bottom centre of the start screen, one of Rotom's forms (Heat,
   Wash, Frost, Fan, Mow — never the same as last visit) dances with its animated sprite
   (bounces, sways, shimmies, hops; no spins), sometimes strolls left or right, and now and then
-  walks off the screen and comes back. Tap it for its cry.
+  walks off the screen and comes back. Tap it for its cry and its attack over the whole screen:
+  Heat Rotom sets it ablaze (flames, embers, scorch marks), Wash Rotom splashes water onto the
+  "glass" (drops trickle down), Frost Rotom freezes it (creeping frost and snow), Fan Rotom
+  blows a gale (the title gets blown sideways) and Mow Rotom blows leaves across it — each
+  with its own sound (`components/FormEffect.*`).
 - **App updates, announced by Rotom:** the app checks for a newer version on every launch (a
   real "Checking for updates" start-up step), whenever you come back to it, when it gets back
   online and every 30 minutes. When one is ready, Rotom pops up with a dialogue box, then

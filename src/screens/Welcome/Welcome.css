@@ -29,6 +29,12 @@
   z-index: 3;
 }
 
+/* a Rotom form's attack covers everything */
+.has-grid > .form-fx {
+  position: absolute;
+  z-index: 6;
+}
+
 /* White flash when the game starts */
 .welcome__flash {
   inset: 0;
