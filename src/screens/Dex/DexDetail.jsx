@@ -52,14 +52,28 @@ export default function DexDetail({ id }) {
 
   const data = result.status === 'ready' ? result.data : null
   const form = data ? (data.forms.find((f) => f.key === formKey) ?? data.forms[0]) : null
-  const hasFemaleLook = Boolean(form?.art.female)
+  // Female can be a whole separate form (own stats + cry, e.g. Meowstic) or just a different look.
+  const femaleForm = form?.female ?? null
+  const hasFemaleLook = Boolean(femaleForm || form?.art.female)
   const showFemale = hasFemaleLook && gender === 'female'
-  const art = form ? (showFemale ? form.art.female : form.art.male) : null
+  const shown = showFemale && femaleForm ? femaleForm : form
+  const art = form
+    ? showFemale
+      ? (femaleForm?.art.male ?? form.art.female)
+      : form.art.male
+    : null
   const generation = list?.generations?.find((g) => g.id === data?.gen)
+
+  const cryFor = (f, g) => (g === 'female' && f.female ? f.female.cry : f.cry)
 
   const chooseForm = (next) => {
     setFormKey(next.key)
-    playCry(data.id, next.cry)
+    playCry(data.id, cryFor(next, gender))
+  }
+
+  const chooseGender = (next) => {
+    setGender(next)
+    playCry(data.id, cryFor(form, next))
   }
 
   return (
@@ -98,7 +112,7 @@ export default function DexDetail({ id }) {
             <img
               key={art}
               src={art || artworkUrl(id)}
-              alt={`${data.name}${form.label && form.label !== 'Original' ? `, ${form.label} form` : ''}${showFemale ? ', female' : ''}`}
+              alt={`${data.name}${form.label && form.kind !== 'original' ? `, ${form.label} form` : ''}${showFemale ? ', female' : ''}`}
               width="240"
               height="240"
             />
@@ -110,7 +124,7 @@ export default function DexDetail({ id }) {
         {data && (data.forms.length > 1 || hasFemaleLook) && (
           <div className="entry-controls">
             {data.forms.length > 1 && (
-              <div className="pill-row" role="group" aria-label="Regional form">
+              <div className="pill-row" role="group" aria-label="Form">
                 {data.forms.map((f) => (
                   <button
                     key={f.key}
@@ -131,7 +145,7 @@ export default function DexDetail({ id }) {
                   type="button"
                   className="pill"
                   aria-pressed={!showFemale}
-                  onClick={() => setGender('male')}
+                  onClick={() => chooseGender('male')}
                 >
                   ♂ Male
                 </button>
@@ -139,7 +153,7 @@ export default function DexDetail({ id }) {
                   type="button"
                   className="pill"
                   aria-pressed={showFemale}
-                  onClick={() => setGender('female')}
+                  onClick={() => chooseGender('female')}
                 >
                   ♀ Female
                 </button>
@@ -162,20 +176,22 @@ export default function DexDetail({ id }) {
           </div>
         )}
 
-        {data && <Entry data={data} form={form} generation={generation} />}
+        {data && <Entry data={data} form={form} shown={shown} generation={generation} />}
       </section>
     </div>
   )
 }
 
-function Entry({ data, form, generation }) {
+// `form` is the selected form; `shown` is what to display for it (its female version when
+// female is selected and the female is a separate form).
+function Entry({ data, form, shown, generation }) {
   // 'idle' | 'unsupported'
   const [cry, setCry] = useState('idle')
-  const statTotal = form.stats.reduce((sum, stat) => sum + stat.value, 0)
-  const isRegional = form.label && form.label !== 'Original'
+  const statTotal = shown.stats.reduce((sum, stat) => sum + stat.value, 0)
+  const isAltForm = form.label && form.kind !== 'original'
 
   const replayCry = async () => {
-    const played = await playCry(data.id, form.cry)
+    const played = await playCry(data.id, shown.cry)
     setCry(played ? 'idle' : 'unsupported')
   }
 
@@ -185,7 +201,7 @@ function Entry({ data, form, generation }) {
         <div>
           <h1 className="entry-head__name">{data.name}</h1>
           <p className="entry-head__genus">
-            {isRegional && <span className="entry-head__form">{form.label} form</span>}
+            {isAltForm && <span className="entry-head__form">{form.label}</span>}
             {data.genus}
           </p>
         </div>
@@ -196,7 +212,7 @@ function Entry({ data, form, generation }) {
       </div>
 
       <ul className="type-list" aria-label="Types">
-        {form.types.map((type) => (
+        {shown.types.map((type) => (
           <li key={type} className="type-badge" style={typeStyle(type)}>
             {type}
           </li>
@@ -208,11 +224,11 @@ function Entry({ data, form, generation }) {
       <dl className="entry-facts">
         <div>
           <dt>Height</dt>
-          <dd>{form.heightM} m</dd>
+          <dd>{shown.heightM} m</dd>
         </div>
         <div>
           <dt>Weight</dt>
-          <dd>{form.weightKg} kg</dd>
+          <dd>{shown.weightKg} kg</dd>
         </div>
         <div>
           <dt>Generation</dt>
@@ -224,7 +240,7 @@ function Entry({ data, form, generation }) {
 
       <h2 className="entry-section">Base stats</h2>
       <ul className="stat-list">
-        {form.stats.map((stat) => (
+        {shown.stats.map((stat) => (
           <li key={stat.name}>
             <span className="stat-list__name">{STAT_LABELS[stat.name] ?? stat.name}</span>
             <span className="stat-list__value">{stat.value}</span>

@@ -2,7 +2,8 @@
 
 Mobile-first React (Vite) app for browsing every Pokémon from [PokéAPI](https://pokeapi.co):
 search by name or number, filter by generation, and open any Pokémon for its artwork (with
-female look and regional variants where they exist), gender ratio, types,
+female look and every form PokéAPI lists: regional, Mega, Gigantamax, sizes, Rotom and
+the like), each with its own cry, plus gender ratio, types,
 description, size, base stats and cry.
 
 Data from PokéAPI is saved in the browser's local storage after the first pull (the full list
@@ -28,7 +29,7 @@ src/
   components/Icon.jsx        inline SVG icons
   hooks/useHashRoute.js      tiny hash router
   lib/pokeapi.js             PokéAPI client (list + generations, entries), saves results locally
-  lib/cache.js               localStorage wrapper (keys start with dexly:v3:)
+  lib/cache.js               localStorage wrapper (keys start with dexly:v4:)
   lib/cry.js                 plays a Pokémon's cry
   lib/types.js               type badge colours
   screens/Welcome/           start screen
