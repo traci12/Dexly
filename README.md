@@ -25,9 +25,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Background music:** an original 8-bit loop ("Dexly Adventure") synthesised live with the
   Web Audio API (no audio file). Starts on the first tap, ♪ button to turn it off (remembered),
   dips while a Pokémon cry plays, pauses when the tab is hidden.
-- **Phone frame on every screen:** the app is shown inside a smartphone — bezel with a thicker
-  chin (DEXLY wordmark), status bar with the live time, camera island, home bar, music button
-  inside the screen. Full-bleed on phones, a whole phone with side keys on wider screens. The
+- **Phone frame on every screen:** the app is shown inside a smartphone emulator in Rotom Phone
+  colours — orange-red case with a thicker chin (DEXLY wordmark), electric-blue screen edge,
+  side keys, lightning tabs (wide screens) — on a dark backdrop with a margin all round. Status
+  bar with the live time, camera island, home bar, music button inside the screen. The
+  installed app opens full screen (Android) and the theme colour is the dark backdrop, so the
+  real status/navigation bars don't show red. The
   frame is a fixed overlay, so pages keep normal scrolling (`components/PhoneShell.*`).
 - **DEXLY logo everywhere:** game-style title (Lilita One, layered outlines, 3D drop, shine,
   lightning bolt, "Rotom Edition" ribbon) on the start screen, list header and detail bar;

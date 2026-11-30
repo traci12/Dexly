@@ -2,33 +2,29 @@
    Pages scroll normally (window scroll); the phone body is a fixed overlay with a
    screen-shaped hole. These custom properties describe where the screen is. */
 :root {
-  /* phones: the frame fills the display */
-  --phone-x: 0px;
-  --phone-y: 0px;
-  --phone-w: 100vw;
-  --phone-h: 100vh;
+  /* Rotom Phone colours (from its PokéAPI icon) */
+  --rotom: #ed4c31;
+  --rotom-dark: #b53a2c;
+  --rotom-deep: #7d2318;
+  --rotom-plasma: #8fdcf7;
+  /* the app's backdrop around the phone (also the real status bar / theme colour) */
+  --page-bg: #14161f;
+
+  /* Phones: the emulator phone sits inside the real screen with a margin all round */
+  --phone-x: 14px;
+  --phone-top: calc(env(safe-area-inset-top) + 10px);
+  --phone-bottom: calc(env(safe-area-inset-bottom) + 10px);
   --bz-side: 10px;
-  --bz-top: calc(12px + env(safe-area-inset-top));
-  --chin: 36px; /* the thicker bottom bezel */
-  --bz-bottom: calc(var(--chin) + env(safe-area-inset-bottom));
-  --bz-radius: 40px 40px 40px 40px / calc(42px + env(safe-area-inset-top))
-    calc(42px + env(safe-area-inset-top)) calc(66px + env(safe-area-inset-bottom))
-    calc(66px + env(safe-area-inset-bottom));
+  --bz-top: 14px;
+  --chin: 42px; /* the thicker bottom bezel */
+  --bz-radius: 44px 44px 44px 44px / 44px 44px 68px 68px;
 
   /* the screen, as distances from the viewport edges */
-  --screen-top: calc(var(--phone-y) + var(--bz-top));
+  --screen-top: calc(var(--phone-top) + var(--bz-top));
   --screen-x: calc(var(--phone-x) + var(--bz-side));
-  --screen-bottom: calc(var(--phone-y) + var(--bz-bottom));
-  --status-h: 40px;
-  --home-h: 22px;
-
-  --page-bg: #e9e5e1;
-}
-
-@supports (height: 100dvh) {
-  :root {
-    --phone-h: 100dvh;
-  }
+  --screen-bottom: calc(var(--phone-bottom) + var(--chin));
+  --status-h: 38px;
+  --home-h: 20px;
 }
 
 /* Wide screens: a whole phone standing in the middle of the page */
@@ -37,24 +33,25 @@
     --phone-w: min(410px, calc(100vw - 48px));
     --phone-h: min(880px, calc(100dvh - 40px));
     --phone-x: calc((100vw - var(--phone-w)) / 2);
-    --phone-y: calc((100dvh - var(--phone-h)) / 2);
+    --phone-top: calc((100dvh - var(--phone-h)) / 2);
+    --phone-bottom: var(--phone-top);
     --bz-side: 14px;
     --bz-top: 18px;
-    --chin: 50px;
-    --bz-bottom: var(--chin);
-    --bz-radius: 60px 60px 60px 60px / 60px 60px 86px 86px;
+    --chin: 54px;
+    --bz-radius: 60px 60px 60px 60px / 60px 60px 88px 88px;
   }
+}
 
-  html,
-  body {
-    background: var(--page-bg);
-  }
+/* No rubber-band bounce: the frame stays put and nothing peeks out around it */
+:root,
+body {
+  overscroll-behavior: none;
+  background: var(--page-bg);
 }
 
 /* The phone frame replaces the page's scrollbar */
 html {
   scrollbar-width: none;
-  background: #111114;
 }
 
 html::-webkit-scrollbar {
@@ -71,35 +68,85 @@ html::-webkit-scrollbar {
   padding-bottom: calc(var(--screen-bottom) + var(--home-h));
 }
 
-/* ---------- Phone body ---------- */
+/* ---------- Phone body: Rotom Phone orange-red ---------- */
 .shell__bezel {
   position: fixed;
-  top: var(--phone-y);
+  top: var(--phone-top);
+  bottom: var(--phone-bottom);
   left: var(--phone-x);
+  right: var(--phone-x);
   z-index: 1000;
   box-sizing: border-box;
-  width: var(--phone-w);
-  height: var(--phone-h);
   border-style: solid;
-  border-color: #17171b;
-  border-width: var(--bz-top) var(--bz-side) var(--bz-bottom);
+  border-color: var(--rotom);
+  border-width: var(--bz-top) var(--bz-side) var(--chin);
   border-radius: var(--bz-radius);
   pointer-events: none;
   box-shadow:
-    inset 0 0 0 1.5px #000,
-    inset 0 0 0 3px rgb(255 255 255 / 0.04);
+    /* screen edge: dark line, then a faint electric-blue glow */ inset 0 0 0 2px #2a0b07,
+    inset 0 0 0 3.5px rgb(143 220 247 / 0.35),
+    /* the case's outer rim */ 0 0 0 1.5px var(--rotom-dark),
+    0 0 0 3px var(--rotom-deep),
+    /* Rotom's electric aura */ 0 0 28px rgb(143 220 247 / 0.28),
+    0 24px 50px rgb(0 0 0 / 0.55),
+    /* everything outside the phone is the backdrop */ 0 0 0 200vmax var(--page-bg);
 }
 
-@media (min-width: 560px) and (min-height: 600px) {
-  .shell__bezel {
-    box-shadow:
-      inset 0 0 0 1.5px #000,
-      inset 0 0 0 3px rgb(255 255 255 / 0.04),
-      0 0 0 1.5px #55555e,
-      0 0 0 3.5px #0d0d10,
-      0 40px 80px rgb(29 27 32 / 0.35),
-      0 12px 24px rgb(29 27 32 / 0.22),
-      /* everything outside the phone is page background */ 0 0 0 200vmax var(--page-bg);
+/* Gloss on the case (only on the bezel, not over the screen) */
+.shell__bezel::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--bz-top) * -1);
+  left: calc(var(--bz-side) * -1);
+  right: calc(var(--bz-side) * -1);
+  bottom: calc(var(--chin) * -1);
+  box-sizing: border-box;
+  padding: var(--bz-top) var(--bz-side) var(--chin);
+  border-radius: inherit;
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0.06) 22%, transparent 45%),
+    linear-gradient(0deg, rgb(0 0 0 / 0.22) 0%, transparent 18%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* Rotom Phone's lightning-bolt tabs at the top-right and bottom-left corners */
+.shell__tab {
+  position: absolute;
+  width: 30px;
+  height: 40px;
+  overflow: visible;
+}
+
+.shell__tab path {
+  fill: var(--rotom);
+  stroke: var(--rotom-deep);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.shell__tab--top {
+  top: calc(var(--bz-top) * -1 - 26px);
+  right: calc(var(--bz-side) * -1 + 34px);
+  transform: rotate(18deg);
+}
+
+.shell__tab--bottom {
+  bottom: calc(var(--chin) * -1 - 26px);
+  left: calc(var(--bz-side) * -1 + 34px);
+  transform: rotate(198deg);
+}
+
+/* Phones: no room above/below the case for the tabs */
+@media not all and (min-width: 560px) and (min-height: 600px) {
+  .shell__tab {
+    display: none;
   }
 }
 
@@ -113,7 +160,8 @@ html::-webkit-scrollbar {
   height: 4px;
   margin-left: -27px;
   border-radius: 999px;
-  background: #2a2a31;
+  background: var(--rotom-deep);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.5);
 }
 
 /* Wordmark on the chin */
@@ -125,12 +173,12 @@ html::-webkit-scrollbar {
   height: var(--chin);
   display: grid;
   place-items: center;
-  color: #34343c;
+  color: rgb(125 35 24 / 0.75);
   font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
   font-size: 13px;
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  text-shadow: 0 -1px 0 #000, 0 1px 0 rgb(255 255 255 / 0.06);
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.25), 0 1px 0 rgb(255 255 255 / 0.25);
 }
 
 @media (min-width: 560px) and (min-height: 600px) {
@@ -145,24 +193,17 @@ html::-webkit-scrollbar {
 
 /* Side keys (wide screens only) */
 .shell__key {
-  display: none;
   position: fixed;
   z-index: 1000;
   width: 4px;
   border-radius: 2px;
-  background: linear-gradient(90deg, #4b4b53, #232328);
+  background: linear-gradient(90deg, var(--rotom-dark), var(--rotom-deep));
   pointer-events: none;
 }
 
-@media (min-width: 560px) and (min-height: 600px) {
-  .shell__key {
-    display: block;
-  }
-}
-
 .shell__key--power {
-  top: calc(var(--phone-y) + 190px);
-  left: calc(var(--phone-x) + var(--phone-w));
+  top: calc(var(--phone-top) + 150px);
+  right: calc(var(--phone-x) - 4px);
   height: 86px;
 }
 
@@ -173,11 +214,11 @@ html::-webkit-scrollbar {
 }
 
 .shell__key--vol-up {
-  top: calc(var(--phone-y) + 160px);
+  top: calc(var(--phone-top) + 120px);
 }
 
 .shell__key--vol-down {
-  top: calc(var(--phone-y) + 228px);
+  top: calc(var(--phone-top) + 186px);
 }
 
 /* ---------- Status bar ---------- */

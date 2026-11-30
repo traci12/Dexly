@@ -20,9 +20,12 @@ export default defineConfig({
         name: 'Dexly',
         short_name: 'Dexly',
         description: 'Browse every Pokémon: forms, evolutions, moves, cries — works offline.',
-        theme_color: '#d62828',
-        background_color: '#d62828',
-        display: 'standalone',
+        // Dark like the backdrop around the Rotom-coloured phone, so the real status bar and
+        // navigation bar don't show a red strip. Full screen where supported (Android).
+        theme_color: '#14161f',
+        background_color: '#14161f',
+        display: 'fullscreen',
+        display_override: ['fullscreen', 'standalone'],
         orientation: 'portrait',
         start_url: '/',
         scope: '/',

@@ -6,11 +6,11 @@ import './PhoneShell.css'
 const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')
 
 /**
- * Every screen is shown inside a smartphone: bezel (thicker chin at the bottom), status bar,
- * camera island, home bar and side keys. The bezel is a fixed overlay, so pages keep normal
+ * Every screen is shown inside a smartphone emulator in Rotom Phone colours: orange-red case
+ * (thicker chin at the bottom, lightning tabs on wide screens), status bar, camera island,
+ * home bar and side keys, on a dark backdrop with a margin all round. The bezel is a fixed overlay, so pages keep normal
  * window scrolling underneath and simply get padding for the bezel (see the --screen-* custom
- * properties in PhoneShell.css). On phones the frame fills the screen; on wide screens a
- * whole phone stands in the middle of the page.
+ * properties in PhoneShell.css). On wide screens a whole phone stands in the middle of the page.
  * `tone`: 'clear' (status bar over the screen's own background) or 'red'.
  */
 export default function PhoneShell({ tone = 'red', homeTone = 'dark' }) {
@@ -52,6 +52,12 @@ export default function PhoneShell({ tone = 'red', homeTone = 'dark' }) {
       {/* The phone body, drawn over everything with a screen-shaped hole */}
       <div className="shell__bezel shell-part" aria-hidden="true">
         <span className="shell__speaker" />
+        <svg className="shell__tab shell__tab--top" viewBox="0 0 30 40">
+          <path d="M3 40V24l10 3-4-19 16-8-5 15 9-2-11 27z" />
+        </svg>
+        <svg className="shell__tab shell__tab--bottom" viewBox="0 0 30 40">
+          <path d="M3 40V24l10 3-4-19 16-8-5 15 9-2-11 27z" />
+        </svg>
         <span className="shell__chin">Dexly</span>
       </div>
       <span className="shell__key shell__key--power shell-part" aria-hidden="true" />
