@@ -1,0 +1,76 @@
+:root {
+  /* Page behind the device */
+  --color-page: #160d0e;
+
+  /* Device shell */
+  --shell-light: #f0474b;
+  --shell: #d62828;
+  --shell-dark: #9e1b1f;
+  --shell-ink: #4a0b0e;
+
+  /* Display */
+  --bezel: #f7f4ef;
+  --lcd: #1a1206;
+  --lcd-text: #ffd23f;
+  --lcd-dim: #b8922a;
+
+  --glow: 255 210 63; /* rgb of --lcd-text, for glows */
+
+  /* Buttons */
+  --btn-primary: #ffd23f;
+  --btn-primary-edge: #c29a14;
+  --btn-primary-ink: #3d2a00;
+  --btn-secondary: #ffffff;
+  --btn-secondary-edge: #c9c2ba;
+  --btn-secondary-ink: #2a1a1b;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-lcd: 'VT323', ui-monospace, 'Courier New', monospace;
+
+  font-family: var(--font-ui);
+  color: #ffffff;
+  background: var(--color-page);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
