@@ -1,28 +1,33 @@
-import '@fontsource-variable/jetbrains-mono'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import Button from '../../components/Button.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import { loadDexList } from '../../lib/pokeapi.js'
 import './Welcome.css'
 
-const BOOT_LINES = [
-  'DEXLY OS v2.0',
-  '> POWER ............. OK',
-  '> DISPLAY ........... OK',
-  '> AUDIO ............. OK',
-]
+const STEPS = ['Powering on', 'Starting display', 'Loading sound']
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-// Opening sequence: cover slides up → screen powers on → boot log types out →
-// species database is loaded (from local storage or PokéAPI) → logo + "press start".
+// Opening sequence: logo appears → start-up steps tick off (the last one really loads the
+// species list from local storage or PokéAPI) → the welcome panel slides up.
 export default function Welcome() {
-  const [phase, setPhase] = useState('closed') // closed | opening | booting | ready
-  const [lineCount, setLineCount] = useState(0)
-  const [dbLine, setDbLine] = useState(null)
+  const [phase, setPhase] = useState('logo') // logo | booting | open
+  const [done, setDone] = useState(0)
+  const [dbLabel, setDbLabel] = useState('Loading Pokémon data')
+  const [dbDone, setDbDone] = useState(false)
+  const [sheetHeight, setSheetHeight] = useState(0)
   const skipped = useRef(false)
+  const sheetRef = useRef(null)
+
+  // The panel overlays the bottom of the screen; measure it so the logo can move up out of its way.
+  useLayoutEffect(() => {
+    const measure = () => setSheetHeight(sheetRef.current?.offsetHeight ?? 0)
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -31,30 +36,31 @@ export default function Welcome() {
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduced ? 0 : ms))
 
     async function run() {
-      await wait(350)
-      if (stop()) return
-      setPhase('opening')
-      await wait(850)
+      await wait(700)
       if (stop()) return
       setPhase('booting')
-      for (let i = 1; i <= BOOT_LINES.length; i++) {
-        await wait(i === 1 ? 450 : 260)
+      for (let i = 1; i <= STEPS.length; i++) {
+        await wait(380)
         if (stop()) return
-        setLineCount(i)
+        setDone(i)
       }
 
-      let line
       try {
         const [data] = await Promise.all([loadDexList(), wait(600)])
-        line = `> SPECIES DATABASE .. ${data.items.length} ${data.source === 'cache' ? 'LOCAL' : 'SYNCED'}`
+        if (cancelled) return
+        setDbLabel(
+          data.source === 'cache'
+            ? `${data.items.length} Pokémon loaded from device`
+            : `Saved ${data.items.length} Pokémon to device`,
+        )
       } catch {
-        line = '> SPECIES DATABASE .. OFFLINE'
+        if (cancelled) return
+        setDbLabel('Offline, will load Pokémon later')
       }
-      if (cancelled) return
-      setDbLine(line)
-      await wait(500)
+      setDbDone(true)
+      await wait(650)
       if (stop()) return
-      setPhase('ready')
+      setPhase('open')
     }
 
     run()
@@ -63,89 +69,57 @@ export default function Welcome() {
     }
   }, [])
 
-  // Tap the screen to skip the animation.
+  // Tap anywhere on the red area to skip the animation.
   const skip = () => {
-    if (phase === 'ready') return
+    if (phase === 'open') return
     skipped.current = true
-    setLineCount(BOOT_LINES.length)
-    setPhase('ready')
+    setDone(STEPS.length)
+    setPhase('open')
   }
 
-  const powered = phase === 'booting' || phase === 'ready'
+  const progress = (done + (dbDone ? 1 : 0)) / (STEPS.length + 1)
 
   return (
-    <main className="boot-page">
-      <div className="device">
-        <div className="device__top">
-          <span className="device__power">
-            <span className={`device__led${powered ? ' is-on' : ''}`} aria-hidden="true" />
-            PWR
+    <main className={`app welcome welcome--${phase}`} style={{ '--sheet-h': `${sheetHeight}px` }}>
+      <div className="welcome__hero" onClick={skip} role="presentation">
+        <span className="welcome__ring welcome__ring--lg" aria-hidden="true" />
+        <span className="welcome__ring welcome__ring--sm" aria-hidden="true" />
+
+        <div className="welcome__brand">
+          <span className="welcome__logo" aria-hidden="true">
+            D<span className="welcome__logo-dot" />
           </span>
-          <span className="device__model">DX-01</span>
+          <span className="welcome__wordmark">Dexly</span>
         </div>
 
-        <div className="device__bezel">
-          <div
-            className={`screen screen--${phase}`}
-            onClick={skip}
-            role="presentation"
-          >
-            <div className="screen__content" aria-live="polite">
-              <div className="screen__log">
-                {BOOT_LINES.slice(0, lineCount).map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-                {dbLine && <p>{dbLine}</p>}
-                {phase === 'booting' && (
-                  <p className="screen__cursor" aria-hidden="true">
-                    _
-                  </p>
-                )}
-              </div>
-
-              {phase === 'ready' && (
-                <>
-                  <div className="screen__center">
-                    <h1 className="screen__logo">
-                      <span aria-hidden="true">DEXLY</span>
-                      <span className="sr-only">Welcome to Dexly</span>
-                    </h1>
-                    <p className="screen__tagline">Every Pokémon. In your pocket.</p>
-                  </div>
-                  <p className="screen__prompt" aria-hidden="true">
-                    PRESS START<span className="screen__blink">_</span>
-                  </p>
-                </>
-              )}
-            </div>
-
-            <span className="screen__scanlines" aria-hidden="true" />
-
-            <div className="screen__cover" aria-hidden="true">
-              <span className="screen__cover-mark">DEXLY</span>
-              <span className="screen__cover-grip" />
-            </div>
-          </div>
-        </div>
-
-        <div className="device__hardware" aria-hidden="true">
-          <span className="device__grille">
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
+        <div className="boot" aria-live="polite">
+          <span className="boot__bar" aria-hidden="true">
+            <span style={{ transform: `scaleX(${progress})` }} />
           </span>
-          <span className="device__knob" />
+          <ul className="boot__steps">
+            {STEPS.map((step, i) => (
+              <li key={step} className={i < done ? 'is-done' : i === done && phase === 'booting' ? 'is-active' : ''}>
+                <span className="boot__dot" aria-hidden="true" />
+                {step}
+              </li>
+            ))}
+            <li className={dbDone ? 'is-done' : done === STEPS.length ? 'is-active' : ''}>
+              <span className="boot__dot" aria-hidden="true" />
+              {dbLabel}
+            </li>
+          </ul>
         </div>
+      </div>
 
-        <div className={`device__actions${phase === 'ready' ? ' is-ready' : ''}`}>
-          <Button onClick={() => navigate('/dex')}>Start</Button>
-        </div>
-
-        <p className="device__brand" aria-hidden="true">
-          DEXLY <span>FIELD UNIT</span>
+      <div className="welcome__sheet" ref={sheetRef} aria-hidden={phase !== 'open'}>
+        <h1 className="welcome__title">Welcome to Dexly</h1>
+        <p className="welcome__text">
+          Browse every Pokémon by generation, with types, stats and cries. Everything you open is
+          saved on your device.
         </p>
+        <Button onClick={() => navigate('/dex')} tabIndex={phase === 'open' ? 0 : -1}>
+          Get started
+        </Button>
       </div>
     </main>
   )
