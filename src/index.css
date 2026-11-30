@@ -146,10 +146,19 @@ button {
   }
 }
 
-/* On the welcome screen, sit top-right so it doesn't cover "Get started" */
+/* On the start screen: just under the phone's status bar, clear of "Get started" */
 .welcome ~ .music-btn {
-  top: calc(16px + env(safe-area-inset-top));
+  top: calc(62px + env(safe-area-inset-top));
+  right: calc(18px + env(safe-area-inset-right));
   bottom: auto;
+}
+
+@media (min-width: 560px) {
+  /* beside the phone, not on it */
+  .welcome ~ .music-btn {
+    top: calc(50dvh - 22px);
+    right: calc(50vw - 205px - 72px);
+  }
 }
 
 /* ---------- Loading animations ---------- */

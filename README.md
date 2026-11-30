@@ -25,8 +25,13 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Background music:** an original 8-bit loop ("Dexly Adventure") synthesised live with the
   Web Audio API (no audio file). Starts on the first tap, ♪ button to turn it off (remembered),
   dips while a Pokémon cry plays, pauses when the tab is hidden.
+- **Start screen:** drawn as a smartphone (status bar with the live time, camera island, home
+  bar; a whole phone with side keys on wide screens). It powers on, then shows a game-style
+  title screen: the **DEXLY** logo (Lilita One, yellow with white and dark outlines, 3D drop,
+  shine and a lightning bolt, "Rotom Edition" ribbon) and a blinking **GET STARTED** — tap
+  anywhere or press Enter to start (with a little chime and flash).
 - **Rotom Phone touches:** the Rotom Phone (PokéAPI item icon) is the Pokédex badge beside the
-  list title and the buzzing loading indicator. On the start screen a Rotom roams around: it
+  list title, the boot logo and the buzzing loading indicator. On the title screen a Rotom roams around: it
   zips from spot to spot along a lightning path (bolt + sparks), sometimes zooms up close and
   grows big, and plays its cry when tapped. It uses Rotom's animated sprite (Showdown GIF, crisp pixels).
 - **Scanner grid:** the red header has a fine grid drifting slowly with a glowing scan line
