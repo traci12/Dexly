@@ -8,6 +8,25 @@ const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprite
 export const spriteUrl = (id) => `${SPRITES}/${id}.png`
 export const artworkUrl = (id) => `${SPRITES}/other/official-artwork/${id}.png`
 
+/**
+ * Adds PokéAPI's animated sprites (Pokémon Showdown GIFs) in front of each still image:
+ * ".../official-artwork/666-polar.png" → ".../showdown/666-polar.gif",
+ * ".../home/female/25.png" → ".../showdown/female/25.gif". If a GIF doesn't exist the image
+ * falls through to the still artwork. `fallbackFrom` (where a style's own pictures end) is
+ * moved to the matching position in the new list.
+ */
+export function withAnimation(candidates, fallbackFrom = null) {
+  const art = []
+  let moved = null
+  candidates.forEach((url, i) => {
+    if (fallbackFrom !== null && i === fallbackFrom) moved = art.length
+    const match = url.match(/\/other\/(?:official-artwork|home)\/((?:female\/)?[\w-]+)\.png$/)
+    const gif = match ? `${SPRITES}/other/showdown/${match[1]}.gif` : null
+    for (const src of [gif, url]) if (src && !art.includes(src)) art.push(src)
+  })
+  return { art, fallbackFrom: fallbackFrom === null ? null : moved }
+}
+
 export const formatNumber = (id) => `#${String(id).padStart(4, '0')}`
 
 export const formatName = (name) =>

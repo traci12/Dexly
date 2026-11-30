@@ -5,7 +5,8 @@ import megaIcon from '../../assets/icons/mega.webp'
 import Icon from '../../components/Icon.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import { playCry } from '../../lib/cry.js'
-import { formatNumber, loadPokemon, savedDexList } from '../../lib/pokeapi.js'
+import { formatNumber, loadPokemon, savedDexList, withAnimation } from '../../lib/pokeapi.js'
+import { readPref, writePref } from '../../lib/prefs.js'
 import { typeStyle } from '../../lib/types.js'
 import Evolution from './Evolution.jsx'
 import Moves from './Moves.jsx'
@@ -42,6 +43,8 @@ export default function DexDetail({ id, initialForm = null }) {
   const [mode, setMode] = useState('base')
   const [specialKey, setSpecialKey] = useState(null)
   const [tab, setTab] = useState(memory.tab)
+  // Animated sprites on/off — remembered across Pokémon and visits.
+  const [animated, setAnimated] = useState(() => readPref('animated', false))
   const list = savedDexList()
   const total = list?.items.length ?? 1025
 
@@ -181,6 +184,13 @@ export default function DexDetail({ id, initialForm = null }) {
     playCry(data.id, turningOn ? group[0].cry : (baseForms.find((f) => f.key === formKey) ?? baseForms[0]).cry)
   }
 
+  const toggleAnimated = () => {
+    setAnimated((on) => {
+      writePref('animated', !on)
+      return !on
+    })
+  }
+
   const chooseTab = (next) => {
     setTab(next)
     memory.tab = next
@@ -242,7 +252,7 @@ export default function DexDetail({ id, initialForm = null }) {
         </div>
 
         {gallery ? (
-          <Gallery {...gallery} name={data.name} />
+          <Gallery {...gallery} name={data.name} animated={animated} />
         ) : (
           <div className="gallery gallery--1" aria-hidden="true">
             <div className="gallery__item gallery__item--loading">
@@ -251,6 +261,23 @@ export default function DexDetail({ id, initialForm = null }) {
               </span>
               <span className="gallery__label">Loading…</span>
             </div>
+          </div>
+        )}
+
+        {data && (
+          <div className="anim-switch-row">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={animated}
+              className="anim-switch"
+              onClick={toggleAnimated}
+            >
+              <span className="anim-switch__track" aria-hidden="true">
+                <span className="anim-switch__thumb" />
+              </span>
+              Animated
+            </button>
           </div>
         )}
 
@@ -363,53 +390,83 @@ function Pill({ pressed, onClick, children }) {
   )
 }
 
-// Tries each high-quality image URL in turn (official artwork, HOME render) until one loads.
-// `fallbackFrom`: index where a style's own pictures end and the base form's begin.
-function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240 }) {
+// Tries each image URL in turn (animated GIF if on, official artwork, HOME render) until one
+// loads. `fallbackFrom`: index where a style's own pictures end and the base form's begin.
+// GIFs are scaled up in whole steps (max 3×) with crisp pixels, keeping their relative sizes.
+function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240, animated = false }) {
   const [index, setIndex] = useState(0)
+  const [gifSize, setGifSize] = useState(null)
+  const src = candidates[index]
+  const isGif = src?.endsWith('.gif')
   const usedFallback = fallbackFrom !== null && fallbackFrom > 0 && index >= fallbackFrom
+  const noAnimation = animated && !isGif && !usedFallback
+
+  // Hidden until the GIF's real size is known, so it never flashes stretched.
+  let style = isGif && !gifSize ? { opacity: 0 } : undefined
+  if (isGif && gifSize) {
+    const box = size * 0.92
+    const longest = Math.max(gifSize.w, gifSize.h)
+    const factor = longest > box ? box / longest : Math.min(3, Math.max(1, Math.floor(box / longest)))
+    style = { width: gifSize.w * factor, height: gifSize.h * factor }
+  }
+  if (scale !== 1) style = { ...style, transform: `scale(${scale})` }
+
   return (
     <>
       <img
-        src={candidates[index]}
+        src={src}
         alt={alt}
         width={size}
         height={size}
-        style={scale !== 1 ? { transform: `scale(${scale})` } : undefined}
-        onError={() => setIndex((i) => Math.min(i + 1, candidates.length - 1))}
+        className={isGif ? 'is-animated' : undefined}
+        style={style}
+        onLoad={(event) => {
+          const img = event.currentTarget
+          setGifSize(isGif ? { w: img.naturalWidth, h: img.naturalHeight } : null)
+        }}
+        onError={() => {
+          setGifSize(null)
+          setIndex((i) => Math.min(i + 1, candidates.length - 1))
+        }}
       />
       {usedFallback && <p className="entry-hero__note">No picture for this style in PokéAPI</p>}
+      {noAnimation && <p className="entry-hero__note">No animation in PokéAPI</p>}
     </>
   )
 }
 
 // Labelled pictures side by side (gender pair, several Megas, several Gigantamax forms).
 // Tapping one selects it: its details show below and its cry plays.
-function Gallery({ items, selected, onSelect, name }) {
+function Gallery({ items, selected, onSelect, name, animated }) {
   const size = items.length === 1 ? 220 : items.length === 2 ? 160 : items.length === 3 ? 112 : 96
   return (
     <div className={`gallery gallery--${Math.min(items.length, 4)}`} role="group" aria-label="Variants">
-      {items.map((item) => (
-        <button
-          key={item.key}
-          type="button"
-          className="gallery__item"
-          aria-pressed={item.key === selected}
-          onClick={() => onSelect(item.key)}
-        >
-          <span className="gallery__art">
-            <Art
-              key={item.art.join('|')}
-              candidates={item.art}
-              alt={item.alt ?? `${name}, ${item.label}`}
-              size={size}
-              scale={item.scale ?? 1}
-              fallbackFrom={item.fallbackFrom ?? null}
-            />
-          </span>
-          <span className="gallery__label">{item.label}</span>
-        </button>
-      ))}
+      {items.map((raw) => {
+        // With animation on, each picture tries its animated sprite first.
+        const item = animated ? { ...raw, ...withAnimation(raw.art, raw.fallbackFrom ?? null) } : raw
+        return (
+          <button
+            key={item.key}
+            type="button"
+            className="gallery__item"
+            aria-pressed={item.key === selected}
+            onClick={() => onSelect(item.key)}
+          >
+            <span className="gallery__art">
+              <Art
+                key={item.art.join('|')}
+                candidates={item.art}
+                alt={item.alt ?? `${name}, ${item.label}`}
+                size={size}
+                scale={item.scale ?? 1}
+                fallbackFrom={item.fallbackFrom ?? null}
+                animated={animated}
+              />
+            </span>
+            <span className="gallery__label">{item.label}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -8,7 +8,8 @@ function removeStaleKeys() {
     Object.keys(localStorage)
       .filter(
         (key) =>
-          key.startsWith('dexly:') &&
+          // Only data keys (dexly:v1:, dexly:v2:, …) — never settings like dexly:pref:animated.
+          /^dexly:v\d+:/.test(key) &&
           // older versions, and Pokémon entries that now live in IndexedDB
           (!key.startsWith(PREFIX) || key.startsWith(`${PREFIX}pokemon:`)),
       )

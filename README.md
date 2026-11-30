@@ -10,6 +10,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Gender:** male and female shown side by side, only when the species really looks different
   (PokéAPI `has_gender_differences`, both genders exist, and a female image is available).
   Tap one for its details and cry.
+- **Animated switch:** shows PokéAPI's animated sprites (Pokémon Showdown GIFs) for whatever is
+  on screen — form, style, gender, Mega, Gigantamax — falling back to the still artwork when
+  there's no animation. Remembered between visits.
 - **About:** description, size, generation, gender ratio, base stats.
 - **Evolution:** the family tree with how each step evolves (level, item, trade, friendship,
   region…). Form-aware: regional results branch off (Bergmite → Avalugg / Hisuian Avalugg),
@@ -44,6 +47,7 @@ src/
   lib/store.js               IndexedDB key-value store for everything else
   lib/cry.js                 plays a Pokémon's cry
   lib/types.js               type badge colours
+  lib/prefs.js               small saved settings (e.g. animated sprites on/off)
   screens/Welcome/           start screen
   screens/Dex/               list (search + generation filter), detail page, Evolution and Moves tabs
 ```
