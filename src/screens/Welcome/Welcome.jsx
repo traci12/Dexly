@@ -5,22 +5,32 @@ import DancingRotom from '../../components/DancingRotom.jsx'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
 import MovingGrid from '../../components/MovingGrid.jsx'
 import RoamingRotom from '../../components/RoamingRotom.jsx'
+import useTypewriter from '../../hooks/useTypewriter.js'
 import { navigate } from '../../hooks/useHashRoute.js'
-import { loadDexList } from '../../lib/pokeapi.js'
+import { loadDexList, SPRITES } from '../../lib/pokeapi.js'
 import { sfxStart } from '../../lib/sfx.js'
 import { checkForUpdate, waitForUpdate } from '../../lib/update.js'
 import './Welcome.css'
 
 const STEPS = ['Powering on', 'Starting display', 'Checking for updates']
+
+// What Rotom says on the splash screen, every time the app opens: what Dexly is, and that it's
+// an unofficial, non-commercial fan project.
+const INTRO = [
+  'Bzzt! Hi, I’m Rotom! Welcome to Dexly, a fan-made Pokédex. Look up every Pokémon’s types, stats, forms, evolutions, moves and cries! Zzt!',
+  'Just so you know: Dexly is a free fan project for information only, with no commercial use. It’s not affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company, and claims no copyrights. Data comes from PokéAPI. Bzzt!',
+]
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // Start screen (inside the phone frame, see PhoneShell): it powers on (start-up steps, the
-// last one really loads the species list), then shows a game-style title screen with a
-// blinking GET STARTED. Tap anywhere (or press Enter) to start. While Rotom is talking, a tap
-// only closes its dialogue.
+// last one really loads the species list) while Rotom introduces Dexly and its fan-project
+// disclaimer in a dialogue box (every launch; tap to speed up / go on), then shows a
+// game-style title screen with a blinking GET STARTED. Tap anywhere (or press Enter) to start.
+// While the roaming Rotom is talking, a tap only closes its dialogue.
 export default function Welcome() {
-  const [phase, setPhase] = useState('logo') // logo | booting | title | starting
+  const [phase, setPhase] = useState('logo') // logo | booting | ready (boot done) | starting
+  const [introPage, setIntroPage] = useState(0)
   const [done, setDone] = useState(0)
   const [dbLabel, setDbLabel] = useState('Loading Pokémon data')
   const [updateLabel, setUpdateLabel] = useState(null)
@@ -69,7 +79,7 @@ export default function Welcome() {
       setDbDone(true)
       await wait(650)
       if (stop()) return
-      setPhase('title')
+      setPhase('ready')
     }
 
     run()
@@ -78,9 +88,27 @@ export default function Welcome() {
     }
   }, [])
 
+  // Splash dialogue (Rotom's intro + disclaimer), then the title screen once start-up is done too.
+  const introDone = introPage >= INTRO.length
+  const intro = useTypewriter(introDone ? '' : INTRO[introPage], { speed: 24, delay: 700 })
+  const view = phase === 'starting' ? 'starting' : phase === 'ready' ? (introDone ? 'title' : 'booting') : phase
+
+  const advanceIntro = () => {
+    if (introDone) return
+    if (!intro.done) return intro.skip()
+    const next = introPage + 1
+    setIntroPage(next)
+    // Finished talking before start-up did: skip the rest of the start-up.
+    if (next >= INTRO.length && phase !== 'ready') {
+      skipped.current = true
+      setDone(STEPS.length)
+      setPhase('ready')
+    }
+  }
+
   // Title screen: Enter / Space start the game, like pressing START.
   useEffect(() => {
-    if (phase !== 'title' || talking) return undefined
+    if (view !== 'title' || talking) return undefined
     const onKey = (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
@@ -89,31 +117,40 @@ export default function Welcome() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [phase, talking])
+  }, [view, talking])
+
+  // Splash dialogue: Enter / Space go on too.
+  useEffect(() => {
+    if (introDone) return undefined
+    const onKey = (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        advanceIntro()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   const start = () => {
-    if (phase !== 'title' || talking) return
+    if (view !== 'title' || talking) return
     sfxStart()
     setPhase('starting')
     setTimeout(() => navigate('/dex'), prefersReducedMotion() ? 0 : 520)
   }
 
-  // Tap anywhere: skips the start-up while booting, starts the game on the title screen.
+  // Tap anywhere: moves Rotom's splash dialogue on; on the title screen, starts the game.
   const onScreenTap = () => {
-    if (talking) return // the tap closes Rotom's dialogue instead
-    if (phase === 'title') start()
-    else if (phase === 'logo' || phase === 'booting') {
-      skipped.current = true
-      setDone(STEPS.length)
-      setPhase('title')
-    }
+    if (talking) return // the tap closes the roaming Rotom's dialogue instead
+    if (view === 'title') start()
+    else advanceIntro()
   }
 
   const progress = (done + (dbDone ? 1 : 0)) / (STEPS.length + 1)
-  const onTitle = phase === 'title' || phase === 'starting'
+  const onTitle = view === 'title' || view === 'starting'
 
   return (
-    <main className={`welcome has-grid welcome--${phase}`} onClick={onScreenTap} role="presentation">
+    <main className={`welcome has-grid welcome--${view}`} onClick={onScreenTap} role="presentation">
       <MovingGrid />
 
       {/* Powering on */}
@@ -126,7 +163,7 @@ export default function Welcome() {
         </span>
         <ul className="boot__steps">
           {STEPS.map((step, i) => (
-            <li key={step} className={i < done ? 'is-done' : i === done && phase === 'booting' ? 'is-active' : ''}>
+            <li key={step} className={i < done ? 'is-done' : i === done && view === 'booting' ? 'is-active' : ''}>
               <span className="boot__dot" aria-hidden="true" />
               {i === STEPS.length - 1 && updateLabel ? updateLabel : step}
             </li>
@@ -137,6 +174,31 @@ export default function Welcome() {
           </li>
         </ul>
       </div>
+
+      {/* Rotom's splash dialogue: what Dexly is + the fan-project disclaimer (every launch) */}
+      {!introDone && (
+        <div className="splash-talk" aria-live="polite">
+          <img
+            className="splash-talk__rotom"
+            src={`${SPRITES}/other/showdown/479.gif`}
+            alt=""
+            crossOrigin="anonymous"
+            draggable="false"
+          />
+          <div className="splash-talk__box">
+            <span className="splash-talk__name">Rotom</span>
+            <span className="splash-talk__page">
+              {introPage + 1}/{INTRO.length}
+            </span>
+            <p className="splash-talk__text">{intro.shown}</p>
+            {intro.done && (
+              <span className="splash-talk__next">
+                Tap to {introPage + 1 < INTRO.length ? 'continue' : 'start'} <span aria-hidden="true">▼</span>
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Title screen */}
       {onTitle && (
@@ -166,7 +228,7 @@ export default function Welcome() {
               </span>
             </button>
 
-            <p className="title-screen__foot">© 2026 Dexly · Data from PokéAPI</p>
+            <p className="title-screen__foot">Fan-made · Not affiliated with Nintendo · Data from PokéAPI</p>
           </div>
         </>
       )}

@@ -301,3 +301,107 @@
     transform: rotate(360deg);
   }
 }
+
+/* ---------- Rotom's splash dialogue (intro + disclaimer) ---------- */
+.has-grid > .splash-talk {
+  position: absolute;
+}
+
+.splash-talk {
+  left: 12px;
+  right: 12px;
+  bottom: 20px;
+  z-index: 4;
+  animation: splash-talk-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 500ms both;
+}
+
+/* Make room for it: the start-up steps sit higher */
+.welcome--logo .boot,
+.welcome--booting .boot {
+  padding-bottom: 200px;
+}
+
+.splash-talk__rotom {
+  position: absolute;
+  right: 6px;
+  bottom: calc(100% - 22px);
+  width: 150px;
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 8px rgb(143 220 247 / 0.7));
+  animation: splash-rotom 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.splash-talk__box {
+  position: relative;
+  padding: 22px 16px 14px;
+  border: 3px solid #3b0a10;
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px #ffd23f,
+    0 6px 0 #3b0a10,
+    0 16px 30px rgb(0 0 0 / 0.3);
+}
+
+.splash-talk__name {
+  position: absolute;
+  top: -15px;
+  left: 16px;
+  padding: 4px 14px 5px;
+  border: 3px solid #3b0a10;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--white);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.splash-talk__page {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.splash-talk__text {
+  min-height: 6.6em;
+  margin: 0;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.38;
+  letter-spacing: 0.02em;
+}
+
+.splash-talk__next {
+  display: block;
+  margin-top: 6px;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  animation: press-blink 1.2s steps(1) infinite;
+}
+
+@keyframes splash-talk-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@keyframes splash-rotom {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}

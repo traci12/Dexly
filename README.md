@@ -35,8 +35,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **DEXLY logo everywhere:** game-style title (Lilita One, layered outlines, 3D drop, shine,
   lightning bolt, "Rotom Edition" ribbon) on the start screen, list header and detail bar;
   Pokémon names use the same font (`components/DexlyLogo.*`).
-- **Start screen:** powers on, then a game title screen with a blinking **GET STARTED** — tap
-  anywhere or press Enter (chime + flash).
+- **Start screen:** powers on while Rotom, in a dialogue box, introduces Dexly and its
+  disclaimer (every launch; tap to speed up / continue), then a game title screen with a
+  blinking **GET STARTED** — tap anywhere or press Enter (chime + flash).
 - **Rotom:** roams the title screen with its animated sprite, zipping along lightning paths
   (zap sound, bolt, sparks), sometimes zooming up close or crying. Tap it: flash, it jumps right
   up to the screen, cries, the phone buzzes (and vibrates where supported) and a game dialogue
@@ -134,3 +135,11 @@ Hosted on Firebase Hosting (project `dexly-web`): https://dexly-web.web.app
 - Both need the GitHub secret `FIREBASE_SERVICE_ACCOUNT_DEXLY_WEB` (a Firebase service account key, JSON).
 
 Manual deploy: `npm run build` then `npx firebase-tools deploy --only hosting`.
+
+## Disclaimer
+
+Dexly is a free, unofficial fan project for information only, with no commercial use. It is
+not affiliated with, endorsed or sponsored by Nintendo, Creatures Inc., GAME FREAK or The
+Pokémon Company, and claims no copyrights. Pokémon and all related names, images and sounds
+belong to their respective owners. Data, sprites and cries come from
+[PokéAPI](https://pokeapi.co).
