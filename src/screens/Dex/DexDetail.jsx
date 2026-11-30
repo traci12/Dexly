@@ -305,30 +305,6 @@ export default function DexDetail({ id, initialForm = null }) {
             >
               <Icon name="next" />
             </button>
-            {megaForms.length > 0 && (
-              <button
-                type="button"
-                className="form-toggle"
-                aria-pressed={mode === 'mega'}
-                onClick={() => toggleMode('mega')}
-                aria-label={megaForms[0].label === 'Primal' ? 'Show Primal Reversion' : 'Show Mega Evolution'}
-                title={megaForms[0].label === 'Primal' ? 'Primal Reversion' : 'Mega Evolution'}
-              >
-                <img src={megaIcon} alt="" width="28" height="28" />
-              </button>
-            )}
-            {gmaxForms.length > 0 && (
-              <button
-                type="button"
-                className="form-toggle"
-                aria-pressed={mode === 'gmax'}
-                onClick={() => toggleMode('gmax')}
-                aria-label="Show Gigantamax"
-                title="Gigantamax"
-              >
-                <img src={gigantamaxIcon} alt="" width="28" height="28" />
-              </button>
-            )}
           </div>
         </div>
 
@@ -369,6 +345,30 @@ export default function DexDetail({ id, initialForm = null }) {
               <span className="shiny-btn__icon" style={{ '--icon': `url(${shinyIcon})` }} aria-hidden="true" />
               Shiny
             </button>
+            {megaForms.length > 0 && (
+              <button
+                type="button"
+                className="form-toggle form-toggle--row"
+                aria-pressed={mode === 'mega'}
+                onClick={() => toggleMode('mega')}
+                aria-label={megaForms[0].label === 'Primal' ? 'Show Primal Reversion' : 'Show Mega Evolution'}
+                title={megaForms[0].label === 'Primal' ? 'Primal Reversion' : 'Mega Evolution'}
+              >
+                <img src={megaIcon} alt="" width="28" height="28" />
+              </button>
+            )}
+            {gmaxForms.length > 0 && (
+              <button
+                type="button"
+                className="form-toggle form-toggle--row"
+                aria-pressed={mode === 'gmax'}
+                onClick={() => toggleMode('gmax')}
+                aria-label="Show Gigantamax"
+                title="Gigantamax"
+              >
+                <img src={gigantamaxIcon} alt="" width="28" height="28" />
+              </button>
+            )}
           </div>
         )}
 
@@ -536,6 +536,7 @@ function Art({
         className={[isGif ? 'is-animated' : '', loaded ? 'is-loaded' : 'is-loading'].join(' ').trim()}
         style={style}
         fetchPriority="high"
+        crossOrigin="anonymous"
         onLoad={(event) => {
           const img = event.currentTarget
           setGifSize(isGif ? { w: img.naturalWidth, h: img.naturalHeight } : null)

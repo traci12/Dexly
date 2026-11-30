@@ -1328,3 +1328,19 @@
   height: 12px;
   margin-top: 3px;
 }
+
+/* Mega / Gigantamax toggles sit in the Animated / Shiny row */
+.anim-switch-row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.form-toggle--row {
+  width: 32px;
+  height: 32px;
+}
+
+.form-toggle--row img {
+  width: 22px;
+  height: 22px;
+}

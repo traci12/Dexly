@@ -4,7 +4,7 @@ Mobile-first React (Vite) app for browsing every Pokémon from [PokéAPI](https:
 search by name or number and filter by generation. Each Pokémon's page has:
 
 - **Forms:** regional forms, sizes (Pumpkaboo/Gourgeist, drawn to scale), Rotom and the like
-  as chips; **Mega/Primal** and **Gigantamax** behind toggle icons at the top right (several
+  as chips; **Mega/Primal** and **Gigantamax** behind toggle icons beside the Shiny button (several
   shown side by side with labels); cosmetic **styles** (Vivillon, Flabébé, Furfrou, Alcremie,
   Unown, Arceus…). Each form has its own artwork, types, stats, size and cry.
 - **Gender:** male and female shown side by side, only when the species really looks different
@@ -31,6 +31,11 @@ basics first (2 requests) and fills in other forms/styles after; the neighbours 
 evolution chart are prefetched while idle. The list draws cards in batches as you scroll.
 Cries only play once the Pokémon's data and picture have loaded; they're preloaded meanwhile
 and played through Web Audio (one shared context with the music).
+
+**Installable app (PWA), works offline:** a service worker precaches the app's files (a new
+deploy only re-downloads files that changed) and keeps PokéAPI data, sprites and cries
+cache-first, so the same data is never requested twice and anything opened before works
+offline. Add it to the home screen from the browser menu ("Install app" / "Add to Home Screen").
 
 Everything pulled from PokéAPI is saved on the device: the species list in localStorage, and
 entries, evolution chains, move details and TM numbers in IndexedDB. Repeat visits don't call

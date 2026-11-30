@@ -17,6 +17,8 @@ export default function CardArt({ id, candidates = null, size = 96, shiny = fals
       height={size}
       loading="lazy"
       decoding="async"
+      // CORS request so the service worker can cache it (and not as a padded "opaque" response)
+      crossOrigin="anonymous"
       // Shimmers until loaded, then fades in (see .card-art in index.css).
       className="card-art"
       onLoad={(event) => event.currentTarget.classList.add('is-loaded')}
