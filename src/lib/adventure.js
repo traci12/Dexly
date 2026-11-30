@@ -4,23 +4,28 @@ import { partnerStage } from './partner.js'
 // PC Adventure: scan the surroundings in a region, meet a wild Pokémon, battle it for EXP.
 //
 // Encounter rules
-// - Pokémon first found in the chosen region (its generation).
+// - Pokémon first found in the chosen region (its generation; Hisui adds its own species).
 // - Level: your partner's level, up to 2 above or below.
 // - Evolution stage: the same as your partner's or lower (a basic partner meets basic Pokémon).
 // - Mythical Pokémon never appear. Pseudo-legendary lines are very rare (×0.03) and legendary
 //   Pokémon extremely rare (×0.003).
 
 export const REGIONS = [
-  { gen: 1, name: 'Kanto' },
-  { gen: 2, name: 'Johto' },
-  { gen: 3, name: 'Hoenn' },
-  { gen: 4, name: 'Sinnoh' },
-  { gen: 5, name: 'Unova' },
-  { gen: 6, name: 'Kalos' },
-  { gen: 7, name: 'Alola' },
-  { gen: 8, name: 'Galar' },
-  { gen: 9, name: 'Paldea' },
+  { id: 'kanto', name: 'Kanto', gens: [1] },
+  { id: 'johto', name: 'Johto', gens: [2] },
+  { id: 'hoenn', name: 'Hoenn', gens: [3] },
+  { id: 'sinnoh', name: 'Sinnoh', gens: [4] },
+  // Ancient Sinnoh (Legends: Arceus): Sinnoh's Pokémon plus the ones first found in Hisui
+  // (Wyrdeer, Kleavor, Ursaluna, Basculegion, Sneasler, Overqwil, Enamorus).
+  { id: 'hisui', name: 'Hisui', gens: [4], extra: [899, 900, 901, 902, 903, 904, 905] },
+  { id: 'unova', name: 'Unova', gens: [5] },
+  { id: 'kalos', name: 'Kalos', gens: [6] },
+  { id: 'alola', name: 'Alola', gens: [7] },
+  { id: 'galar', name: 'Galar', gens: [8] },
+  { id: 'paldea', name: 'Paldea', gens: [9] },
 ]
+
+export const regionById = (id) => REGIONS.find((r) => r.id === id) ?? REGIONS[0]
 
 // The ten pseudo-legendary families (all stages): Dratini, Larvitar, Bagon, Beldum, Gible,
 // Deino, Goomy, Jangmo-o, Dreepy, Frigibax lines.
@@ -38,11 +43,13 @@ export function rarityOf(id, facts) {
 }
 
 /** The Pokémon that can appear in `region` for this partner (by the rules above). */
-export function encounterPool(region, partner, items, dexStats) {
+export function encounterPool(regionId, partner, items, dexStats) {
+  const region = regionById(regionId)
   const stage = partnerStage(partner)
   return items.filter((item) => {
     const facts = dexStats.species[item.id]
-    return facts && facts[0] === region && !facts[3] && facts[1] <= stage && dexStats.types[item.id]
+    const inRegion = facts && (region.gens.includes(facts[0]) || region.extra?.includes(item.id))
+    return inRegion && !facts[3] && facts[1] <= stage && dexStats.types[item.id]
   })
 }
 
@@ -91,7 +98,8 @@ const edge = (m) => (m === 0 ? 0.4 : Math.min(1.9, Math.max(0.5, 1 + 0.43 * Math
 
 /**
  * A short battle. Chance to win comes from levels, base stat totals, type matchups, a small
- * trainer bonus and your bond (+2% per heart). Returns { won, chance, turns: [{ by, text, hpPartner, hpWild }], exp }.
+ * trainer bonus and your bond (+2% per heart).
+ * Returns { won, chance, turns: [{ by, m, text, hpPartner, hpWild, faint }], exp }.
  */
 export function simulateBattle({ partner, partnerName, partnerTypes, partnerStats, wild, wildName, chart, hearts = 0, random = Math.random }) {
   const pAtk = bestAttack(chart, partnerTypes, wild.types)
@@ -129,11 +137,14 @@ export function simulateBattle({ partner, partnerName, partnerTypes, partnerStat
       winnerHits += 1
       hp[winner] = Math.round(100 - ((100 - winnerLeft) / hitsOnWinner) * winnerHits)
     }
+    const m = attacker === 'partner' ? pAtk.m : wAtk.m
     turns.push({
       by: attacker,
-      text: say(attacker, attacker === 'partner' ? pAtk.m : wAtk.m),
+      m,
+      text: say(attacker, m),
       hpPartner: hp.partner,
       hpWild: hp.wild,
+      faint: hp[target] === 0 ? target : null,
     })
     attacker = target
   }

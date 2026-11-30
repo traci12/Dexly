@@ -79,12 +79,17 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (`lib/partner.js`, `screens/PC/`).
 - **Partner levels & Adventure** (PC → Adventure): your partner starts at Lv. 3 (EXP to the next
   level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
-  Paldea) and scan with Rotom's radar: a wild Pokémon from that region appears — its level
+  Paldea, Hisui) and scan with Rotom's radar: a wild Pokémon from that region appears — its level
   within 2 of your partner's, the same evolution stage or lower, never mythical; pseudo-legendary
   lines are very rare (×0.03) and legendaries extremely rare (×0.003). Battle it (levels, base
   stats, type matchups, a small trainer bonus and your hearts decide it, shown turn by turn with
   HP bars) for EXP, or run. Species facts come from PokéAPI's `pokemon_species` table
-  (`lib/adventure.js`, `screens/PC/Adventure.jsx`).
+  (`lib/adventure.js`, `screens/PC/Adventure.jsx`). Each region (Kanto … Paldea, plus Hisui —
+  ancient Sinnoh with its own species) has its own drawn battle background
+  (`screens/PC/RegionScene.jsx`), and every moment has a synthesised sound: radar pings,
+  encounter jingles (bigger for rare and legendary), battle start, hits (super effective / not
+  very effective), fainting, win and lose jingles, EXP fill, level up, evolution charge and
+  fanfare, running away.
 - **Dancing Rotom form:** at the bottom centre of the start screen, one of Rotom's forms (Heat,
   Wash, Frost, Fan, Mow — never the same as last visit) dances with its animated sprite
   (bounces, sways, shimmies, hops; no spins), sometimes strolls left or right, and now and then

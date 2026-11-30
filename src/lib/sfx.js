@@ -126,3 +126,168 @@ if (typeof document !== 'undefined') {
     true,
   )
 }
+
+// ---------- Adventure (radar, encounters, battle, EXP, level up, evolution) ----------
+
+const note = (n) => 440 * 2 ** ((n - 69) / 12) // MIDI note → Hz
+
+// A filtered noise burst (hits, thuds, whooshes, rumbles).
+function noiseHit(ctx, { at = 0, length = 0.15, from = 3000, to = 300, type = 'lowpass', q = 1, volume = 0.3 }) {
+  const t = ctx.currentTime + at
+  const src = ctx.createBufferSource()
+  src.buffer = noiseBuffer(ctx)
+  const filter = ctx.createBiquadFilter()
+  filter.type = type
+  filter.Q.value = q
+  filter.frequency.setValueAtTime(from, t)
+  filter.frequency.exponentialRampToValueAtTime(to, t + length)
+  const gain = ctx.createGain()
+  gain.gain.setValueAtTime(volume, t)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length)
+  src.connect(filter).connect(gain).connect(master)
+  src.start(t)
+  src.stop(t + length + 0.02)
+}
+
+// A little tune: [[midi note, beats], …] (0 = rest).
+function tune(ctx, notes, { beat = 0.11, type = 'square', volume = 0.08, at = 0 } = {}) {
+  let t = at
+  for (const [n, beats] of notes) {
+    if (n) tone(ctx, { type, from: note(n), at: t, length: beats * beat * 0.95, volume })
+    t += beats * beat
+  }
+  return t
+}
+
+/** Radar ping while scanning. */
+export function sfxRadar() {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'sine', from: 1480, to: 1320, length: 0.32, volume: 0.07 })
+  tone(ctx, { type: 'sine', from: 2960, length: 0.08, volume: 0.02 })
+}
+
+/** A wild Pokémon appears: quick jingle; rarer ones get a bigger one. */
+export function sfxEncounter(rarity = 'normal') {
+  const ctx = out()
+  if (!ctx) return
+  if (rarity === 'legendary') {
+    noiseHit(ctx, { length: 1.2, from: 400, to: 60, volume: 0.35 }) // rumble
+    tune(ctx, [[45, 2], [52, 2], [57, 2], [64, 4]], { beat: 0.14, type: 'sawtooth', volume: 0.07, at: 0.15 })
+    tune(ctx, [[81, 1], [84, 1], [88, 1], [93, 3]], { beat: 0.08, type: 'square', volume: 0.05, at: 1.3 })
+  } else if (rarity === 'pseudo') {
+    tune(ctx, [[72, 1], [76, 1], [79, 1], [84, 1], [88, 1], [91, 3]], { beat: 0.07, volume: 0.07 })
+    tune(ctx, [[96, 1], [100, 1], [103, 2]], { beat: 0.06, type: 'sine', volume: 0.04, at: 0.45 })
+  } else {
+    tune(ctx, [[67, 1], [71, 1], [74, 1], [79, 2]], { beat: 0.07, volume: 0.07 })
+  }
+}
+
+/** Battle starts: a whoosh and two notes. */
+export function sfxBattleStart() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 0.35, from: 6000, to: 400, type: 'bandpass', q: 2, volume: 0.25 })
+  tune(ctx, [[64, 1], [76, 2]], { beat: 0.09, volume: 0.07, at: 0.1 })
+}
+
+/** An attack lands. `m` = effectiveness (×2 super effective, ×½ not very effective). */
+export function sfxHit(m = 1) {
+  const ctx = out()
+  if (!ctx) return
+  if (m >= 2) {
+    noiseHit(ctx, { length: 0.12, from: 5000, to: 600, volume: 0.42 })
+    noiseHit(ctx, { at: 0.1, length: 0.18, from: 4000, to: 200, volume: 0.38 })
+    tone(ctx, { type: 'square', from: 900, to: 140, length: 0.22, volume: 0.07 })
+  } else if (m < 1) {
+    noiseHit(ctx, { length: 0.12, from: 900, to: 200, volume: 0.22 })
+  } else {
+    noiseHit(ctx, { length: 0.14, from: 2600, to: 250, volume: 0.34 })
+    tone(ctx, { type: 'square', from: 520, to: 160, length: 0.12, volume: 0.05 })
+  }
+}
+
+/** A Pokémon faints: a falling tone and a thump. */
+export function sfxFaint() {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'square', from: 700, to: 70, length: 0.8, volume: 0.07 })
+  noiseHit(ctx, { at: 0.7, length: 0.25, from: 300, to: 50, volume: 0.35 })
+}
+
+/** Victory jingle. */
+export function sfxWin() {
+  const ctx = out()
+  if (!ctx) return
+  tune(ctx, [[67, 1], [72, 1], [76, 1], [79, 2], [76, 1], [79, 4]], { beat: 0.1, volume: 0.075 })
+  tune(ctx, [[55, 2], [60, 2], [64, 5]], { beat: 0.1, type: 'triangle', volume: 0.08 })
+}
+
+/** Lost the battle: a sad little descent. */
+export function sfxLose() {
+  const ctx = out()
+  if (!ctx) return
+  tune(ctx, [[67, 2], [63, 2], [60, 2], [55, 5]], { beat: 0.14, type: 'triangle', volume: 0.09 })
+}
+
+/** EXP filling up: a quick rising sweep with ticks. */
+export function sfxExp(seconds = 0.9) {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'sine', from: 380, to: 1500, length: seconds, volume: 0.05 })
+  const ticks = Math.round(seconds / 0.06)
+  for (let i = 0; i < ticks; i++) tone(ctx, { type: 'square', from: 900 + i * 40, at: i * 0.06, length: 0.025, volume: 0.025 })
+}
+
+/** Level up! */
+export function sfxLevelUp() {
+  const ctx = out()
+  if (!ctx) return
+  tune(ctx, [[72, 1], [76, 1], [79, 1], [84, 1], [0, 1], [79, 1], [84, 4]], { beat: 0.08, volume: 0.075 })
+}
+
+/** Evolution, part 1: a rising, shimmering charge (about `seconds` long). */
+export function sfxEvolveCharge(seconds = 3.4) {
+  const ctx = out()
+  if (!ctx) return
+  const t = ctx.currentTime
+  const osc = ctx.createOscillator()
+  const lfo = ctx.createOscillator()
+  const lfoGain = ctx.createGain()
+  const gain = ctx.createGain()
+  osc.type = 'sawtooth'
+  osc.frequency.setValueAtTime(180, t)
+  osc.frequency.exponentialRampToValueAtTime(1400, t + seconds)
+  lfo.frequency.setValueAtTime(5, t)
+  lfo.frequency.linearRampToValueAtTime(18, t + seconds)
+  lfoGain.gain.value = 40
+  lfo.connect(lfoGain).connect(osc.frequency)
+  gain.gain.setValueAtTime(0.0001, t)
+  gain.gain.exponentialRampToValueAtTime(0.06, t + 0.4)
+  gain.gain.setValueAtTime(0.06, t + seconds - 0.2)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds)
+  osc.connect(gain).connect(master)
+  osc.start(t)
+  lfo.start(t)
+  osc.stop(t + seconds + 0.05)
+  lfo.stop(t + seconds + 0.05)
+  for (let i = 0; i < seconds / 0.25; i++)
+    tone(ctx, { type: 'sine', from: 1800 + Math.random() * 1600, at: i * 0.25, length: 0.1, volume: 0.025 })
+}
+
+/** Evolution, part 2: congratulations fanfare. */
+export function sfxEvolveDone() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 0.5, from: 8000, to: 1500, type: 'highpass', volume: 0.2 })
+  tune(ctx, [[72, 1], [72, 1], [72, 1], [76, 3], [74, 1], [76, 1], [79, 6]], { beat: 0.1, volume: 0.075 })
+  tune(ctx, [[60, 3], [64, 3], [67, 6]], { beat: 0.1, type: 'triangle', volume: 0.08 })
+}
+
+/** Got away safely: a quick whoosh. */
+export function sfxRun() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 0.3, from: 2500, to: 6000, type: 'bandpass', q: 3, volume: 0.22 })
+  tune(ctx, [[79, 1], [74, 1], [67, 2]], { beat: 0.06, type: 'triangle', volume: 0.06, at: 0.05 })
+}

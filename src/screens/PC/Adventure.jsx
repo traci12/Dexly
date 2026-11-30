@@ -1,20 +1,41 @@
 import { useEffect, useRef, useState } from 'react'
 
 import useTypewriter from '../../hooks/useTypewriter.js'
-import { REGIONS, scanForPokemon, simulateBattle } from '../../lib/adventure.js'
+import { REGIONS, regionById, scanForPokemon, simulateBattle } from '../../lib/adventure.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
-import { expToNext, gainExp, hearts, partnerName } from '../../lib/partner.js'
+import { expToNext, gainExp, getPartner, hearts, partnerName } from '../../lib/partner.js'
 import { artworkUrl, formatName, SPRITES } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
-import { sfxFlash, sfxStart, sfxZap } from '../../lib/sfx.js'
+import {
+  sfxBattleStart,
+  sfxEncounter,
+  sfxEvolveCharge,
+  sfxEvolveDone,
+  sfxExp,
+  sfxFaint,
+  sfxHit,
+  sfxLevelUp,
+  sfxLose,
+  sfxRadar,
+  sfxRun,
+  sfxWin,
+} from '../../lib/sfx.js'
 import { loadTypeChart } from '../../lib/teamAnalysis.js'
 import { typeStyle } from '../../lib/types.js'
+import RegionScene from './RegionScene.jsx'
 
 const front = (id) => `${SPRITES}/other/showdown/${id}.gif`
 const back = (id) => `${SPRITES}/other/showdown/back/${id}.gif`
 const TURN_MS = 1150
+
+// The saved region (older versions saved a generation number).
+function savedRegion() {
+  const saved = readPref('adventureRegion', 'kanto')
+  if (typeof saved === 'number') return REGIONS.find((r) => r.gens[0] === saved && !r.extra)?.id ?? 'kanto'
+  return regionById(saved).id
+}
 
 function HpBar({ value }) {
   const tone = value > 50 ? 'is-good' : value > 20 ? 'is-mid' : 'is-low'
@@ -33,7 +54,7 @@ function HpBar({ value }) {
  * (rules in lib/adventure.js) and battle it for EXP — your partner levels up and evolves.
  */
 export default function Adventure({ partner, items }) {
-  const [region, setRegion] = useState(() => readPref('adventureRegion', 1))
+  const [region, setRegion] = useState(savedRegion)
   const [dexStats, setDexStats] = useState(savedDexStats)
   const [chart, setChart] = useState(null)
   const [phase, setPhase] = useState('idle') // idle | scanning | found | nothing | battle | won | lost | evolving
@@ -45,7 +66,7 @@ export default function Adventure({ partner, items }) {
   const timers = useRef([])
 
   const name = partnerName(partner)
-  const regionName = REGIONS.find((r) => r.gen === region)?.name ?? 'Kanto'
+  const regionName = regionById(region).name
   const say = (text, voice = true) => setLine({ text, voice })
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
 
@@ -74,10 +95,10 @@ export default function Adventure({ partner, items }) {
   const partnerStats = dexStats?.stats[partner.id] ?? [45, 49, 49, 65, 65, 45]
   const busy = phase === 'scanning' || phase === 'battle' || phase === 'evolving'
 
-  const chooseRegion = (gen) => {
+  const chooseRegion = (id) => {
     if (busy) return
-    setRegion(gen)
-    writePref('adventureRegion', gen)
+    setRegion(id)
+    writePref('adventureRegion', id)
     setPhase('idle')
     setWild(null)
   }
@@ -87,8 +108,9 @@ export default function Adventure({ partner, items }) {
     setPhase('scanning')
     setWild(null)
     setHp({ partner: 100, wild: 100 })
-    sfxZap(0.8)
     say(`Bzzt! Scanning the area around ${regionName}… zzt… zzt…`)
+    // radar pings while scanning
+    for (let i = 0; i < 4; i++) later(sfxRadar, i * 600)
     later(() => {
       const found = scanForPokemon({ region, partner, items, dexStats })
       if (!found) {
@@ -98,7 +120,8 @@ export default function Adventure({ partner, items }) {
       }
       setWild(found)
       setPhase('found')
-      playCry(found.item.id)
+      sfxEncounter(found.rarity)
+      later(() => playCry(found.item.id), found.rarity === 'legendary' ? 1900 : 650)
       const wildName = formatName(found.item.name)
       if (found.rarity === 'legendary') {
         buzzPhone([80, 60, 80, 60, 160])
@@ -114,6 +137,7 @@ export default function Adventure({ partner, items }) {
     if (phase !== 'found') return
     setPhase('idle')
     setWild(null)
+    sfxRun()
     say('Got away safely! Bzzt!')
   }
 
@@ -131,49 +155,62 @@ export default function Adventure({ partner, items }) {
       hearts: hearts(partner.affection),
     })
     setPhase('battle')
-    sfxStart()
+    sfxBattleStart()
     say(`Go, ${name}!`, false)
     result.turns.forEach((turn, i) => {
       later(() => {
         say(turn.text, false)
         setHit(turn.by === 'partner' ? 'wild' : 'partner')
         setHp({ partner: turn.hpPartner, wild: turn.hpWild })
+        sfxHit(turn.m)
+        if (turn.faint) later(sfxFaint, 380)
         later(() => setHit(null), 450)
       }, 900 + i * TURN_MS)
     })
-    const end = 900 + result.turns.length * TURN_MS + 300
+    const end = 900 + result.turns.length * TURN_MS + 900
+    // 1. win / lose
+    later(() => {
+      if (result.won) {
+        setPhase('won')
+        sfxWin()
+        later(() => playCry(partner.id), 900)
+        say(`The wild ${wildName} fainted! ${name} won! Bzzt!`)
+      } else {
+        setPhase('lost')
+        sfxLose()
+        say(`${name} fainted… Zzt. Don’t worry, it still learned something!`)
+      }
+    }, end)
+    // 2. EXP (the bar fills with a sweep), level up
     later(() => {
       const before = partner
       const gained = gainExp(result.exp)
+      sfxExp(0.9)
       const grew = gained.levelsGained ? ` ${name} grew to Lv. ${gained.level}!` : ''
-      if (result.won) {
-        setPhase('won')
-        playCry(partner.id)
-        say(`The wild ${wildName} fainted! ${name} gained ${result.exp} EXP.${grew} Bzzt!`)
-      } else {
-        setPhase('lost')
-        sfxFlash()
-        say(`${name} fainted… but still gained ${result.exp} EXP.${grew} Rest up and try again! Zzt.`)
-      }
+      say(`${name} gained ${result.exp} EXP.${grew}${result.won ? '' : ' Rest up and try again!'}`)
+      if (gained.levelsGained) later(sfxLevelUp, 950)
+      // 3. evolution
       if (gained.evolved) {
         later(() => {
           setPhase('evolving')
           setEvolution({ fromId: before.id, from: gained.evolved.from, to: gained.evolved.to })
           say(`What? ${name} is evolving! Bzzt-bzzt!`)
           buzzPhone([60, 60, 60, 60, 200])
+          sfxEvolveCharge(3.4)
         }, 2600)
         later(() => {
-          sfxStart()
+          sfxEvolveDone()
           setEvolution((e) => e && { ...e, done: true })
+          later(() => playCry(getPartner()?.id ?? before.id), 1300)
           say(`Congratulations! ${name} evolved into ${gained.evolved.to}! KZZZT!`)
-        }, 6200)
+        }, 6100)
         later(() => {
           setPhase('idle')
           setEvolution(null)
           setWild(null)
         }, 9800)
       }
-    }, end)
+    }, end + 2300)
   }
 
   const expNeed = expToNext(partner.level)
@@ -184,11 +221,11 @@ export default function Adventure({ partner, items }) {
       <div className="gen-filter adventure-regions" role="group" aria-label="Region">
         {REGIONS.map((r) => (
           <button
-            key={r.gen}
+            key={r.id}
             type="button"
             className="gen-chip"
-            aria-pressed={region === r.gen}
-            onClick={() => chooseRegion(r.gen)}
+            aria-pressed={region === r.id}
+            onClick={() => chooseRegion(r.id)}
             disabled={busy}
           >
             {r.name}
@@ -199,6 +236,8 @@ export default function Adventure({ partner, items }) {
       {/* The field: wild Pokémon top-right, your partner (from behind) bottom-left */}
       <div className={`field is-${phase}`}>
         <span className="field__region">{regionName}</span>
+
+        <RegionScene region={region} />
 
         {phase === 'scanning' && (
           <span className="radar" aria-hidden="true">
