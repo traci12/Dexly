@@ -41,6 +41,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (zap sound, bolt, sparks), sometimes zooming up close or crying. Tap it: flash, it jumps right
   up to the screen, cries, the phone buzzes (and vibrates where supported) and a game dialogue
   box types out its electric chatter; then it zips off again.
+- **Pokédex app:** the list looks like an app running on the Rotom Phone — light app bar
+  (‹ Home, small DEXLY logo, Rotom Phone icon), large "Pokédex" title with a count, frosted
+  search + generation bar that sticks under the status bar, app tiles, and a tab bar (Home,
+  Pokédex — tap again to jump to the top — and Random for a surprise Pokémon). Opens with an
+  app-launch zoom.
 - **Dancing Rotom form:** at the bottom centre of the start screen, one of Rotom's forms (Heat,
   Wash, Frost, Fan, Mow — never the same as last visit) dances with its animated sprite
   (bounces, sways, shimmies, hops; no spins), sometimes strolls left or right, and now and then

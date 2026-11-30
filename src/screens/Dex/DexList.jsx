@@ -5,6 +5,7 @@ import CardArt from '../../components/CardArt.jsx'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
 import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
+import { navigate } from '../../hooks/useHashRoute.js'
 import { queueCry } from '../../lib/cry.js'
 import { sfxHover } from '../../lib/sfx.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
@@ -13,7 +14,7 @@ import { breatheOffset, breatheSeconds } from '../../lib/size.js'
 import './Dex.css'
 
 // Kept between visits so coming back from an entry restores the filters and scroll position.
-const memory = { query: '', gen: null, scrollY: 0, limit: 0 }
+const memory = { query: '', gen: null, scrollY: 0, limit: 0, opened: false }
 
 // Cards are drawn in batches as you scroll, instead of all 1025 at once.
 const BATCH = 60
@@ -38,6 +39,11 @@ export default function DexList() {
   const [gen, setGen] = useState(memory.gen)
   const [limit, setLimit] = useState(Math.max(BATCH, memory.limit))
   const sentinel = useRef(null)
+  // The first time this visit: the app "opens" like launching an app on the phone.
+  const [opening] = useState(() => !memory.opened)
+  useEffect(() => {
+    memory.opened = true
+  }, [])
   // Heights set each card's breathing speed (bigger = slower). Until they arrive, speeds vary by id.
   const [heights, setHeights] = useState(savedHeights)
 
@@ -121,27 +127,43 @@ export default function DexList() {
 
   const activeGen = result.generations?.find((g) => g.id === gen)
 
-  return (
-    <div className="app">
-      <header className="dex-header">
-        <div className="dex-header__top">
-          <a className="icon-btn" href="#/" aria-label="Home">
-            <Icon name="back" />
-          </a>
-          <span className="dex-header__logo" aria-hidden="true">
-            <img src={rotomPhone} alt="" width="30" height="30" draggable="false" />
-          </span>
-          <div className="dex-header__titles">
-            <DexlyLogo size="md" heading />
-            <p className="dex-header__meta" role="status">
-              {result.status === 'ready' &&
-                `${visible.length} Pokémon${activeGen ? ` · ${activeGen.region || `Gen ${activeGen.label}`}` : ''}`}
-              {result.status === 'loading' && 'Loading from PokéAPI…'}
-              {result.status === 'error' && 'Connection failed'}
-            </p>
-          </div>
-        </div>
+  // Random tab: a surprise Pokémon (from the current search / generation, if any match).
+  const openRandom = () => {
+    const pool = visible.length > 0 ? visible : (result.items ?? [])
+    if (pool.length === 0) return
+    const pick = pool[Math.floor(Math.random() * pool.length)]
+    queueCry(pick.id)
+    navigate(`/dex/${pick.id}`)
+  }
 
+  return (
+    <div className={`app dex-app${opening ? ' is-opening' : ''}`}>
+      {/* App bar: like an app running on the Rotom Phone */}
+      <header className="app-bar">
+        <div className="app-bar__row">
+          <a className="app-bar__home" href="#/" aria-label="Home">
+            <Icon name="back" size={20} />
+            Home
+          </a>
+          <DexlyLogo size="sm" />
+          <span className="app-bar__icon" aria-hidden="true">
+            <img src={rotomPhone} alt="" width="26" height="26" draggable="false" />
+          </span>
+        </div>
+        <div className="app-bar__title">
+          <h1>Pokédex</h1>
+          {result.status === 'ready' && <span className="app-bar__count">{visible.length}</span>}
+        </div>
+        <p className="app-bar__meta" role="status">
+          {result.status === 'ready' &&
+            (activeGen ? `Generation ${activeGen.label}${activeGen.region ? ` · ${activeGen.region}` : ''}` : 'All generations')}
+          {result.status === 'loading' && 'Loading from PokéAPI…'}
+          {result.status === 'error' && 'Connection failed'}
+        </p>
+      </header>
+
+      {/* Search and filters stay under the status bar while you scroll */}
+      <div className="app-toolbar">
         <label className="search">
           <Icon name="search" size={20} />
           <input
@@ -196,7 +218,7 @@ export default function DexList() {
             ))}
           </div>
         )}
-      </header>
+      </div>
 
       <main className="dex-body">
         {result.status === 'loading' && (
@@ -255,6 +277,31 @@ export default function DexList() {
           </div>
         )}
       </main>
+
+      {/* App tab bar */}
+      <nav className="tab-bar" aria-label="Dexly">
+        <a className="tab-bar__item" href="#/">
+          <Icon name="home" size={22} />
+          Home
+        </a>
+        <a
+          className="tab-bar__item is-active"
+          href="#/dex"
+          aria-current="page"
+          onClick={(event) => {
+            // Already here: tap again to jump back to the top, like most apps.
+            event.preventDefault()
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        >
+          <Icon name="grid" size={22} />
+          Pokédex
+        </a>
+        <button type="button" className="tab-bar__item" onClick={openRandom} disabled={result.status !== 'ready'}>
+          <Icon name="shuffle" size={22} />
+          Random
+        </button>
+      </nav>
     </div>
   )
 }

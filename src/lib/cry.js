@@ -48,7 +48,8 @@ export async function playCry(id, url = cryUrl(id)) {
     const source = ctx.createBufferSource()
     source.buffer = buffer
     const gain = ctx.createGain()
-    gain.gain.value = 0.6
+    // Cry recordings are loud; keep them level with the app's sound effects.
+    gain.gain.value = 0.28
     source.connect(gain).connect(ctx.destination)
     duckMusic(buffer.duration + 0.3)
     source.start()

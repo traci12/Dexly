@@ -260,6 +260,26 @@ html::-webkit-scrollbar {
   background: #e63a3e;
 }
 
+/* Light app (the Pokédex list): frosted light status bar with dark text */
+.shell--light .shell__status {
+  background: rgb(246 244 242 / 0.88);
+  -webkit-backdrop-filter: saturate(1.6) blur(16px);
+  backdrop-filter: saturate(1.6) blur(16px);
+  color: var(--ink);
+}
+
+.shell--light .shell__battery {
+  border-color: rgb(29 27 32 / 0.4);
+}
+
+.shell--light .shell__battery::after {
+  background: rgb(29 27 32 / 0.4);
+}
+
+.shell--light .shell__battery span {
+  background: var(--ink);
+}
+
 .shell__time {
   font-variant-numeric: tabular-nums;
 }

@@ -13,11 +13,13 @@ export default function App() {
   else page = <Welcome />
 
   const onWelcome = screen !== 'dex'
+  // Status bar: over the start screen, light for the Pokédex app's list, red over a Pokémon.
+  const tone = onWelcome ? 'clear' : id ? 'red' : 'light'
   return (
     <>
       {page}
       {/* Every screen is shown inside a smartphone */}
-      <PhoneShell tone={onWelcome ? 'clear' : 'red'} homeTone={onWelcome ? 'light' : 'dark'} />
+      <PhoneShell tone={tone} homeTone={onWelcome ? 'light' : 'dark'} />
     </>
   )
 }
