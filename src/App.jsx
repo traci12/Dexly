@@ -2,6 +2,7 @@ import PhoneShell from './components/PhoneShell.jsx'
 import { useHashRoute } from './hooks/useHashRoute.js'
 import DexDetail from './screens/Dex/DexDetail.jsx'
 import DexList from './screens/Dex/DexList.jsx'
+import WhosThat from './screens/Quiz/WhosThat.jsx'
 import Welcome from './screens/Welcome/Welcome.jsx'
 
 export default function App() {
@@ -10,9 +11,10 @@ export default function App() {
   let page
   if (screen === 'dex' && id) page = <DexDetail key={`${id}/${form ?? ''}`} id={id} initialForm={form} />
   else if (screen === 'dex') page = <DexList />
+  else if (screen === 'quiz') page = <WhosThat />
   else page = <Welcome />
 
-  const onWelcome = screen !== 'dex'
+  const onWelcome = screen !== 'dex' && screen !== 'quiz'
   // Status bar: over the start screen, light for the Pokédex app's list, red over a Pokémon.
   const tone = onWelcome ? 'clear' : id ? 'red' : 'light'
   return (

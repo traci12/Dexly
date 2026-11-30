@@ -1526,7 +1526,7 @@
   bottom: var(--screen-bottom);
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   height: calc(var(--tab-h) + var(--home-h));
   padding-bottom: var(--home-h); /* the phone's home bar sits below the tabs */
   background: rgb(250 249 248 / 0.9);

@@ -1,0 +1,352 @@
+/* ============ Who's That Pokémon? (in the Pokédex app) ============ */
+.quiz-app {
+  background: #f6f4f2;
+}
+
+.quiz-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 6px;
+}
+
+.quiz-bar__title {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.quiz-score {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.quiz-score span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: 0 1px 2px rgb(29 27 32 / 0.06);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.quiz-score b {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.quiz-score small {
+  margin-left: 2px;
+  font-size: 11px;
+}
+
+.quiz-score .is-hot {
+  background: var(--yellow);
+  color: var(--ink);
+  animation: quiz-hot 1s ease-in-out infinite alternate;
+}
+
+@keyframes quiz-hot {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+.quiz-gens {
+  padding-bottom: 4px;
+}
+
+.quiz-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 16px calc(var(--tab-h) + 20px);
+}
+
+/* ---------- Stage ---------- */
+.quiz-stage {
+  height: 290px;
+  border-radius: 24px;
+  background: linear-gradient(165deg, var(--red-light) 0%, var(--red) 50%, var(--red-dark) 100%);
+  box-shadow: 0 10px 24px rgb(158 27 31 / 0.25);
+  color: var(--white);
+}
+
+/* Spotlight rays turning slowly behind the Pokémon */
+.has-grid > .quiz-stage__rays,
+.has-grid > .quiz-stage__mon,
+.has-grid > .quiz-stage__spinner,
+.has-grid > .quiz-stage__name,
+.has-grid > .quiz-host {
+  position: absolute;
+}
+
+.quiz-stage__rays {
+  left: 50%;
+  top: 58%;
+  z-index: 1;
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgb(255 250 220 / 0.85) 0%, rgb(255 236 150 / 0.35) 22%, transparent 48%),
+    repeating-conic-gradient(rgb(255 214 64 / 0.32) 0deg 9deg, transparent 9deg 22.5deg);
+  animation: quiz-rays 18s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes quiz-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The Pokémon: a black silhouette until revealed */
+.quiz-stage__mon {
+  left: 50%;
+  bottom: 18px;
+  z-index: 2;
+  width: 190px;
+  height: 190px;
+  margin-left: -95px;
+  object-fit: contain;
+  filter: brightness(0) drop-shadow(0 0 2px rgb(255 255 255 / 0.9)) drop-shadow(0 0 10px rgb(255 255 255 / 0.5));
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 260ms ease,
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 500ms ease;
+}
+
+.quiz-stage.is-loaded .quiz-stage__mon {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.quiz-stage.is-right .quiz-stage__mon,
+.quiz-stage.is-wrong .quiz-stage__mon {
+  filter: drop-shadow(0 10px 14px rgb(60 6 8 / 0.4));
+  transform: scale(1.08);
+  animation: quiz-reveal 600ms ease;
+}
+
+@keyframes quiz-reveal {
+  0% {
+    filter: brightness(3) drop-shadow(0 0 30px #fff);
+  }
+}
+
+.quiz-stage__spinner {
+  left: 50%;
+  top: 58%;
+  z-index: 2;
+  margin: -14px 0 0 -14px;
+}
+
+/* Name banner after the reveal */
+.quiz-stage__name {
+  left: 50%;
+  bottom: 10px;
+  z-index: 3;
+  padding: 5px 18px 6px;
+  border: 3px solid #3b0a10;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 20px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: 0 4px 0 #3b0a10;
+  animation: quiz-name 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.quiz-stage__name.is-wrong {
+  background: var(--white);
+}
+
+@keyframes quiz-name {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.4);
+  }
+}
+
+/* Rotom, the host, with a speech bubble */
+.quiz-host {
+  top: 12px;
+  left: 6px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.quiz-host__rotom {
+  flex: none;
+  width: 92px;
+  height: auto;
+  margin-top: 4px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 6px rgb(143 220 247 / 0.8));
+  animation: tip-float 1.8s ease-in-out infinite;
+}
+
+.quiz-host__bubble {
+  position: relative;
+  margin: 0;
+  padding: 8px 12px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2.5px #ffd23f, 0 3px 0 #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  animation: pick-fade 200ms ease both;
+}
+
+/* tail pointing at Rotom */
+.quiz-host__bubble::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: -9px;
+  width: 12px;
+  height: 12px;
+  border-left: 2.5px solid #3b0a10;
+  border-bottom: 2.5px solid #3b0a10;
+  background: var(--white);
+  transform: rotate(45deg);
+}
+
+/* ---------- Answers ---------- */
+.quiz-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.quiz-option {
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 4px 0 #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 80ms ease, box-shadow 80ms ease, background 150ms ease, opacity 150ms ease;
+}
+
+.quiz-option:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #3b0a10;
+}
+
+.quiz-option:disabled {
+  cursor: default;
+}
+
+.quiz-option.is-right {
+  background: #3fa34d;
+  color: var(--white);
+  animation: quiz-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.quiz-option.is-wrong {
+  background: var(--red);
+  color: var(--white);
+  animation: quiz-shake 360ms ease;
+}
+
+.quiz-option.is-out {
+  opacity: 0.45;
+}
+
+@keyframes quiz-pop {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes quiz-shake {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+/* ---------- Controls ---------- */
+.quiz-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.quiz-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(29 27 32 / 0.06), 0 4px 10px rgb(29 27 32 / 0.06);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quiz-control:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.quiz-control--mic {
+  color: var(--red);
+}
+
+.quiz-control--mic.is-listening {
+  opacity: 1;
+  background: var(--red);
+  color: var(--white);
+  animation: quiz-listen 1s ease-in-out infinite;
+}
+
+@keyframes quiz-listen {
+  50% {
+    box-shadow: 0 0 0 6px rgb(214 40 40 / 0.25);
+  }
+}
+
+.quiz-control--next.is-ready {
+  background: var(--yellow);
+  box-shadow: 0 4px 0 #3b0a10;
+  border: 2.5px solid #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}

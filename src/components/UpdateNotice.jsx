@@ -4,6 +4,7 @@ import { buzzPhone } from '../lib/buzz.js'
 import { SPRITES } from '../lib/pokeapi.js'
 import { sfxBlip, sfxZap } from '../lib/sfx.js'
 import { applyUpdate, onUpdateReady } from '../lib/update.js'
+import { speak } from '../lib/voice.js'
 import './UpdateNotice.css'
 
 const LINE = 'Bzzt! Zzt-zzt! A new Dexly update just arrived! I’ll fetch it for you… ⚡'
@@ -42,6 +43,7 @@ export default function UpdateNotice({ seconds = 8 }) {
       sfxZap(1)
       buzzPhone([30, 40, 30])
     }
+    speak(line)
     let i = 0
     let timer = null
     const step = () => {

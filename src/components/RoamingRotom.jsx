@@ -5,6 +5,7 @@ import { buzzPhone } from '../lib/buzz.js'
 import { playCry } from '../lib/cry.js'
 import { artworkUrl, SPRITES } from '../lib/pokeapi.js'
 import { sfxBlip, sfxFlash, sfxZap } from '../lib/sfx.js'
+import { speak, stopSpeaking } from '../lib/voice.js'
 import './RoamingRotom.css'
 
 const ROTOM = 479
@@ -218,7 +219,9 @@ export default function RoamingRotom({ avoidBottom = 0, floorRef = null, onTalki
       dialog.classList.remove('is-done')
       dialogText.textContent = ''
       dialog.classList.add('is-open')
-      await typeLine(LINES[Math.floor(Math.random() * LINES.length)])
+      const line = LINES[Math.floor(Math.random() * LINES.length)]
+      speak(line)
+      await typeLine(line)
       await new Promise((resolve) => {
         const timer = setTimeout(resolve, 1600)
         advance = () => {
@@ -227,6 +230,7 @@ export default function RoamingRotom({ avoidBottom = 0, floorRef = null, onTalki
         }
       })
       advance = null
+      stopSpeaking()
       dialog.classList.remove('is-open')
       layer.classList.remove('is-talking')
       talkChangeRef.current?.(false)

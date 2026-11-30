@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
+import AppTabBar from '../../components/AppTabBar.jsx'
 import CardArt from '../../components/CardArt.jsx'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
 import Icon from '../../components/Icon.jsx'
@@ -353,36 +354,12 @@ export default function DexList() {
         )}
       </main>
 
-      {/* App tab bar */}
-      <nav className="tab-bar" aria-label="Dexly">
-        <a className="tab-bar__item" href="#/">
-          <Icon name="home" size={22} />
-          Home
-        </a>
-        <a
-          className="tab-bar__item is-active"
-          href="#/dex"
-          aria-current="page"
-          onClick={(event) => {
-            // Already here: tap again to jump back to the top, like most apps.
-            event.preventDefault()
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-        >
-          <Icon name="grid" size={22} />
-          Pokédex
-        </a>
-        {/* Rotom recommends a Pokémon (from the current search / generation, if any match) */}
-        <button
-          type="button"
-          className={`tab-bar__item tab-bar__item--rotom${asking ? ' is-active' : ''}`}
-          onClick={() => setAsking(true)}
-          disabled={result.status !== 'ready'}
-        >
-          <img src={rotomPhone} alt="" width="24" height="24" draggable="false" />
-          Ask Rotom
-        </button>
-      </nav>
+      <AppTabBar
+        active="dex"
+        onAskRotom={() => setAsking(true)}
+        askOpen={asking}
+        askDisabled={result.status !== 'ready'}
+      />
 
       {sheet && (
         <FilterSheet

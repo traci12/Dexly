@@ -26,6 +26,20 @@ const paths = {
       <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
     </>
   ),
+  quiz: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5" />
+      <path d="M12 17.2v.1" />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0" />
+      <path d="M12 17.5V21" />
+    </>
+  ),
   shuffle: (
     <>
       <path d="M16 3h5v5" />
