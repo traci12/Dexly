@@ -2,8 +2,8 @@ import rotomPhone from '../assets/icons/rotom-phone.webp'
 import Icon from './Icon.jsx'
 
 /**
- * The Pokédex app's tab bar: Home (start screen), Pokédex (list), Who's That? (mini-game) and
- * Ask Rotom (a recommendation). `active`: 'dex' | 'quiz'.
+ * The Pokédex app's tab bar: Home (start screen), Pokédex (list), Who's That? (mini-game),
+ * My Team and Ask Rotom (a recommendation). `active`: 'dex' | 'quiz' | 'team'.
  */
 export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisabled = false }) {
   return (
@@ -33,6 +33,14 @@ export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisa
       >
         <Icon name="quiz" size={22} />
         Who’s That?
+      </a>
+      <a
+        className={`tab-bar__item${active === 'team' ? ' is-active' : ''}`}
+        href="#/team"
+        aria-current={active === 'team' ? 'page' : undefined}
+      >
+        <Icon name="team" size={22} />
+        My Team
       </a>
       <button
         type="button"

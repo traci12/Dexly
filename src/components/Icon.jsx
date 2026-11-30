@@ -33,6 +33,15 @@ const paths = {
       <path d="M12 17.2v.1" />
     </>
   ),
+  team: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h6M15 12h6" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   mic: (
     <>
       <rect x="9" y="3" width="6" height="11" rx="3" />

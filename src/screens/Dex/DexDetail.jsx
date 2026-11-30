@@ -8,6 +8,7 @@ import DexlyLogo from '../../components/DexlyLogo.jsx'
 import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
+import useTeam from '../../hooks/useTeam.js'
 import { clearQueuedCry, peekQueuedCry, playCry, preloadCry, queueCry } from '../../lib/cry.js'
 import {
   artworkUrl,
@@ -20,6 +21,7 @@ import {
 } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
 import { breatheSeconds, sizeScale } from '../../lib/size.js'
+import { addToTeam, memberKey, removeFromTeam, TEAM_MAX } from '../../lib/team.js'
 import { typeStyle } from '../../lib/types.js'
 import Abilities from './Abilities.jsx'
 import Evolution from './Evolution.jsx'
@@ -658,14 +660,45 @@ function EntryHead({ data, form, shown, style, types }) {
         </button>
       </div>
 
-      <ul className="type-list" aria-label="Types">
-        {types.map((type) => (
-          <li key={type} className="type-badge" style={typeStyle(type)}>
-            {type}
-          </li>
-        ))}
-      </ul>
+      <div className="entry-types-row">
+        <ul className="type-list" aria-label="Types">
+          {types.map((type) => (
+            <li key={type} className="type-badge" style={typeStyle(type)}>
+              {type}
+            </li>
+          ))}
+        </ul>
+        <TeamButton
+          member={{
+            key: memberKey(data.id, isAltForm ? form.key : null),
+            id: data.id,
+            form: isAltForm ? form.key : null,
+            name: isAltForm ? `${data.name} (${form.label})` : data.name,
+            types,
+            art: (style ? style.art[0] : shown.art.male[0]) ?? null,
+          }}
+        />
+      </div>
     </>
+  )
+}
+
+// Add the Pokémon (in the form being viewed) to My Team, or take it off.
+function TeamButton({ member }) {
+  const team = useTeam()
+  const inTeam = team.some((m) => m.key === member.key)
+  const full = !inTeam && team.length >= TEAM_MAX
+  return (
+    <button
+      type="button"
+      className={`team-btn${inTeam ? ' is-in' : ''}`}
+      disabled={full}
+      onClick={() => (inTeam ? removeFromTeam(member.key) : addToTeam(member))}
+      aria-label={inTeam ? `Remove ${member.name} from your team` : `Add ${member.name} to your team`}
+    >
+      <Icon name={inTeam ? 'check' : 'plus'} size={16} />
+      {inTeam ? `In team · ${team.length}/${TEAM_MAX}` : full ? 'Team full' : 'Add to team'}
+    </button>
   )
 }
 

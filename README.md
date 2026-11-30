@@ -45,8 +45,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Pokédex app:** the list looks like an app running on the Rotom Phone — light app bar
   (‹ Home, small DEXLY logo, Rotom Phone icon), large "Pokédex" title with a count, frosted
   search + generation bar that sticks under the status bar, app tiles, and a tab bar (Home,
-  Pokédex — tap again to jump to the top — Who's That? and Ask Rotom). Opens with an
+  Pokédex — tap again to jump to the top — Who's That?, My Team and Ask Rotom). Opens with an
   app-launch zoom.
+- **My Team** (`#/team`): up to 6 Pokémon (add the form you're viewing from its page, or from
+  the empty slots with a quick search), saved on the device. Team weaknesses per attacking type
+  (members weak · resist, danger spots highlighted, ×4 weighs double), attack coverage (which
+  of the 18 types the team's types hit ×2), and Rotom's suggestion to fill the gaps — the
+  Pokémon that best resists the team's weak spots, adds coverage, avoids piling on weaknesses
+  and has strong base stats — with Add / Another idea / View (`lib/team.js`,
+  `lib/teamAnalysis.js`, `screens/Team/`).
 - **Who's That Pokémon?** (`#/quiz`): a silhouette on a spotlight stage, Rotom asks (out loud),
   you tap one of four names or say it into the microphone (speech recognition, forgiving
   matching), then it's revealed with its cry. Cry hint, skip, score, accuracy, streak and best
