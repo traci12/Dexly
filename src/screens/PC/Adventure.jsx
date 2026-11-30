@@ -5,6 +5,7 @@ import { REGIONS, regionById, scanForPokemon, simulateBattle } from '../../lib/a
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
+import { setBattleMusic } from '../../lib/music.js'
 import { expToNext, gainExp, getPartner, hearts, partnerName } from '../../lib/partner.js'
 import { artworkUrl, formatName, SPRITES } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
@@ -84,6 +85,12 @@ export default function Adventure({ partner, items }) {
       pending.forEach(clearTimeout)
     }
   }, [])
+
+  // The region's battle music plays while you're here; the theme comes back when you leave.
+  useEffect(() => {
+    setBattleMusic(region)
+  }, [region])
+  useEffect(() => () => setBattleMusic(null), [])
 
   const narration = useTypewriter(
     line.text || `Bzzt! Pick a region and scan for wild Pokémon around ${name}’s level! Zzt!`,

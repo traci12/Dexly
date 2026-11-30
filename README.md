@@ -24,7 +24,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   picture when PokéAPI has no shiny version. Remembered between visits.
 - **Background music:** an original 8-bit loop ("Dexly Adventure") synthesised live with the
   Web Audio API (no audio file). Always on: starts on the first tap, dips while a Pokémon cry
-  plays, pauses when the tab is hidden.
+  plays, pauses when the tab is hidden. In the PC Adventure it crossfades to that region's own
+  original battle loop — each built from the region's style (Kanto: fast minor rock; Johto:
+  pentatonic with taiko; Hoenn: tropical dorian with conga; Sinnoh: icy harmonic minor with
+  bells; Hisui: ancient flute over war drums; Unova: club beat with 16th bass; Kalos: fast
+  waltz with harpsichord; Alola: island strums and shakers; Galar: stadium rock; Paldea:
+  flamenco phrygian with claps) — and back to the theme when you leave (`lib/music.js`).
 - **Phone frame on every screen:** the app is shown inside a smartphone emulator in Rotom Phone
   colours — orange-red case with a thicker chin (DEXLY wordmark), electric-blue screen edge,
   side keys, lightning tabs (smaller on phones) — on a dark backdrop with a margin all round. Status
