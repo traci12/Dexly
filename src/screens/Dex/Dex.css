@@ -2033,6 +2033,13 @@
   color: var(--white);
 }
 
+.team-btn.is-blocked {
+  border-color: var(--surface-strong);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: default;
+}
+
 .team-btn:disabled {
   border-color: var(--surface-strong);
   color: var(--muted);

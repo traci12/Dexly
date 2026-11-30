@@ -6,7 +6,20 @@ import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { setBattleMusic } from '../../lib/music.js'
-import { expToNext, gainExp, getPartner, hearts, partnerName } from '../../lib/partner.js'
+import {
+  battleEmotion,
+  battleMods,
+  expToNext,
+  finishRest,
+  gainExp,
+  getPartner,
+  isResting,
+  MOODS,
+  partnerName,
+  restLeft,
+  restSeconds,
+  startRest,
+} from '../../lib/partner.js'
 import { artworkUrl, formatName, SPRITES } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
 import {
@@ -16,6 +29,8 @@ import {
   sfxEvolveDone,
   sfxExp,
   sfxFaint,
+  sfxGrumble,
+  sfxHeal,
   sfxHit,
   sfxLevelUp,
   sfxLose,
@@ -30,6 +45,8 @@ import RegionScene from './RegionScene.jsx'
 const front = (id) => `${SPRITES}/other/showdown/${id}.gif`
 const back = (id) => `${SPRITES}/other/showdown/back/${id}.gif`
 const TURN_MS = 1150
+const CHANSEY = 113
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
 // The saved region (older versions saved a generation number).
 function savedRegion() {
@@ -65,6 +82,22 @@ export default function Adventure({ partner, items }) {
   const [line, setLine] = useState({ text: '', voice: true })
   const [evolution, setEvolution] = useState(null) // { fromId, toId, from, to }
   const timers = useRef([])
+  const [, setTick] = useState(0)
+  const resting = isResting(partner)
+  const left = restLeft(partner)
+
+  // Resting with Chansey: count down every second; when done, healed!
+  useEffect(() => {
+    if (!partner.restUntil) return undefined
+    const timer = setInterval(() => {
+      if (finishRest()) {
+        sfxHeal()
+        setLine({ text: `${partnerName(getPartner())} is fully healed! Thank you, Chansey! Ready for another adventure! Bzzt!`, voice: true })
+      }
+      setTick((n) => n + 1)
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [partner.restUntil])
 
   const name = partnerName(partner)
   const regionName = regionById(region).name
@@ -93,7 +126,10 @@ export default function Adventure({ partner, items }) {
   useEffect(() => () => setBattleMusic(null), [])
 
   const narration = useTypewriter(
-    line.text || `Bzzt! Pick a region and scan for wild Pokémon around ${name}’s level! Zzt!`,
+    line.text ||
+      (resting
+        ? `${name} is resting with Chansey. When the timer runs out, you can go on an adventure again. Zzt.`
+        : `Bzzt! Pick a region and scan for wild Pokémon around ${name}’s level! Zzt!`),
     { speed: 22, voice: line.voice },
   )
 
@@ -101,6 +137,8 @@ export default function Adventure({ partner, items }) {
   const partnerTypes = dexStats?.types[partner.id] ?? ['normal']
   const partnerStats = dexStats?.stats[partner.id] ?? [45, 49, 49, 65, 65, 45]
   const busy = phase === 'scanning' || phase === 'battle' || phase === 'evolving'
+  const mods = battleMods(partner)
+  const mood = MOODS[mods.mood] ?? MOODS.content
 
   const chooseRegion = (id) => {
     if (busy) return
@@ -111,7 +149,16 @@ export default function Adventure({ partner, items }) {
   }
 
   const scan = () => {
-    if (!ready || busy) return
+    if (!ready || busy || resting) return
+    // in a bad mood it sometimes won't go
+    if (Math.random() < mods.refuse) {
+      sfxGrumble()
+      buzzPhone([70])
+      setPhase('idle')
+      setWild(null)
+      say(`${name} doesn’t want to go on an adventure right now… ${mood.emoji} Try cheering it up in the PC Box! Zzt.`)
+      return
+    }
     setPhase('scanning')
     setWild(null)
     setHp({ partner: 100, wild: 100 })
@@ -159,7 +206,7 @@ export default function Adventure({ partner, items }) {
       wild,
       wildName,
       chart,
-      hearts: hearts(partner.affection),
+      mods,
     })
     setPhase('battle')
     sfxBattleStart()
@@ -167,9 +214,17 @@ export default function Adventure({ partner, items }) {
     result.turns.forEach((turn, i) => {
       later(() => {
         say(turn.text, false)
-        setHit(turn.by === 'partner' ? 'wild' : 'partner')
         setHp({ partner: turn.hpPartner, wild: turn.hpWild })
-        sfxHit(turn.m)
+        if (turn.skip) {
+          sfxGrumble()
+          return
+        }
+        if (turn.miss) {
+          sfxRun()
+          return
+        }
+        setHit(turn.by === 'partner' ? 'wild' : 'partner')
+        sfxHit(turn.crit ? Math.max(2, turn.m) : turn.m)
         if (turn.faint) later(sfxFaint, 380)
         later(() => setHit(null), 450)
       }, 900 + i * TURN_MS)
@@ -177,6 +232,7 @@ export default function Adventure({ partner, items }) {
     const end = 900 + result.turns.length * TURN_MS + 900
     // 1. win / lose
     later(() => {
+      battleEmotion(result.won)
       if (result.won) {
         setPhase('won')
         sfxWin()
@@ -194,7 +250,10 @@ export default function Adventure({ partner, items }) {
       const gained = gainExp(result.exp)
       sfxExp(0.9)
       const grew = gained.levelsGained ? ` ${name} grew to Lv. ${gained.level}!` : ''
-      say(`${name} gained ${result.exp} EXP.${grew}${result.won ? '' : ' Rest up and try again!'}`)
+      if (!result.won) {
+        const seconds = startRest()
+        say(`${name} gained ${result.exp} EXP.${grew} Chansey will take care of it — rest for ${clock(seconds)}. Zzt.`)
+      } else say(`${name} gained ${result.exp} EXP.${grew}`)
       if (gained.levelsGained) later(sfxLevelUp, 950)
       // 3. evolution
       if (gained.evolved) {
@@ -245,6 +304,24 @@ export default function Adventure({ partner, items }) {
         <span className="field__region">{regionName}</span>
 
         <RegionScene region={region} />
+
+        {resting && !busy && (
+          <div className="rest" aria-live="polite">
+            <img className="rest__chansey" src={front(CHANSEY)} alt="Chansey" crossOrigin="anonymous" />
+            <img className="rest__partner" src={front(partner.id)} alt="" crossOrigin="anonymous" />
+            <span className="rest__hearts" aria-hidden="true">
+              <span>💗</span>
+              <span>💗</span>
+              <span>💗</span>
+            </span>
+            <span className="rest__timer">
+              Healing… <b>{clock(left)}</b>
+            </span>
+            <span className="rest__bar">
+              <span style={{ width: `${100 - (left / restSeconds(partner.level)) * 100}%` }} />
+            </span>
+          </div>
+        )}
 
         {phase === 'scanning' && (
           <span className="radar" aria-hidden="true">
@@ -303,7 +380,9 @@ export default function Adventure({ partner, items }) {
         )}
 
         <div className="field__box field__box--partner">
-          <span className="field__name">{name}</span>
+          <span className="field__name">
+            {name} <span title={mood.label}>{mood.emoji}</span>
+          </span>
           <span className="field__lv">Lv. {partner.level}</span>
           <HpBar value={hp.partner} />
           <span className="exp-bar" aria-label={`EXP ${partner.exp} of ${expNeed}`}>
@@ -313,6 +392,16 @@ export default function Adventure({ partner, items }) {
             </span>
           </span>
         </div>
+      </div>
+
+      {/* How your bond and mood show in battle right now */}
+      <div className={`bond is-${mods.tone}`}>
+        <span>
+          {mood.emoji} {mood.label}
+        </span>
+        <span>Crit {Math.round(mods.crit * 100)}%</span>
+        <span>Speed {mods.speed >= 1 ? '+' : '−'}{Math.abs(Math.round((mods.speed - 1) * 100))}%</span>
+        {mods.disobey > 0 && <span className="is-bad">May disobey</span>}
       </div>
 
       <p className="adventure__line" aria-live="polite" onClick={narration.skip}>
@@ -330,8 +419,16 @@ export default function Adventure({ partner, items }) {
             </button>
           </>
         ) : (
-          <button type="button" className="adventure__go" onClick={scan} disabled={!ready || busy} data-sfx="off">
-            {phase === 'scanning' ? 'Scanning…' : busy ? '…' : phase === 'idle' ? 'Scan surroundings' : 'Scan again'}
+          <button type="button" className="adventure__go" onClick={scan} disabled={!ready || busy || resting} data-sfx="off">
+            {resting
+              ? `Resting… ${clock(left)}`
+              : phase === 'scanning'
+                ? 'Scanning…'
+                : busy
+                  ? '…'
+                  : phase === 'idle'
+                    ? 'Scan surroundings'
+                    : 'Scan again'}
           </button>
         )}
       </div>

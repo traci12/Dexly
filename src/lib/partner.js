@@ -4,7 +4,9 @@ import { readPref, writePref } from './prefs.js'
 //
 // Affection 0–100 (shown as 0–5 hearts). Tapping your partner raises it once per day (+10, +5
 // more on a 3-day streak). Missing 3 days in a row lowers it (−15), and again for every further
-// 3 days missed. Its mood (emoji) comes from affection, today's visit, missed days and the time.
+// 3 days missed. Every tap changes its emotion (likelier to be a happy one the closer you are);
+// tapping too much annoys it (−1 affection each time, up to −5 a day). Emotions and affection
+// matter in battle (see battleMods), and a partner that loses a battle rests with Chansey.
 
 export const STARTERS = [
   {
@@ -181,20 +183,30 @@ export const clearChange = () => state?.lastChange && save({ ...state, lastChang
 // ---------- Mood ----------
 
 export const MOODS = {
-  love: { emoji: '😍', label: 'Loves you' },
-  happy: { emoji: '😊', label: 'Happy' },
-  excited: { emoji: '🤩', label: 'Excited' },
-  content: { emoji: '🙂', label: 'Relaxed' },
-  lonely: { emoji: '🥺', label: 'Lonely' },
-  sad: { emoji: '😢', label: 'Sad' },
-  angry: { emoji: '😠', label: 'Upset' },
-  sleepy: { emoji: '😴', label: 'Asleep' },
+  love: { emoji: '😍', label: 'Loves you', tone: 'positive' },
+  happy: { emoji: '😊', label: 'Happy', tone: 'positive' },
+  excited: { emoji: '🤩', label: 'Excited', tone: 'positive' },
+  playful: { emoji: '😜', label: 'Playful', tone: 'positive' },
+  content: { emoji: '🙂', label: 'Relaxed', tone: 'neutral' },
+  bored: { emoji: '😐', label: 'Bored', tone: 'neutral' },
+  sleepy: { emoji: '😴', label: 'Asleep', tone: 'neutral' },
+  lonely: { emoji: '🥺', label: 'Lonely', tone: 'negative' },
+  sad: { emoji: '😢', label: 'Sad', tone: 'negative' },
+  grumpy: { emoji: '😒', label: 'Grumpy', tone: 'negative' },
+  annoyed: { emoji: '😤', label: 'Annoyed', tone: 'negative' },
+  angry: { emoji: '😠', label: 'Upset', tone: 'negative' },
+  hurt: { emoji: '🤕', label: 'Resting', tone: 'negative' },
 }
+
+export const moodTone = (mood) => MOODS[mood]?.tone ?? 'neutral'
 
 export function moodOf(p, now = new Date()) {
   if (!p) return 'content'
   const today = dayOf(now)
   const h = hearts(p.affection)
+  if (isResting(p, now)) return 'hurt'
+  // the emotion from your last interaction today (or the last battle)
+  if (p.emotion && MOODS[p.emotion] && (p.emotionUntil ?? 0) > now.getTime()) return p.emotion
   if (p.upsetOn === today) return 'angry'
   if (p.lastPet === today) return h >= 4 ? 'love' : 'happy'
   const hour = now.getHours()
@@ -223,9 +235,138 @@ export function moodLine(p, mood) {
       return `${n} was waiting for you! Tap it to say hello. Zzt!`
     case 'excited':
       return `Bzzt! ${n} is excited to see you! Tap it!`
+    case 'playful':
+      return `${n} is in a playful mood! It wants to go on an adventure! Zzt!`
+    case 'bored':
+      return `${n} looks a little bored. Maybe an adventure would help? Bzzt.`
+    case 'grumpy':
+      return `Zzt… ${n} is grumpy right now. It might not listen in battle.`
+    case 'annoyed':
+      return `Bzzt! ${n} is annoyed. Too much poking! Give it some space for a while.`
+    case 'hurt':
+      return `${n} is resting with Chansey after that battle. Zzt…`
     default:
       return `${n} is relaxing in your PC box. Tap it to spend time together! Zzt!`
   }
+}
+
+// ---------- Interacting (every tap) ----------
+
+const POSITIVE = ['love', 'happy', 'excited', 'playful']
+const NEGATIVE_LIGHT = ['grumpy', 'bored', 'lonely']
+const OVERDONE = ['annoyed', 'grumpy', 'angry']
+const RECENT_MS = 30_000
+const TOO_MANY_RECENT = 4 // taps within 30 s
+const TOO_MANY_TODAY = 15
+// how long an emotion lasts after an interaction (annoyance passes sooner)
+const EMOTION_MS = 2 * 60 * 60 * 1000
+const ANNOYED_MS = 10 * 60 * 1000
+const MAX_ANNOY_LOSS = 5
+
+/**
+ * Tap your partner. The first tap of the day is the daily visit (+affection, a happy emotion).
+ * Every tap after that changes its emotion — likelier a happy one the closer you are — and too
+ * many taps annoy it (−1 affection each, up to −5 a day).
+ * Returns { gained, lost, emotion, overdone }.
+ */
+export function interactPartner(now = new Date(), random = Math.random) {
+  if (!state) return { gained: 0, lost: 0, emotion: null, overdone: false }
+  const today = dayOf(now)
+  const ms = now.getTime()
+  const sameDay = state.tapDay === today
+  const taps = (sameDay ? state.taps ?? 0 : 0) + 1
+  const recent = [...(state.recentTaps ?? []).filter((t) => ms - t < RECENT_MS), ms]
+  const annoyLoss = sameDay ? state.annoyLoss ?? 0 : 0
+  const h = hearts(state.affection)
+
+  // the daily visit
+  if (canPetToday(state, now)) {
+    const gained = petPartner(now)
+    const emotion = h >= 4 ? 'love' : random() < 0.5 ? 'happy' : 'excited'
+    save({ ...state, tapDay: today, taps, recentTaps: recent, annoyLoss, emotion, emotionUntil: ms + EMOTION_MS })
+    return { gained, lost: 0, emotion, overdone: false }
+  }
+
+  // too much?
+  if (recent.length >= TOO_MANY_RECENT || taps > TOO_MANY_TODAY) {
+    const lost = annoyLoss < MAX_ANNOY_LOSS && state.affection > 0 ? 1 : 0
+    const emotion = OVERDONE[Math.floor(random() * OVERDONE.length)]
+    save({
+      ...state,
+      affection: clamp(state.affection - lost),
+      tapDay: today,
+      taps,
+      recentTaps: recent,
+      annoyLoss: annoyLoss + lost,
+      emotion,
+      emotionUntil: ms + ANNOYED_MS,
+    })
+    return { gained: 0, lost, emotion, overdone: true }
+  }
+
+  // a new emotion, weighted by how close you are
+  const weights = [
+    ...POSITIVE.map((e) => [e, 1 + h * 0.8 - (e === 'love' && h < 3 ? 1 : 0)]),
+    ['content', 1.2],
+    ...NEGATIVE_LIGHT.map((e) => [e, Math.max(0.15, 1.6 - h * 0.35)]),
+  ].filter(([, w]) => w > 0)
+  let roll = random() * weights.reduce((a, [, w]) => a + w, 0)
+  const emotion = weights.find(([, w]) => (roll -= w) < 0)?.[0] ?? 'content'
+  save({ ...state, tapDay: today, taps, recentTaps: recent, annoyLoss, emotion, emotionUntil: ms + EMOTION_MS })
+  return { gained: 0, lost: 0, emotion, overdone: false }
+}
+
+/** After a battle: winning cheers it up, losing makes it sad. */
+export function battleEmotion(won, now = new Date(), random = Math.random) {
+  if (!state) return
+  const emotion = won ? (random() < 0.5 ? 'excited' : 'happy') : 'sad'
+  save({ ...state, emotion, emotionUntil: now.getTime() + EMOTION_MS })
+}
+
+// ---------- Battle effects of affection and emotion ----------
+
+/**
+ * How your bond shows in battle:
+ * - affection raises the critical-hit rate and speed, more so in a happy (positive) mood;
+ * - a negative mood slows it down and makes it disobey sometimes (skips its attack), and it may
+ *   refuse to go on an adventure at all.
+ */
+export function battleMods(p, now = new Date()) {
+  const h = hearts(p?.affection ?? 0)
+  const mood = moodOf(p, now)
+  const tone = moodTone(mood)
+  const positive = tone === 'positive'
+  const negative = tone === 'negative'
+  return {
+    mood,
+    tone,
+    crit: 0.04 + h * 0.02 + (positive ? 0.03 + h * 0.01 : 0),
+    speed: 1 + h * 0.04 + (positive ? 0.1 : 0) - (negative ? 0.15 : 0),
+    disobey: negative ? (mood === 'annoyed' || mood === 'angry' ? 0.35 : 0.25) : h === 0 ? 0.08 : 0,
+    refuse: negative ? 0.4 : 0,
+  }
+}
+
+// ---------- Resting with Chansey after losing ----------
+
+/** Rest time after losing: 1 minute at Lv. 3, longer the stronger your partner gets. */
+export const restSeconds = (level) => Math.round(60 * (1 + (level - START_LEVEL) / 25))
+
+export const isResting = (p = state, now = new Date()) => Boolean(p?.restUntil && p.restUntil > now.getTime())
+export const restLeft = (p = state, now = new Date()) => Math.max(0, Math.ceil(((p?.restUntil ?? 0) - now.getTime()) / 1000))
+
+export function startRest(now = new Date()) {
+  if (!state) return 0
+  const seconds = restSeconds(state.level)
+  save({ ...state, restUntil: now.getTime() + seconds * 1000 })
+  return seconds
+}
+
+/** Rest finished: clear it (and the sad face). */
+export function finishRest(now = new Date()) {
+  if (!state?.restUntil || isResting(state, now)) return false
+  save({ ...state, restUntil: null, emotion: 'happy', emotionUntil: now.getTime() + EMOTION_MS })
+  return true
 }
 
 // ---------- What your partner does when you visit ----------
@@ -244,7 +385,7 @@ const ACTIONS = [
  * closer you are. Returns { emoji, anim, text } or null.
  */
 export function visitAction(p, mood, random = Math.random) {
-  if (!p || mood === 'angry' || mood === 'sleepy') return null
+  if (!p || ['angry', 'annoyed', 'sleepy', 'hurt'].includes(mood)) return null
   const h = hearts(p.affection)
   if (random() > 0.25 + h * 0.13) return null
   const unlocked = ACTIONS.filter((a) => a.min <= h)

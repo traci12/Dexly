@@ -113,9 +113,21 @@ const inEnglish = (entries) => entries.filter((entry) => entry.language.name ===
  * Built from PokéAPI's /generation endpoints once, then served from local storage.
  * Returns { items: [{ id, name, gen }], generations: [{ id, label, region }], savedAt, source }.
  */
+// Pokémon first found in Hisui (Legends: Arceus). PokéAPI files them under Generation VIII
+// with Galar; Dexly lists them as their own "Gen VIII · Hisui" group instead.
+export const HISUI_SPECIES = [899, 900, 901, 902, 903, 904, 905]
+export const HISUI_GEN = 8.5
+
+function withHisui(entry) {
+  if (!entry || entry.generations.some((g) => g.id === HISUI_GEN)) return entry
+  const items = entry.items.map((item) => (HISUI_SPECIES.includes(item.id) ? { ...item, gen: HISUI_GEN } : item))
+  const generations = [...entry.generations, { id: HISUI_GEN, label: 'VIII', region: 'Hisui' }].sort((a, b) => a.id - b.id)
+  return { ...entry, items, generations }
+}
+
 export async function loadDexList({ signal } = {}) {
   const saved = readCache('list')
-  if (saved) return { ...saved, source: 'cache' }
+  if (saved) return { ...withHisui(saved), source: 'cache' }
 
   const index = await getJson(`${API}/generation?limit=100`, signal)
   const details = await Promise.all(index.results.map((gen) => getJson(gen.url, signal)))
@@ -140,12 +152,12 @@ export async function loadDexList({ signal } = {}) {
 
   const entry = { savedAt: Date.now(), items, generations }
   writeCache('list', entry)
-  return { ...entry, source: 'api' }
+  return { ...withHisui(entry), source: 'api' }
 }
 
 /** The saved list (or null if it hasn't been pulled yet). */
 export function savedDexList() {
-  return readCache('list')
+  return withHisui(readCache('list'))
 }
 
 const REGION_ADJECTIVES = {

@@ -21,7 +21,8 @@ export const REGIONS = [
   { id: 'unova', name: 'Unova', gens: [5] },
   { id: 'kalos', name: 'Kalos', gens: [6] },
   { id: 'alola', name: 'Alola', gens: [7] },
-  { id: 'galar', name: 'Galar', gens: [8] },
+  // (the Hisui species are generation 8 in PokéAPI, but they belong to Hisui)
+  { id: 'galar', name: 'Galar', gens: [8], exclude: [899, 900, 901, 902, 903, 904, 905] },
   { id: 'paldea', name: 'Paldea', gens: [9] },
 ]
 
@@ -48,7 +49,8 @@ export function encounterPool(regionId, partner, items, dexStats) {
   const stage = partnerStage(partner)
   return items.filter((item) => {
     const facts = dexStats.species[item.id]
-    const inRegion = facts && (region.gens.includes(facts[0]) || region.extra?.includes(item.id))
+    const inRegion =
+      facts && (region.gens.includes(facts[0]) || region.extra?.includes(item.id)) && !region.exclude?.includes(item.id)
     return inRegion && !facts[3] && facts[1] <= stage && dexStats.types[item.id]
   })
 }
@@ -93,64 +95,84 @@ function bestAttack(chart, attackTypes, defendTypes) {
   return best ?? { type: 'normal', m: 1 }
 }
 
-// Type advantage → power factor (×2 ≈ 1.43, ×4 ≈ 1.86, ×½ ≈ 0.7, immune 0.4).
-const edge = (m) => (m === 0 ? 0.4 : Math.min(1.9, Math.max(0.5, 1 + 0.43 * Math.log2(m))))
+// Stats at a level, from base stats (simplified game formulas, no IVs/EVs/natures).
+const statAt = (base, level) => Math.floor((2 * base * level) / 100) + 5
+const hpAt = (base, level) => Math.floor((2 * base * level) / 100) + level + 10
+
+function fighter(name, level, types, stats, speedMult = 1) {
+  const hp = hpAt(stats[0], level)
+  return {
+    name,
+    level,
+    types,
+    hp,
+    maxHp: hp,
+    atk: statAt(Math.max(stats[1], stats[3]), level), // its better attacking stat
+    def: statAt((stats[2] + stats[4]) / 2, level),
+    spe: statAt(stats[5], level) * speedMult,
+  }
+}
+
+const pct = (f) => Math.max(0, Math.round((f.hp / f.maxHp) * 100))
 
 /**
- * A short battle. Chance to win comes from levels, base stat totals, type matchups, a small
- * trainer bonus and your bond (+2% per heart).
- * Returns { won, chance, turns: [{ by, m, text, hpPartner, hpWild, faint }], exp }.
+ * A battle, simulated hit by hit: HP, attack, defence and speed from base stats and levels;
+ * damage from a 60-power move of the attacker's best type (same-type bonus, effectiveness,
+ * random spread, 10% misses); your partner gets a small trainer bonus. Your bond (see battleMods in
+ * partner.js) changes your partner's critical-hit rate and speed, and a bad mood can make it
+ * skip turns. Returns { won, turns: [{ by, m, crit, skip, miss, text, hpPartner, hpWild, faint }], exp }.
  */
-export function simulateBattle({ partner, partnerName, partnerTypes, partnerStats, wild, wildName, chart, hearts = 0, random = Math.random }) {
-  const pAtk = bestAttack(chart, partnerTypes, wild.types)
-  const wAtk = bestAttack(chart, wild.types, partnerTypes)
-  // ×1.2 trainer bonus: a partner fighting alongside you does a bit better (as in the games)
-  const pPower = (sum(partnerStats) / 100 + 4) * partner.level * edge(pAtk.m) * 1.2
-  const wPower = (wild.total / 100 + 4) * wild.level * edge(wAtk.m)
-  const chance = Math.max(0.08, Math.min(0.95, pPower / (pPower + wPower) + hearts * 0.02))
-  const won = random() < chance
+export function simulateBattle({ partner, partnerName, partnerTypes, partnerStats, wild, wildName, chart, mods = {}, random = Math.random }) {
+  const me = fighter(partnerName, partner.level, partnerTypes, partnerStats, mods.speed ?? 1)
+  const foe = fighter(`The wild ${wildName}`, wild.level, wild.types, wild.stats)
+  const myMove = bestAttack(chart, me.types, foe.types)
+  const foeMove = bestAttack(chart, foe.types, me.types)
+  const critRate = { partner: mods.crit ?? 0.04, wild: 0.04 }
 
-  // Turns: the faster one moves first; the loser's HP runs out on the last hit.
-  const partnerFirst = (partnerStats[5] ?? 0) >= (wild.stats[5] ?? 0)
-  const hitsOnLoser = 2 + Math.floor(random() * 2) // 2–3
-  const winnerLeft = Math.round(15 + 60 * Math.abs(chance - 0.5) * 2 * random() + 10)
-  const hp = { partner: 100, wild: 100 }
+  const damage = (attacker, defender, move, crit, isPartner) => {
+    if (move.m === 0) return 0
+    const base = (((2 * attacker.level) / 5 + 2) * 60 * attacker.atk) / defender.def / 50 + 2
+    const spread = 0.7 + random() * 0.45
+    return Math.max(1, Math.floor(base * 1.5 * move.m * spread * (crit ? 1.5 : 1) * (isPartner ? 1.1 : 1)))
+  }
+
+  const partnerFirst = me.spe > foe.spe || (me.spe === foe.spe && random() < 0.5)
+  const order = partnerFirst ? ['partner', 'wild'] : ['wild', 'partner']
   const turns = []
-  const say = (by, m) => {
-    const name = by === 'partner' ? partnerName : `The wild ${wildName}`
-    const move = MOVES[(by === 'partner' ? pAtk : wAtk).type] ?? 'Tackle'
-    const note = m >= 2 ? ' It’s super effective!' : m === 0 ? ' It barely did anything…' : m < 1 ? ' It’s not very effective…' : ''
-    return `${name} used ${move}!${note}`
-  }
-  const loser = won ? 'wild' : 'partner'
-  const winner = won ? 'partner' : 'wild'
-  const hitsOnWinner = Math.max(1, hitsOnLoser - (partnerFirst === won ? 1 : 0))
-  let loserHits = 0
-  let winnerHits = 0
-  let attacker = partnerFirst ? 'partner' : 'wild'
-  while (hp[loser] > 0) {
-    const target = attacker === 'partner' ? 'wild' : 'partner'
-    if (target === loser) {
-      loserHits += 1
-      hp[loser] = loserHits >= hitsOnLoser ? 0 : Math.max(5, Math.round(100 - (100 / hitsOnLoser) * loserHits - random() * 8))
-    } else if (winnerHits < hitsOnWinner) {
-      winnerHits += 1
-      hp[winner] = Math.round(100 - ((100 - winnerLeft) / hitsOnWinner) * winnerHits)
+  let ended = false
+  for (let round = 0; round < 12 && !ended; round++) {
+    for (const by of order) {
+      const attacker = by === 'partner' ? me : foe
+      const defender = by === 'partner' ? foe : me
+      const move = by === 'partner' ? myMove : foeMove
+      if (by === 'partner' && random() < (mods.disobey ?? 0)) {
+        const excuses = ['is loafing around', 'won’t obey', 'turned away', 'is ignoring orders']
+        turns.push({ by, m: 1, skip: true, text: `${me.name} ${excuses[Math.floor(random() * excuses.length)]}!`, hpPartner: pct(me), hpWild: pct(foe), faint: null })
+        continue
+      }
+      if (random() < 0.1) {
+        turns.push({ by, m: 1, miss: true, text: `${attacker.name} used ${MOVES[move.type] ?? 'Tackle'}! It missed!`, hpPartner: pct(me), hpWild: pct(foe), faint: null })
+        continue
+      }
+      const crit = move.m > 0 && random() < critRate[by]
+      defender.hp = Math.max(0, defender.hp - damage(attacker, defender, move, crit, by === 'partner'))
+      const moveName = MOVES[move.type] ?? 'Tackle'
+      const notes = [
+        crit ? 'A critical hit!' : '',
+        move.m >= 2 ? 'It’s super effective!' : move.m === 0 ? 'It doesn’t affect it…' : move.m < 1 ? 'It’s not very effective…' : '',
+      ].filter(Boolean)
+      const faint = defender.hp === 0 ? (by === 'partner' ? 'wild' : 'partner') : null
+      turns.push({ by, m: move.m, crit, text: `${attacker.name} used ${moveName}! ${notes.join(' ')}`.trim(), hpPartner: pct(me), hpWild: pct(foe), faint })
+      if (faint) {
+        ended = true
+        break
+      }
     }
-    const m = attacker === 'partner' ? pAtk.m : wAtk.m
-    turns.push({
-      by: attacker,
-      m,
-      text: say(attacker, m),
-      hpPartner: hp.partner,
-      hpWild: hp.wild,
-      faint: hp[target] === 0 ? target : null,
-    })
-    attacker = target
   }
+  // Nobody fainted in time (e.g. neither can hurt the other): whoever has more HP left wins.
+  const won = foe.hp === 0 || (me.hp > 0 && pct(me) >= pct(foe))
 
   const bonus = wild.rarity === 'legendary' ? 3 : wild.rarity === 'pseudo' ? 2 : 1
-  const base = wild.level * 6 * (wild.total / 400) * bonus
-  const exp = Math.max(1, Math.round(won ? base : base * 0.25))
-  return { won, chance, turns, exp }
+  const exp = Math.max(1, Math.round(wild.level * 6 * (wild.total / 400) * bonus * (won ? 1 : 0.25)))
+  return { won, turns, exp }
 }

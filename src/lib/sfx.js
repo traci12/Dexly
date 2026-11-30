@@ -291,3 +291,19 @@ export function sfxRun() {
   noiseHit(ctx, { length: 0.3, from: 2500, to: 6000, type: 'bandpass', q: 3, volume: 0.22 })
   tune(ctx, [[79, 1], [74, 1], [67, 2]], { beat: 0.06, type: 'triangle', volume: 0.06, at: 0.05 })
 }
+
+/** Chansey heals your partner: the classic little healing chime. */
+export function sfxHeal() {
+  const ctx = out()
+  if (!ctx) return
+  tune(ctx, [[76, 1], [79, 1], [84, 1], [88, 2], [84, 1], [91, 4]], { beat: 0.1, type: 'sine', volume: 0.09 })
+  tune(ctx, [[64, 3], [67, 3], [72, 4]], { beat: 0.1, type: 'triangle', volume: 0.06 })
+}
+
+/** Your partner is annoyed: a low grumble. */
+export function sfxGrumble() {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'sawtooth', from: 140, to: 90, length: 0.35, volume: 0.06 })
+  tone(ctx, { type: 'square', from: 220, to: 160, at: 0.05, length: 0.25, volume: 0.03 })
+}

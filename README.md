@@ -95,6 +95,19 @@ search by name or number and filter by generation. Each Pokémon's page has:
   encounter jingles (bigger for rare and legendary), battle start, hits (super effective / not
   very effective), fainting, win and lose jingles, EXP fill, level up, evolution charge and
   fanfare, running away.
+- **Emotions & battle bond:** every tap in the PC changes your partner's emotion (😍 😊 🤩 😜
+  🙂 😐 😒 😤 😠 😢 🥺 …), likelier a happy one the closer you are; poking it too much (4+ taps
+  in 30 s or 15+ a day) annoys it and costs affection (−1 each, up to −5 a day). In battle,
+  affection raises its critical-hit rate and speed — more in a happy mood — while a bad mood
+  slows it, makes it disobey (skips its attack) and sometimes refuse to go on an adventure.
+  Battles are simulated hit by hit from stats, levels, types, crits and misses.
+- **Rest with Chansey:** if your partner loses, Chansey heals it before the next adventure —
+  1 minute at Lv. 3, longer the stronger it gets (≈1.5 min at Lv. 16, ≈5 min at Lv. 100).
+- **Hisui in the Pokédex:** the Pokémon first found in Hisui (Wyrdeer, Kleavor, Ursaluna,
+  Basculegion, Sneasler, Overqwil, Enamorus) are their own "Gen VIII · Hisui" group in the list,
+  quiz and Adventure instead of Galar.
+- **My Team options:** legendary and mythical Pokémon are left out of team picks and Rotom's
+  suggestions unless "Include legendaries" / "Include mythicals" is ticked.
 - **Dancing Rotom form:** at the bottom centre of the start screen, one of Rotom's forms (Heat,
   Wash, Frost, Fan, Mow — never the same as last visit) dances with its animated sprite
   (bounces, sways, shimmies, hops; no spins), sometimes strolls left or right, and now and then

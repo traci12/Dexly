@@ -9,6 +9,8 @@ import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
 import { goBack, replaceRoute } from '../../hooks/useHashRoute.js'
 import useTeam from '../../hooks/useTeam.js'
+import useTeamOptions from '../../hooks/useTeamOptions.js'
+import { savedDexStats } from '../../lib/dexStats.js'
 import { clearQueuedCry, peekQueuedCry, playCry, preloadCry, queueCry } from '../../lib/cry.js'
 import {
   artworkUrl,
@@ -17,11 +19,13 @@ import {
   loadPokemon,
   prefetchEvolution,
   prefetchPokemon,
+  HISUI_GEN,
+  HISUI_SPECIES,
   savedDexList,
 } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
 import { breatheSeconds, sizeScale } from '../../lib/size.js'
-import { addToTeam, memberKey, removeFromTeam, TEAM_MAX } from '../../lib/team.js'
+import { addToTeam, allowedInTeam, memberKey, removeFromTeam, specialKind, TEAM_MAX } from '../../lib/team.js'
 import { typeStyle } from '../../lib/types.js'
 import Abilities from './Abilities.jsx'
 import Evolution from './Evolution.jsx'
@@ -160,7 +164,9 @@ export default function DexDetail({ id, initialForm = null }) {
   const showFemale = genderPair && gender === 'female'
   const shown = showFemale && femaleForm ? femaleForm : form
   const types = style?.types ?? shown?.types ?? []
-  const generation = list?.generations?.find((g) => g.id === data?.gen)
+  // (Hisui's species show as "VIII · Hisui", not Galar)
+  const genId = HISUI_SPECIES.includes(data?.id) ? HISUI_GEN : data?.gen
+  const generation = list?.generations?.find((g) => g.id === genId)
 
   function altLabel() {
     return [
@@ -688,8 +694,18 @@ function EntryHead({ data, form, shown, style, types }) {
 // Add the Pokémon (in the form being viewed) to My Team, or take it off.
 function TeamButton({ member }) {
   const team = useTeam()
+  const options = useTeamOptions()
+  const dexStats = savedDexStats()
   const inTeam = team.some((m) => m.key === member.key)
   const full = !inTeam && team.length >= TEAM_MAX
+  // legendary / mythical Pokémon join only when switched on in My Team
+  const blocked = !inTeam && !allowedInTeam(member.id, dexStats, options)
+  if (blocked)
+    return (
+      <span className="team-btn is-blocked" title="Switch on in My Team to add">
+        {specialKind(member.id, dexStats) === 'mythical' ? 'Mythical' : 'Legendary'} · off in My Team
+      </span>
+    )
   return (
     <button
       type="button"

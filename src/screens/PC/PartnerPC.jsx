@@ -23,14 +23,16 @@ import {
   MOODS,
   moodOf,
   partnerName,
-  petPartner,
+  interactPartner,
+  isResting,
+  restLeft,
   releasePartner,
   renamePartner,
   STARTERS,
   visitAction,
 } from '../../lib/partner.js'
 import { artworkUrl, loadDexList, SPRITES } from '../../lib/pokeapi.js'
-import { sfxFlash, sfxStart, sfxZap } from '../../lib/sfx.js'
+import { sfxFlash, sfxGrumble, sfxStart, sfxZap } from '../../lib/sfx.js'
 import { typeStyle } from '../../lib/types.js'
 import '../Dex/Dex.css'
 import './PartnerPC.css'
@@ -217,6 +219,14 @@ function PCBox({ partner }) {
     return () => clearTimeout(timer)
   }, [])
 
+  // tick every second while resting, for the countdown
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (!partner.restUntil) return undefined
+    const timer = setInterval(() => setTick((n) => n + 1), 1000)
+    return () => clearInterval(timer)
+  }, [partner.restUntil])
+
   const mood = moodOf(partner)
   const name = partnerName(partner)
   const h = hearts(partner.affection)
@@ -224,26 +234,48 @@ function PCBox({ partner }) {
   const line = event?.text ?? moodLine(partner, mood)
   const rotom = useTypewriter(line, { speed: 26 })
 
+  // Every tap changes its emotion; the first of the day is the daily visit; too many annoy it.
   const pet = () => {
-    const gained = petPartner()
-    playCry(partner.id)
-    if (gained) {
+    const result = interactPartner()
+    const e = MOODS[result.emotion] ?? MOODS.content
+    if (result.gained) {
       clearChange()
+      playCry(partner.id)
       sfxStart()
       setHeartsBurst((n) => n + 1)
       const streak = getPartner()?.streak ?? 1
       setEvent({
-        emoji: h >= 3 ? '😍' : '😊',
+        emoji: e.emoji,
         anim: 'hop',
         key: Date.now(),
-        text: `${name} loves the attention! Affection +${gained}${streak >= 3 ? ` (${streak}-day streak bonus!)` : ''}. Bzzt!`,
+        text: `${name} loves the attention! Affection +${result.gained}${streak >= 3 ? ` (${streak}-day streak bonus!)` : ''}. Bzzt!`,
+      })
+    } else if (result.overdone) {
+      sfxGrumble()
+      buzzPhone([90])
+      setEvent({
+        emoji: e.emoji,
+        anim: 'shake',
+        key: Date.now(),
+        text: `${name} is getting ${e.label.toLowerCase()}! That's too much poking${result.lost ? `: affection −${result.lost}` : ''}. Give it some space! Zzt.`,
       })
     } else {
+      playCry(partner.id, undefined, { volume: 0.6 })
+      const reactions = {
+        love: `${name} snuggles up to you! It adores you!`,
+        happy: `${name} smiles at you!`,
+        excited: `${name} bounces around excitedly!`,
+        playful: `${name} wants to play! It's ready for an adventure!`,
+        content: `${name} seems relaxed.`,
+        bored: `${name} yawns… it looks bored.`,
+        grumpy: `${name} looks grumpy. Maybe it's had enough for now.`,
+        lonely: `${name} looks at you a little sadly…`,
+      }
       setEvent({
-        emoji: mood === 'sleepy' ? '💤' : '☺️',
-        anim: 'peek',
+        emoji: e.emoji,
+        anim: e.tone === 'positive' ? 'hop' : e.tone === 'negative' ? 'peek' : 'sway',
         key: Date.now(),
-        text: `${name} is happy to see you again! You already spent time together today. Come back tomorrow! Zzt!`,
+        text: `${reactions[result.emotion] ?? `${name} looks at you.`} Bzzt!`,
       })
     }
   }
@@ -290,7 +322,11 @@ function PCBox({ partner }) {
               ))}
             </span>
           )}
-          {canPet && <span className="pc-box__hint">Tap {name}!</span>}
+          {isResting(partner) ? (
+            <span className="pc-box__hint">Resting with Chansey · {formatTime(restLeft(partner))}</span>
+          ) : (
+            canPet && <span className="pc-box__hint">Tap {name}!</span>
+          )}
         </div>
       </section>
 
@@ -380,6 +416,8 @@ function PCBox({ partner }) {
     </>
   )
 }
+
+const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
 function RotomSays({ text, onClick }) {
   return (

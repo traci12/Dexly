@@ -5,11 +5,12 @@ import Icon from '../../components/Icon.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import useTeam from '../../hooks/useTeam.js'
+import useTeamOptions from '../../hooks/useTeamOptions.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { queueCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { ALL_TYPES, artworkUrl, formatName, formatNumber, loadDexList, spriteUrl, SPRITES } from '../../lib/pokeapi.js'
-import { addToTeam, memberKey, removeFromTeam, TEAM_MAX } from '../../lib/team.js'
+import { addToTeam, allowedInTeam, memberKey, removeFromTeam, setTeamOption, TEAM_MAX } from '../../lib/team.js'
 import { analyzeTeam, loadTypeChart, suggestMembers } from '../../lib/teamAnalysis.js'
 import { typeStyle } from '../../lib/types.js'
 import '../Dex/Dex.css'
@@ -58,6 +59,7 @@ function rotomLine(team, analysis, idea) {
  */
 export default function MyTeam() {
   const team = useTeam()
+  const options = useTeamOptions()
   const [dex, setDex] = useState({ status: 'loading' })
   const [dexStats, setDexStats] = useState(savedDexStats)
   const [chart, setChart] = useState(null)
@@ -85,11 +87,18 @@ export default function MyTeam() {
   const ideas = useMemo(
     () =>
       chart && analysis && dexStats && dex.status === 'ready'
-        ? suggestMembers(chart, team, analysis, dex.items, dexStats)
+        ? suggestMembers(
+            chart,
+            team,
+            analysis,
+            // legendary / mythical Pokémon only when allowed
+            dex.items.filter((item) => allowedInTeam(item.id, dexStats, options)),
+            dexStats,
+          )
         : [],
-    [chart, analysis, dexStats, dex, team],
+    [chart, analysis, dexStats, dex, team, options],
   )
-  const teamKey = team.map((m) => m.key).join(',')
+  const teamKey = `${team.map((m) => m.key).join(',')}|${options.legendary}|${options.mythical}`
   const [ideaFor, setIdeaFor] = useState(teamKey)
   // A changed team starts again from Rotom's best idea.
   const index = ideaFor === teamKey ? ideaIndex : 0
@@ -111,6 +120,25 @@ export default function MyTeam() {
         <h1 className="quiz-bar__title">
           My Team <span className="team-count">{team.length}/{TEAM_MAX}</span>
         </h1>
+        {/* Legendary and mythical Pokémon are left out unless switched on */}
+        <div className="team-options" role="group" aria-label="Allow in team">
+          <label className="team-option">
+            <input
+              type="checkbox"
+              checked={options.legendary}
+              onChange={(event) => setTeamOption('legendary', event.target.checked)}
+            />
+            <span>Include legendaries</span>
+          </label>
+          <label className="team-option">
+            <input
+              type="checkbox"
+              checked={options.mythical}
+              onChange={(event) => setTeamOption('mythical', event.target.checked)}
+            />
+            <span>Include mythicals</span>
+          </label>
+        </div>
       </header>
 
       <main className="quiz-body team-body">
@@ -284,7 +312,12 @@ export default function MyTeam() {
       <AppTabBar active="team" onAskRotom={() => setAsking(true)} askOpen={asking} askDisabled={dex.status !== 'ready'} />
       {asking && dex.status === 'ready' && <RotomPick pool={dex.items} onClose={() => setAsking(false)} />}
       {picking && dex.status === 'ready' && dexStats && (
-        <TeamPicker items={dex.items} dexStats={dexStats} team={team} onClose={() => setPicking(false)} />
+        <TeamPicker
+          items={dex.items.filter((item) => allowedInTeam(item.id, dexStats, options))}
+          dexStats={dexStats}
+          team={team}
+          onClose={() => setPicking(false)}
+        />
       )}
     </div>
   )

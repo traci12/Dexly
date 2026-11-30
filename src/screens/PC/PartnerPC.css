@@ -392,6 +392,10 @@
   animation: partner-nuzzle 1.4s ease-in-out;
 }
 
+.partner.is-shake .partner__sprite {
+  animation: field-hit 500ms steps(2) 2;
+}
+
 .partner.is-peek .partner__sprite {
   animation: partner-peek 1.2s ease-in-out;
 }
@@ -1066,4 +1070,125 @@
   color: var(--muted);
   font-size: 12px;
   text-align: center;
+}
+
+/* ---------- Bond effects in battle ---------- */
+.bond {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bond span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: 0 1px 2px rgb(29 27 32 / 0.08);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bond.is-positive span:first-child {
+  background: #e7f8ea;
+  color: #237a33;
+}
+
+.bond.is-negative span:first-child,
+.bond .is-bad {
+  background: #fff0ef;
+  color: var(--red);
+}
+
+/* ---------- Resting with Chansey ---------- */
+.rest {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 55%, rgb(255 214 230 / 0.92), rgb(255 182 206 / 0.85) 60%, rgb(240 140 175 / 0.85));
+  animation: pick-fade 300ms ease both;
+}
+
+.rest__chansey {
+  position: absolute;
+  left: 18%;
+  bottom: 30%;
+  zoom: 1.6;
+  image-rendering: pixelated;
+  animation: tip-float 1.6s ease-in-out infinite;
+}
+
+.rest__partner {
+  position: absolute;
+  right: 18%;
+  bottom: 28%;
+  zoom: 1.6;
+  image-rendering: pixelated;
+  filter: saturate(0.6);
+  animation: partner-sleep 3s ease-in-out infinite;
+}
+
+.rest__hearts {
+  position: absolute;
+  left: 50%;
+  bottom: 52%;
+}
+
+.rest__hearts span {
+  position: absolute;
+  font-size: 18px;
+  opacity: 0;
+  animation: heart-up 2.2s ease-out infinite;
+  --x: 0px;
+}
+
+.rest__hearts span:nth-child(2) {
+  animation-delay: 0.7s;
+  --x: 18px;
+}
+
+.rest__hearts span:nth-child(3) {
+  animation-delay: 1.4s;
+  --x: -18px;
+}
+
+.rest__timer {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  padding: 6px 14px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 16px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: 0 3px 0 #3b0a10;
+}
+
+.rest__timer b {
+  font-variant-numeric: tabular-nums;
+  color: var(--red);
+  font-weight: 400;
+}
+
+.rest__bar {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 16px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.7);
+}
+
+.rest__bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff8fb1, #3fbf5a);
+  transition: width 1s linear;
 }

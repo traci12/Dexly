@@ -182,7 +182,7 @@ export default function WhosThat() {
                 aria-pressed={gen === g.id}
                 onClick={() => chooseGen(g.id)}
               >
-                Gen {g.label}
+                {g.id === 8.5 ? 'Hisui' : `Gen ${g.label}`}
               </button>
             ))}
           </div>
