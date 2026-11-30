@@ -118,7 +118,14 @@ export default function DexDetail({ id }) {
   if (form) {
     if (inSpecial && specialForms.length > 1) {
       gallery = {
-        items: specialForms.map((f) => ({ key: f.key, label: f.label, art: f.art.male })),
+        // The lit toggle already says Mega/Gigantamax, so "Mega (Curly)" → "Curly" in the boxes;
+        // "Mega X" / "Mega Y" stay as they are.
+        items: specialForms.map((f) => ({
+          key: f.key,
+          label: f.label.replace(/^(?:Mega|Primal|Gigantamax) \((.+)\)$/, '$1'),
+          alt: `${data.name}, ${f.label}`,
+          art: f.art.male,
+        })),
         selected: form.key,
         onSelect: (key) => {
           const next = specialForms.find((f) => f.key === key)

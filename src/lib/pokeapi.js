@@ -131,19 +131,26 @@ function describeVariety(varietyName, speciesName, isDefault) {
   }
   let region = ''
   let kind = isDefault ? 'original' : 'other'
-  if (REGION_ADJECTIVES[parts[0]]) {
-    region = REGION_ADJECTIVES[parts.shift()]
+  const regionAt = parts.findIndex((p) => REGION_ADJECTIVES[p])
+  if (regionAt !== -1) {
+    region = REGION_ADJECTIVES[parts.splice(regionAt, 1)[0]] // e.g. raticate-totem-alola
     kind = 'regional'
   }
   if (parts.includes('gmax')) {
     parts.splice(parts.indexOf('gmax'), 1)
     kind = 'gmax'
-  } else if (parts[0] === 'mega' || parts[0] === 'primal') {
-    kind = 'mega'
+  } else if (parts.includes('mega') || parts.includes('primal')) {
+    // "mega" can come after another word too: meowstic-female-mega, tatsugiri-curly-mega,
+    // magearna-original-mega.
+    const word = parts.includes('mega') ? 'Mega' : 'Primal'
+    parts.splice(parts.indexOf(word.toLowerCase()), 1)
+    const letter = parts.filter((p) => /^[xyz]$/.test(p)).map((p) => p.toUpperCase())
+    const other = parts.filter((p) => !/^[xyz]$/.test(p))
+    const base = [word, ...letter].join(' ') // "Mega", "Mega X", "Primal"
+    return { label: other.length ? `${base} (${formatName(other.join('-'))})` : base, kind: 'mega' }
   }
 
   const detail = parts.length ? formatName(parts.join('-')) : ''
-  if (kind === 'mega') return { label: detail, kind } // "Mega", "Mega X", "Primal"
   const head = [region, kind === 'gmax' ? 'Gigantamax' : ''].filter(Boolean).join(' ')
   const label = head && detail ? `${head} (${detail})` : head || detail
   return { label, kind }
@@ -230,7 +237,7 @@ async function toForm(pokemon, { label, kind, sizeRank }, { fallbackCry, femaleA
   }
 }
 
-const ENTRY_VERSION = 6
+const ENTRY_VERSION = 7
 
 /**
  * One Pokémon's entry: description, gender ratio, evolution chain link, and every form
