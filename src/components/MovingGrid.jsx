@@ -11,8 +11,8 @@ const randomGlyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
 /**
  * Flat "matrix" grid for red backgrounds: a grid that drifts downward, with streams of glowing
  * characters raining down its columns (bright leading character, fading tail). Drawn on a
- * canvas, paused when off screen or the tab is hidden. Decorative only. With the system's
- * "reduce motion" setting on, it draws a still frame instead.
+ * canvas, paused when off screen or the tab is hidden. Decorative only. It always animates,
+ * even when the system's "reduce motion" setting is on (by request).
  * Put it as the first child of a container with the `has-grid` class.
  */
 export default function MovingGrid() {
@@ -21,7 +21,6 @@ export default function MovingGrid() {
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     let width = 0
     let height = 0
     let streams = []
@@ -122,7 +121,7 @@ export default function MovingGrid() {
     })
     visibility.observe(canvas)
     resize()
-    if (!reduceMotion) frame = requestAnimationFrame(loop)
+    frame = requestAnimationFrame(loop)
 
     return () => {
       cancelAnimationFrame(frame)
