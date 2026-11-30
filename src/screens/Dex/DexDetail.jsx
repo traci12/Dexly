@@ -299,7 +299,11 @@ export default function DexDetail({ id, initialForm = null }) {
                   <Pill
                     key={s.key}
                     pressed={style ? s.key === style.key : s.isDefault}
-                    onClick={() => setStyleKey(s.key)}
+                    onClick={() => {
+                      setStyleKey(s.key)
+                      // Styles (Vivillon patterns, Flabébé colours, …) share their form's cry.
+                      playCry(data.id, shown.cry)
+                    }}
                   >
                     {s.label}
                   </Pill>
