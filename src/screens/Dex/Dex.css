@@ -61,6 +61,25 @@
   min-width: 0;
 }
 
+/* Rotom Phone badge beside the title (it's the Pokédex in Sword/Shield) */
+.dex-header__logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: 0 6px 14px rgb(80 10 12 / 0.25);
+}
+
+.dex-header__logo img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  transform: rotate(-8deg);
+}
+
 .dex-header__title {
   font-size: 26px;
   font-weight: 800;
@@ -1253,7 +1272,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  margin: -14px 0 0 -14px;
+  translate: -50% -50%;
 }
 
 .gallery__art img.is-loading {

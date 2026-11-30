@@ -5,6 +5,7 @@ import megaIcon from '../../assets/icons/mega.webp'
 import shinyIcon from '../../assets/icons/shiny.webp'
 import MovingGrid from '../../components/MovingGrid.jsx'
 import Icon from '../../components/Icon.jsx'
+import RotomLoader from '../../components/RotomLoader.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import { clearQueuedCry, peekQueuedCry, playCry, preloadCry, queueCry } from '../../lib/cry.js'
 import {
@@ -575,7 +576,7 @@ function Art({
           }}
         />
       </span>
-      {!loaded && <span className="spinner spinner--light art-spinner" aria-hidden="true" />}
+      {!loaded && <RotomLoader className="art-spinner" size={Math.round(size * 0.22)} />}
       {usedFallback && <p className="entry-hero__note">No picture for this style in PokéAPI</p>}
       {missing?.length > 0 && <p className="entry-hero__note">No {missing.join(' or ')} in PokéAPI</p>}
     </>

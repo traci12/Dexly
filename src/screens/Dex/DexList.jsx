@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
+import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import CardArt from '../../components/CardArt.jsx'
 import Icon from '../../components/Icon.jsx'
+import RotomLoader from '../../components/RotomLoader.jsx'
 import { queueCry } from '../../lib/cry.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
 import { formatName, formatNumber, loadDexList } from '../../lib/pokeapi.js'
@@ -124,6 +126,9 @@ export default function DexList() {
           <a className="icon-btn" href="#/" aria-label="Home">
             <Icon name="back" />
           </a>
+          <span className="dex-header__logo" aria-hidden="true">
+            <img src={rotomPhone} alt="" width="30" height="30" draggable="false" />
+          </span>
           <div className="dex-header__titles">
             <h1 className="dex-header__title">Dexly</h1>
             <p className="dex-header__meta" role="status">
@@ -240,7 +245,7 @@ export default function DexList() {
         )}
         {result.status === 'ready' && visible.length > limit && (
           <div ref={sentinel} className="dex-more" aria-hidden="true">
-            <span className="spinner" />
+            <RotomLoader size={34} />
           </div>
         )}
       </main>

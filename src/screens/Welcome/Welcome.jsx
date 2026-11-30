@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import Button from '../../components/Button.jsx'
 import MovingGrid from '../../components/MovingGrid.jsx'
+import RoamingRotom from '../../components/RoamingRotom.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import { loadDexList } from '../../lib/pokeapi.js'
 import './Welcome.css'
@@ -112,6 +113,9 @@ export default function Welcome() {
           </ul>
         </div>
       </div>
+
+      {/* Rotom zipping around the screen, like it lives in the Rotom Phone */}
+      <RoamingRotom avoidBottom={phase === 'open' ? sheetHeight : 0} />
 
       <div className="welcome__sheet" ref={sheetRef} aria-hidden={phase !== 'open'}>
         <h1 className="welcome__title">Welcome to Dexly</h1>
