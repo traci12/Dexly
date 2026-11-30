@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { playCry } from '../lib/cry.js'
+import { playCry, START_SCREEN_CRY } from '../lib/cry.js'
 import { artworkUrl, SPRITES } from '../lib/pokeapi.js'
 import { readPref, writePref } from '../lib/prefs.js'
 import './DancingRotom.css'
@@ -152,7 +152,7 @@ export default function DancingRotom() {
           aria-label={`${form.name}: play its cry`}
           onClick={(event) => {
             event.stopPropagation() // don't start the game
-            playCry(form.id)
+            playCry(form.id, undefined, { volume: START_SCREEN_CRY })
             tapRef.current()
           }}
         >

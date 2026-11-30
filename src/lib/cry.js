@@ -30,8 +30,15 @@ export function preloadCry(url) {
 let current = null
 let sequence = 0
 
-/** Play a cry. Resolves true if it played, false if the browser couldn't (e.g. no Ogg support). */
-export async function playCry(id, url = cryUrl(id)) {
+// Rotom's (and its forms') cries on the start screen play quieter, under its dialogue and the
+// tap sounds.
+export const START_SCREEN_CRY = 0.35
+
+/**
+ * Play a cry. Resolves true if it played, false if the browser couldn't (e.g. no Ogg support).
+ * `volume` scales the normal cry volume (e.g. 0.4 for background cries on the start screen).
+ */
+export async function playCry(id, url = cryUrl(id), { volume = 1 } = {}) {
   const ctx = getAudioContext()
   if (!ctx) return false
   const mine = ++sequence
@@ -49,7 +56,7 @@ export async function playCry(id, url = cryUrl(id)) {
     source.buffer = buffer
     const gain = ctx.createGain()
     // Cry recordings are loud; keep them level with the app's sound effects.
-    gain.gain.value = 0.28
+    gain.gain.value = 0.28 * volume
     source.connect(gain).connect(ctx.destination)
     duckMusic(buffer.duration + 0.3)
     source.start()

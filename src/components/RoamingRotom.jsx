@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import { getAudioContext } from '../lib/audio.js'
 import { buzzPhone } from '../lib/buzz.js'
-import { playCry } from '../lib/cry.js'
+import { playCry, START_SCREEN_CRY } from '../lib/cry.js'
 import { artworkUrl, SPRITES } from '../lib/pokeapi.js'
 import { sfxBlip, sfxFlash, sfxZap } from '../lib/sfx.js'
 import { speak, stopSpeaking } from '../lib/voice.js'
@@ -213,7 +213,7 @@ export default function RoamingRotom({ avoidBottom = 0, floorRef = null, onTalki
       const { width, height } = layer.getBoundingClientRect()
       await dash({ x: width / 2, y: height * 0.4, s: (width * 1.15) / W, zoom: true }, { quiet: true })
       if (!alive) return
-      if (soundOn()) playCry(ROTOM)
+      if (soundOn()) playCry(ROTOM, undefined, { volume: START_SCREEN_CRY })
 
       // Dialogue
       dialog.classList.remove('is-done')
@@ -261,7 +261,7 @@ export default function RoamingRotom({ avoidBottom = 0, floorRef = null, onTalki
           await dash(pickTarget())
         }
         // …and now and then it cries.
-        if (alive && !talkPromise && Math.random() < 0.15 && soundOn()) playCry(ROTOM)
+        if (alive && !talkPromise && Math.random() < 0.15 && soundOn()) playCry(ROTOM, undefined, { volume: START_SCREEN_CRY })
       }
     }
 
