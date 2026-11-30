@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 
+import CardArt from '../../components/CardArt.jsx'
 import { playCry } from '../../lib/cry.js'
-import { formatName, formatNumber, loadEvolution, spriteUrl } from '../../lib/pokeapi.js'
+import { formatName, formatNumber, loadEvolution } from '../../lib/pokeapi.js'
+
 
 const MAX_METHODS = 3
 
@@ -110,7 +112,7 @@ function EvoCard({ node, currentId }) {
         if (!current) playCry(node.id)
       }}
     >
-      <img src={spriteUrl(node.id)} alt="" width="72" height="72" loading="lazy" />
+      <CardArt id={node.id} size={72} />
       <span className="evo__num">{formatNumber(node.id)}</span>
       <span className="evo__name">{formatName(node.name)}</span>
     </a>

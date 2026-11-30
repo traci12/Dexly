@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 
+import CardArt from '../../components/CardArt.jsx'
 import Icon from '../../components/Icon.jsx'
 import { playCry } from '../../lib/cry.js'
-import { formatName, formatNumber, loadDexList, spriteUrl } from '../../lib/pokeapi.js'
+import { formatName, formatNumber, loadDexList } from '../../lib/pokeapi.js'
 import './Dex.css'
 
 // Kept between visits so coming back from an entry restores the filters and scroll position.
@@ -168,14 +169,7 @@ export default function DexList() {
                 <a className="dex-card" href={`#/dex/${item.id}`} onClick={() => playCry(item.id)}>
                   <span className="dex-card__num">{formatNumber(item.id)}</span>
                   <span className="dex-card__art">
-                    <img
-                      src={spriteUrl(item.id)}
-                      alt=""
-                      width="96"
-                      height="96"
-                      loading="lazy"
-                      onError={(event) => event.currentTarget.classList.add('is-missing')}
-                    />
+                    <CardArt id={item.id} />
                   </span>
                   <span className="dex-card__name">{formatName(item.name)}</span>
                 </a>

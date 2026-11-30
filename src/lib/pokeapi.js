@@ -108,8 +108,9 @@ const REGION_ADJECTIVES = {
   paldea: 'Paldean',
 }
 
-// Sort order for the form chips.
-const KIND_ORDER = { original: 0, regional: 1, other: 2, mega: 3, gmax: 4 }
+// Sort order for the form chips. Sizes (Pumpkaboo/Gourgeist) sort small → super.
+const KIND_ORDER = { original: 0, size: 0, regional: 1, other: 2, mega: 3, gmax: 4 }
+const SIZE_ORDER = { small: 0, average: 1, large: 2, super: 3 }
 
 /**
  * Human label + kind for a variety, from its name (e.g. "charizard-mega-x" → "Mega X",
@@ -125,6 +126,9 @@ function describeVariety(varietyName, speciesName, isDefault) {
   if (!rest) return { label: 'Original', kind: 'original' }
 
   const parts = rest.split('-')
+  if (parts.length === 1 && parts[0] in SIZE_ORDER) {
+    return { label: formatName(parts[0]), kind: 'size', sizeRank: SIZE_ORDER[parts[0]] }
+  }
   let region = ''
   let kind = isDefault ? 'original' : 'other'
   if (REGION_ADJECTIVES[parts[0]]) {
@@ -171,43 +175,54 @@ async function loadStyles(pokemon, baseArt, signal) {
   const forms = await Promise.all(pokemon.forms.map((form) => getJson(form.url, signal)))
   return forms.map((form) => {
     const name = form.form_name || ''
-    const art = form.is_default
-      ? [baseArt]
+    // Same quality as everywhere else: official artwork, then HOME render, then the base art.
+    const own = form.is_default
+      ? []
       : [
           `${SPRITES}/other/official-artwork/${pokemon.id}-${name}.png`,
           `${SPRITES}/other/home/${pokemon.id}-${name}.png`,
-          form.sprites?.front_default,
-          baseArt,
-        ].filter(Boolean)
+        ]
     return {
       key: form.name,
       label: name ? formatName(name) : 'Default',
       isDefault: Boolean(form.is_default),
       types: form.types?.length ? form.types.map((slot) => slot.type.name) : null,
-      art,
+      art: [...own, ...baseArt],
+      // From this index on, the list is the base form's art (this style has no picture).
+      fallbackFrom: own.length,
     }
   })
 }
 
-// One form of a Pokémon, trimmed to what the app shows. When the form has a cosmetic female
-// look, both genders use PokéAPI's HOME renders so they match; otherwise official artwork.
-async function toForm(pokemon, { label, kind }, fallbackCry, signal) {
+const unique = (list) => [...new Set(list.filter(Boolean))]
+
+/**
+ * One form of a Pokémon, trimmed to what the app shows. Art is a list of high-quality image
+ * URLs to try in order (official artwork, then HOME render; never the small pixel sprites).
+ * `femaleAllowed` is true only when the species really has gender differences and both
+ * genders exist; then, if PokéAPI has a female HOME render, both genders use HOME renders so
+ * the pair matches.
+ */
+async function toForm(pokemon, { label, kind, sizeRank }, { fallbackCry, femaleAllowed, signal }) {
   const sprites = pokemon.sprites
   const home = sprites.other?.home ?? {}
   const official = sprites.other?.['official-artwork']?.front_default
-  const female = home.front_female ?? null
-  const male = female
-    ? (home.front_default ?? official)
-    : (official ?? home.front_default ?? sprites.front_default ?? artworkUrl(pokemon.id))
+  const female = femaleAllowed ? (home.front_female ?? null) : null
+  const male = unique(
+    female
+      ? [home.front_default, official, artworkUrl(pokemon.id)]
+      : [official, artworkUrl(pokemon.id), home.front_default],
+  )
   return {
     key: pokemon.name,
     label,
     kind,
+    sizeRank: sizeRank ?? null,
     types: pokemon.types.map((slot) => slot.type.name),
     heightM: pokemon.height / 10,
     weightKg: pokemon.weight / 10,
     stats: pokemon.stats.map((stat) => ({ name: stat.stat.name, value: stat.base_stat })),
-    art: { male, female },
+    art: { male, female: female ? [female] : null },
     // Some forms have no cry of their own in PokéAPI; they use the original form's cry.
     cry: pokemon.cries?.latest ?? pokemon.cries?.legacy ?? fallbackCry ?? cryUrl(pokemon.id),
     moves: compactMoves(pokemon),
@@ -215,7 +230,7 @@ async function toForm(pokemon, { label, kind }, fallbackCry, signal) {
   }
 }
 
-const ENTRY_VERSION = 5
+const ENTRY_VERSION = 6
 
 /**
  * One Pokémon's entry: description, gender ratio, evolution chain link, and every form
@@ -233,27 +248,39 @@ export async function loadPokemon(id, { signal } = {}) {
     ])
 
     const defaultCry = pokemon.cries?.latest ?? pokemon.cries?.legacy ?? cryUrl(id)
+    const genderRate = species.gender_rate ?? -1
+    // Both genders exist (not genderless, all-male or all-female)…
+    const bothGenders = genderRate > 0 && genderRate < 8
+    // …and the species is marked as looking different by gender.
+    const ctx = {
+      fallbackCry: defaultCry,
+      femaleAllowed: bothGenders && Boolean(species.has_gender_differences),
+      signal,
+    }
+
     const others = (species.varieties ?? []).filter((variety) => !variety.is_default)
     const otherPokemon = await Promise.all(
       others.map((variety) => getJson(variety.pokemon.url, signal)),
     )
 
-    const original = await toForm(
-      pokemon,
-      describeVariety(pokemon.name, species.name, true),
-      defaultCry,
-      signal,
-    )
+    const original = await toForm(pokemon, describeVariety(pokemon.name, species.name, true), ctx)
     const forms = [original]
     for (const other of otherPokemon) {
-      // "<species>-female" is the female of the original form, not a separate form.
+      // "<species>-female" is the female of the original form (own art, stats and cry).
       if (other.name.endsWith('-female')) {
-        original.female = await toForm(other, { label: original.label, kind: 'original' }, defaultCry, signal)
+        if (bothGenders) {
+          original.female = await toForm(other, { label: original.label, kind: original.kind }, ctx)
+          // Both are full forms with official artwork; use it for both so the pair matches.
+          original.art = { male: unique([artworkUrl(pokemon.id), ...original.art.male]), female: null }
+          original.female.art = { male: unique([artworkUrl(other.id), ...original.female.art.male]), female: null }
+        }
         continue
       }
-      forms.push(await toForm(other, describeVariety(other.name, species.name, false), defaultCry, signal))
+      forms.push(await toForm(other, describeVariety(other.name, species.name, false), ctx))
     }
-    forms.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind])
+    forms.sort(
+      (a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (a.sizeRank ?? 0) - (b.sizeRank ?? 0),
+    )
     // A lone form doesn't need a label.
     if (forms.length === 1) forms[0].label = null
 
@@ -266,7 +293,7 @@ export async function loadPokemon(id, { signal } = {}) {
       genus: inEnglish(species.genera)[0]?.genus ?? '',
       gen: species.generation ? idFromUrl(species.generation.url) : null,
       // -1 = genderless, otherwise chance of being female in eighths
-      genderRate: species.gender_rate ?? -1,
+      genderRate,
       evolutionChain: species.evolution_chain?.url ?? null,
       forms,
       flavor: flavor.replace(/[\n\f\r­]/g, ' ').replace(/\s+/g, ' ').trim(),

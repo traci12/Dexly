@@ -229,8 +229,9 @@
 }
 
 .dex-card__art img {
-  width: 96px;
-  height: 96px;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
 }
 
 .dex-card__art img.is-missing {
@@ -776,6 +777,12 @@
   color: var(--muted);
 }
 
+.evo__card img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
 .evo__name {
   max-width: 100%;
   overflow: hidden;
@@ -900,4 +907,101 @@
 .move-row__meta {
   font-size: 12.5px;
   color: var(--muted);
+}
+
+/* ---------- Mega / Gigantamax toggles ---------- */
+.icon-btn--toggle[aria-pressed='true'] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.entry-hero__art img {
+  transition: transform 300ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.entry-hero__label {
+  position: absolute;
+  bottom: 2px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- Side-by-side gallery (gender pair, several Megas / Gigantamax) ---------- */
+.gallery {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.gallery--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.gallery--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.gallery--4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.gallery__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 6px 12px;
+  border: 2px solid transparent;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.1);
+  color: var(--white);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.gallery__item[aria-pressed='true'] {
+  border-color: var(--yellow);
+  background: rgb(255 255 255 / 0.2);
+}
+
+.gallery__item:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
+.gallery__art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.gallery__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 16px rgb(60 6 8 / 0.3));
+  animation: art-in 260ms ease both;
+}
+
+.gallery__label {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gallery__item[aria-pressed='true'] .gallery__label {
+  background: var(--yellow);
+  color: var(--ink);
 }

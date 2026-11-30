@@ -3,9 +3,13 @@
 Mobile-first React (Vite) app for browsing every Pokémon from [PokéAPI](https://pokeapi.co):
 search by name or number and filter by generation. Each Pokémon's page has:
 
-- **Forms:** every form PokéAPI lists (regional, Mega/Primal, Gigantamax, sizes, Rotom and the
-  like) with its own artwork, types, stats, size and cry; cosmetic **styles** (Vivillon,
-  Flabébé, Furfrou, Alcremie, Unown, Arceus…); **♂/♀** looks and female-only forms.
+- **Forms:** regional forms, sizes (Pumpkaboo/Gourgeist, drawn to scale), Rotom and the like
+  as chips; **Mega/Primal** and **Gigantamax** behind toggle icons at the top right (several
+  shown side by side with labels); cosmetic **styles** (Vivillon, Flabébé, Furfrou, Alcremie,
+  Unown, Arceus…). Each form has its own artwork, types, stats, size and cry.
+- **Gender:** male and female shown side by side, only when the species really looks different
+  (PokéAPI `has_gender_differences`, both genders exist, and a female image is available).
+  Tap one for its details and cry.
 - **About:** description, size, generation, gender ratio, base stats.
 - **Evolution:** the family tree with how each step evolves (level, item, trade, friendship…).
 - **Moves:** level-up, TM/HM/TR (with numbers), egg and tutor moves, per game.

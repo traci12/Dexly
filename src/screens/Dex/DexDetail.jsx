@@ -34,6 +34,9 @@ export default function DexDetail({ id }) {
   const [formKey, setFormKey] = useState(null)
   const [styleKey, setStyleKey] = useState(null)
   const [gender, setGender] = useState('male')
+  // 'base' or a special form group shown via the top-right toggles: 'mega' | 'gmax'
+  const [mode, setMode] = useState('base')
+  const [specialKey, setSpecialKey] = useState(null)
   const [tab, setTab] = useState(memory.tab)
   const list = savedDexList()
   const total = list?.items.length ?? 1025
@@ -63,35 +66,83 @@ export default function DexDetail({ id }) {
   }
 
   const data = result.status === 'ready' ? result.data : null
-  const form = data ? (data.forms.find((f) => f.key === formKey) ?? data.forms[0]) : null
-  // Female can be a whole separate form (own stats + cry, e.g. Meowstic) or just a different look.
-  const femaleForm = form?.female ?? null
-  const hasFemaleLook = Boolean(femaleForm || form?.art.female)
-  const showFemale = hasFemaleLook && gender === 'female'
-  const shown = showFemale && femaleForm ? femaleForm : form
-  const styles = shown?.styles ?? []
-  const style = styles.find((s) => s.key === styleKey && !s.isDefault) ?? null
-  const types = style?.types ?? shown?.types ?? []
+  const forms = data?.forms ?? []
+  const baseForms = forms.filter((f) => f.kind !== 'mega' && f.kind !== 'gmax')
+  const megaForms = forms.filter((f) => f.kind === 'mega')
+  const gmaxForms = forms.filter((f) => f.kind === 'gmax')
+  const specialForms = mode === 'mega' ? megaForms : mode === 'gmax' ? gmaxForms : []
+  const inSpecial = specialForms.length > 0
 
-  const art = !form
-    ? null
-    : style
-      ? style.art
-      : [showFemale ? (femaleForm?.art.male ?? form.art.female) : form.art.male]
+  // The selected form: a Mega/Gigantamax one while that toggle is on, otherwise a base form.
+  const form = inSpecial
+    ? (specialForms.find((f) => f.key === specialKey) ?? specialForms[0])
+    : data
+      ? (baseForms.find((f) => f.key === formKey) ?? baseForms[0])
+      : null
+
+  // Gender pair: only when the species has real gender differences and PokéAPI has the art.
+  const femaleForm = !inSpecial ? (form?.female ?? null) : null
+  const femaleArt = femaleForm?.art.male ?? (!inSpecial ? form?.art.female : null) ?? null
+  const styles = !inSpecial ? (form?.styles ?? []) : []
+  const style = styles.find((s) => s.key === styleKey && !s.isDefault) ?? null
+  const genderPair = Boolean(femaleArt) && !style
+  const showFemale = genderPair && gender === 'female'
+  const shown = showFemale && femaleForm ? femaleForm : form
+  const types = style?.types ?? shown?.types ?? []
   const generation = list?.generations?.find((g) => g.id === data?.gen)
 
-  const cryFor = (f, g) => (g === 'female' && f.female ? f.female.cry : f.cry)
+  // Pumpkaboo/Gourgeist share one picture; scale it by the size's height.
+  const sizeForms = baseForms.filter((f) => f.kind === 'size')
+  let sizeScale = 1
+  if (!inSpecial && form?.kind === 'size' && sizeForms.length > 1) {
+    const heights = sizeForms.map((f) => f.heightM)
+    const min = Math.min(...heights)
+    const max = Math.max(...heights)
+    sizeScale = max > min ? 0.55 + 0.45 * ((form.heightM - min) / (max - min)) : 1
+  }
+
+  // What the hero shows: one picture, or labelled pictures side by side (tap to select).
+  let gallery = null
+  if (form) {
+    if (inSpecial && specialForms.length > 1) {
+      gallery = {
+        items: specialForms.map((f) => ({ key: f.key, label: f.label, art: f.art.male })),
+        selected: form.key,
+        onSelect: (key) => {
+          const next = specialForms.find((f) => f.key === key)
+          setSpecialKey(key)
+          playCry(data.id, next.cry)
+        },
+      }
+    } else if (genderPair) {
+      gallery = {
+        items: [
+          { key: 'male', label: '♂ Male', art: form.art.male },
+          { key: 'female', label: '♀ Female', art: femaleArt },
+        ],
+        selected: showFemale ? 'female' : 'male',
+        onSelect: (key) => {
+          setGender(key)
+          playCry(data.id, key === 'female' && femaleForm ? femaleForm.cry : form.cry)
+        },
+      }
+    }
+  }
+  const singleArt = style ? style.art : form?.art.male
 
   const chooseForm = (next) => {
     setFormKey(next.key)
     setStyleKey(null)
-    playCry(data.id, cryFor(next, gender))
+    setGender('male')
+    playCry(data.id, next.cry)
   }
 
-  const chooseGender = (next) => {
-    setGender(next)
-    setStyleKey(null)
-    playCry(data.id, cryFor(form, next))
+  const toggleMode = (next) => {
+    const turningOn = mode !== next
+    setMode(turningOn ? next : 'base')
+    setSpecialKey(null)
+    const group = next === 'mega' ? megaForms : gmaxForms
+    playCry(data.id, turningOn ? group[0].cry : (baseForms.find((f) => f.key === formKey) ?? baseForms[0]).cry)
   }
 
   const chooseTab = (next) => {
@@ -103,7 +154,6 @@ export default function DexDetail({ id }) {
     data?.name,
     form?.label && form.kind !== 'original' ? `${form.label} form` : '',
     style ? style.label : '',
-    showFemale ? 'female' : '',
   ]
     .filter(Boolean)
     .join(', ')
@@ -135,23 +185,58 @@ export default function DexDetail({ id }) {
             >
               <Icon name="next" />
             </button>
+            {megaForms.length > 0 && (
+              <button
+                type="button"
+                className="icon-btn icon-btn--toggle"
+                aria-pressed={mode === 'mega'}
+                onClick={() => toggleMode('mega')}
+                aria-label={megaForms[0].label === 'Primal' ? 'Show Primal Reversion' : 'Show Mega Evolution'}
+                title={megaForms[0].label === 'Primal' ? 'Primal Reversion' : 'Mega Evolution'}
+              >
+                <Icon name="mega" />
+              </button>
+            )}
+            {gmaxForms.length > 0 && (
+              <button
+                type="button"
+                className="icon-btn icon-btn--toggle"
+                aria-pressed={mode === 'gmax'}
+                onClick={() => toggleMode('gmax')}
+                aria-label="Show Gigantamax"
+                title="Gigantamax"
+              >
+                <Icon name="gmax" />
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="entry-hero__art">
-          <span className="entry-hero__disc" aria-hidden="true" />
-          {art ? (
-            <Art key={art.join('|')} candidates={art} alt={altLabel} isStyle={Boolean(style)} />
-          ) : (
-            <span className="entry-hero__placeholder" />
-          )}
-        </div>
+        {gallery ? (
+          <Gallery {...gallery} name={data.name} />
+        ) : (
+          <div className="entry-hero__art">
+            <span className="entry-hero__disc" aria-hidden="true" />
+            {singleArt ? (
+              <Art
+                key={singleArt.join('|')}
+                candidates={singleArt}
+                alt={altLabel}
+                fallbackFrom={style ? style.fallbackFrom : null}
+                scale={sizeScale}
+              />
+            ) : (
+              <span className="entry-hero__placeholder" />
+            )}
+            {inSpecial && <span className="entry-hero__label">{form.label}</span>}
+          </div>
+        )}
 
-        {data && (data.forms.length > 1 || hasFemaleLook || styles.length > 1) && (
+        {data && !inSpecial && (baseForms.length > 1 || styles.length > 1) && (
           <div className="entry-controls">
-            {data.forms.length > 1 && (
+            {baseForms.length > 1 && (
               <PillRow label="Form">
-                {data.forms.map((f) => (
+                {baseForms.map((f) => (
                   <Pill key={f.key} pressed={f.key === form.key} onClick={() => chooseForm(f)}>
                     {f.label}
                   </Pill>
@@ -173,16 +258,6 @@ export default function DexDetail({ id }) {
               </PillRow>
             )}
 
-            {hasFemaleLook && (
-              <PillRow label="Gender" center>
-                <Pill pressed={!showFemale} onClick={() => chooseGender('male')}>
-                  ♂ Male
-                </Pill>
-                <Pill pressed={showFemale} onClick={() => chooseGender('female')}>
-                  ♀ Female
-                </Pill>
-              </PillRow>
-            )}
           </div>
         )}
       </header>
@@ -249,17 +324,19 @@ function Pill({ pressed, onClick, children }) {
   )
 }
 
-// Tries each image URL in turn (form art, HOME render, small sprite…) until one loads.
-function Art({ candidates, alt, isStyle }) {
+// Tries each high-quality image URL in turn (official artwork, HOME render) until one loads.
+// `fallbackFrom`: index where a style's own pictures end and the base form's begin.
+function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240 }) {
   const [index, setIndex] = useState(0)
-  const usedFallback = isStyle && candidates.length > 1 && index === candidates.length - 1
+  const usedFallback = fallbackFrom !== null && fallbackFrom > 0 && index >= fallbackFrom
   return (
     <>
       <img
         src={candidates[index]}
         alt={alt}
-        width="240"
-        height="240"
+        width={size}
+        height={size}
+        style={scale !== 1 ? { transform: `scale(${scale})` } : undefined}
         onError={() => setIndex((i) => Math.min(i + 1, candidates.length - 1))}
       />
       {usedFallback && <p className="entry-hero__note">No picture for this style in PokéAPI</p>}
@@ -267,10 +344,34 @@ function Art({ candidates, alt, isStyle }) {
   )
 }
 
+// Labelled pictures side by side (gender pair, several Megas, several Gigantamax forms).
+// Tapping one selects it: its details show below and its cry plays.
+function Gallery({ items, selected, onSelect, name }) {
+  const size = items.length === 2 ? 160 : items.length === 3 ? 112 : 96
+  return (
+    <div className={`gallery gallery--${Math.min(items.length, 4)}`} role="group" aria-label="Variants">
+      {items.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          className="gallery__item"
+          aria-pressed={item.key === selected}
+          onClick={() => onSelect(item.key)}
+        >
+          <span className="gallery__art">
+            <Art key={item.art.join('|')} candidates={item.art} alt={`${name}, ${item.label}`} size={size} />
+          </span>
+          <span className="gallery__label">{item.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function EntryHead({ data, form, shown, style, types }) {
   // 'idle' | 'unsupported'
   const [cry, setCry] = useState('idle')
-  const isAltForm = form.label && form.kind !== 'original'
+  const isAltForm = Boolean(form.label) && form.kind !== 'original'
 
   const replayCry = async () => {
     const played = await playCry(data.id, shown.cry)
@@ -358,11 +459,12 @@ function About({ data, shown, generation }) {
 }
 
 function GenderRatio({ rate }) {
-  if (rate < 0) {
+  if (rate <= 0 || rate === 8) {
+    const text = rate < 0 ? 'Genderless' : rate === 0 ? '♂ Male only' : '♀ Female only'
     return (
       <div className="gender">
         <span className="gender__label">Gender</span>
-        <span className="gender__none">Genderless</span>
+        <span className="gender__none">{text}</span>
       </div>
     )
   }
