@@ -433,11 +433,11 @@ function describeMethod(d) {
  * Hisuian Growlithe → Hisuian Arcanine) and branches for regional results (Bergmite →
  * Avalugg / Hisuian Avalugg).
  *
- * Node: { id, name, form: { key, label, pokemonId } | null, methods: [string], children }.
+ * Node: { id, name, form: { key, label, pokemonId } | null, heightM, methods: [string], children }.
  * Returns { roots: [node, …] }. Saved to IndexedDB, shared by the whole family.
  */
 export async function loadEvolution(chainUrl, { signal } = {}) {
-  return cached(`chain:2:${idFromUrl(chainUrl)}`, async () => {
+  return cached(`chain:3:${idFromUrl(chainUrl)}`, async () => {
     const data = await getJson(chainUrl, signal)
 
     // Every form mentioned anywhere → fetch once to learn its Pokémon id (for art) and whether
@@ -554,6 +554,26 @@ export async function loadEvolution(chainUrl, { signal } = {}) {
       }
     }
     rescue(data.chain, roots[0])
+
+    // Each member's height (metres), so the chart can draw them true to size.
+    const nodes = []
+    const walk = (node) => {
+      nodes.push(node)
+      node.children.forEach(walk)
+    }
+    roots.forEach(walk)
+    const heights = new Map()
+    await Promise.all(
+      [...new Set(nodes.map((n) => n.form?.pokemonId ?? n.id))].map(async (pokemonId) => {
+        try {
+          const pokemon = await getJson(`${API}/pokemon/${pokemonId}`, signal)
+          heights.set(pokemonId, pokemon.height / 10)
+        } catch (error) {
+          if (error.name === 'AbortError') throw error
+        }
+      }),
+    )
+    for (const node of nodes) node.heightM = heights.get(node.form?.pokemonId ?? node.id) ?? null
 
     return { roots }
   })

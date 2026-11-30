@@ -17,6 +17,7 @@ import {
   savedDexList,
 } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
+import { sizeScale } from '../../lib/size.js'
 import { typeStyle } from '../../lib/types.js'
 import Evolution from './Evolution.jsx'
 import Moves from './Moves.jsx'
@@ -153,16 +154,6 @@ export default function DexDetail({ id, initialForm = null }) {
   const types = style?.types ?? shown?.types ?? []
   const generation = list?.generations?.find((g) => g.id === data?.gen)
 
-  // Pumpkaboo/Gourgeist share one picture; scale it by the size's height.
-  const sizeForms = baseForms.filter((f) => f.kind === 'size')
-  let sizeScale = 1
-  if (!inSpecial && form?.kind === 'size' && sizeForms.length > 1) {
-    const heights = sizeForms.map((f) => f.heightM)
-    const min = Math.min(...heights)
-    const max = Math.max(...heights)
-    sizeScale = max > min ? 0.55 + 0.45 * ((form.heightM - min) / (max - min)) : 1
-  }
-
   function altLabel() {
     return [
       data?.name,
@@ -185,6 +176,7 @@ export default function DexDetail({ id, initialForm = null }) {
           label: f.label.replace(/^(?:Mega|Primal|Gigantamax) \((.+)\)$/, '$1'),
           alt: `${data.name}, ${f.label}`,
           art: f.art.male,
+          scale: sizeScale(f.heightM),
         })),
         selected: form.key,
         onSelect: (key) => {
@@ -196,8 +188,14 @@ export default function DexDetail({ id, initialForm = null }) {
     } else if (genderPair) {
       gallery = {
         items: [
-          { key: 'male', label: '♂ Male', art: form.art.male },
-          { key: 'female', label: '♀ Female', art: femaleArt },
+          { key: 'male', label: '♂ Male', badge: true, art: form.art.male, scale: sizeScale(form.heightM) },
+          {
+            key: 'female',
+            label: '♀ Female',
+            badge: true,
+            art: femaleArt,
+            scale: sizeScale(femaleForm?.heightM ?? form.heightM),
+          },
         ],
         selected: showFemale ? 'female' : 'male',
         onSelect: (key) => {
@@ -214,7 +212,7 @@ export default function DexDetail({ id, initialForm = null }) {
             label: style ? style.label : (form.label ?? data.name),
             art: style ? style.art : form.art.male,
             fallbackFrom: style ? style.fallbackFrom : null,
-            scale: sizeScale,
+            scale: sizeScale(shown.heightM),
             alt: altLabel(),
           },
         ],
@@ -496,7 +494,9 @@ function Pill({ pressed, onClick, children }) {
 
 // Tries each image URL in turn (animated GIF if on, official artwork, HOME render) until one
 // loads. `fallbackFrom`: index where a style's own pictures end and the base form's begin.
-// GIFs are scaled up in whole steps (max 3×) with crisp pixels, keeping their relative sizes.
+// `scale`: true-to-size factor from the Pokémon's height (see lib/size.js). Animated GIFs are
+// already drawn at in-game size, so they use one fixed zoom instead — their relative sizes stay
+// as the games have them. With Animated on but no GIF, the still picture "breathes".
 function Art({
   candidates,
   alt,
@@ -513,47 +513,57 @@ function Art({
   const src = candidates[index]
   const isGif = src?.endsWith('.gif')
   const usedFallback = fallbackFrom !== null && fallbackFrom > 0 && index >= fallbackFrom
-  // Say what PokéAPI couldn't provide for this picture.
-  const missing = usedFallback
-    ? null
-    : [shiny && !src?.includes('/shiny/') && 'shiny', animated && !isGif && 'animation'].filter(Boolean)
+  // Say what PokéAPI couldn't provide for this picture (a missing animation breathes instead).
+  const missing = usedFallback ? null : [shiny && !src?.includes('/shiny/') && 'shiny'].filter(Boolean)
+  const breathing = animated && !isGif && loaded
 
   // Hidden until the GIF's real size is known, so it never flashes stretched.
   let style = isGif && !gifSize ? { opacity: 0 } : undefined
   if (isGif && gifSize) {
-    const box = size * 0.92
+    const box = size * 0.96
     const longest = Math.max(gifSize.w, gifSize.h)
-    const factor = longest > box ? box / longest : Math.min(3, Math.max(1, Math.floor(box / longest)))
+    // Same zoom for every GIF (2× in the big box), only shrunk if one wouldn't fit.
+    const factor = Math.min((2 * size) / 220, box / longest)
     style = { width: gifSize.w * factor, height: gifSize.h * factor }
   }
-  if (scale !== 1) style = { ...style, transform: `scale(${scale})` }
 
   return (
     <>
-      <img
-        src={src}
-        alt={alt}
-        width={size}
-        height={size}
-        className={[isGif ? 'is-animated' : '', loaded ? 'is-loaded' : 'is-loading'].join(' ').trim()}
-        style={style}
-        fetchPriority="high"
-        crossOrigin="anonymous"
-        onLoad={(event) => {
-          const img = event.currentTarget
-          setGifSize(isGif ? { w: img.naturalWidth, h: img.naturalHeight } : null)
-          setLoaded(true)
-          onReady?.()
-        }}
-        onError={() => {
-          setGifSize(null)
-          if (index >= candidates.length - 1) {
-            // Nothing left to try; don't hold up the cry forever.
+      <span
+        className="art-frame"
+        style={!isGif && scale !== 1 ? { transform: `scale(${scale})` } : undefined}
+      >
+        <img
+          src={src}
+          alt={alt}
+          width={size}
+          height={size}
+          className={[
+            isGif ? 'is-animated' : '',
+            breathing ? 'is-breathing' : '',
+            loaded ? 'is-loaded' : 'is-loading',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          style={style}
+          fetchPriority="high"
+          crossOrigin="anonymous"
+          onLoad={(event) => {
+            const img = event.currentTarget
+            setGifSize(isGif ? { w: img.naturalWidth, h: img.naturalHeight } : null)
             setLoaded(true)
             onReady?.()
-          } else setIndex(index + 1)
-        }}
-      />
+          }}
+          onError={() => {
+            setGifSize(null)
+            if (index >= candidates.length - 1) {
+              // Nothing left to try; don't hold up the cry forever.
+              setLoaded(true)
+              onReady?.()
+            } else setIndex(index + 1)
+          }}
+        />
+      </span>
       {!loaded && <span className="spinner spinner--light art-spinner" aria-hidden="true" />}
       {usedFallback && <p className="entry-hero__note">No picture for this style in PokéAPI</p>}
       {missing?.length > 0 && <p className="entry-hero__note">No {missing.join(' or ')} in PokéAPI</p>}
@@ -561,8 +571,9 @@ function Art({
   )
 }
 
-// Labelled pictures side by side (gender pair, several Megas, several Gigantamax forms).
-// Tapping one selects it: its details show below and its cry plays.
+// Pictures side by side (gender pair, several Megas, several Gigantamax forms), or one picture
+// in the same box. Only the gender pair carries a label (♂ / ♀). Tapping one selects it: its
+// details show below and its cry plays.
 function Gallery({ items, selected, onSelect, name, animated, shiny, onReady }) {
   const size = items.length === 1 ? 220 : items.length === 2 ? 160 : items.length === 3 ? 112 : 96
   return (
@@ -575,6 +586,7 @@ function Gallery({ items, selected, onSelect, name, animated, shiny, onReady }) 
             type="button"
             className="gallery__item"
             aria-pressed={item.key === selected}
+            aria-label={items.length > 1 ? item.label : undefined}
             onClick={() => onSelect(item.key)}
           >
             <span className="gallery__art">
@@ -590,7 +602,7 @@ function Gallery({ items, selected, onSelect, name, animated, shiny, onReady }) 
                 onReady={() => onReady(signature)}
               />
             </span>
-            <span className="gallery__label">{item.label}</span>
+            {item.badge && <span className="gallery__label">{item.label}</span>}
           </button>
         )
       })}

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import CardArt from '../../components/CardArt.jsx'
 import { cryUrl, queueCry } from '../../lib/cry.js'
 import { formatName, formatNumber, loadEvolution } from '../../lib/pokeapi.js'
+import { sizeScale } from '../../lib/size.js'
 
 const MAX_METHODS = 3
 
@@ -143,7 +144,14 @@ function EvoCard({ node, current }) {
         if (!isCurrent) queueCry(node.id, cryUrl(pokemonId))
       }}
     >
-      <CardArt id={pokemonId} candidates={node.form?.art} size={72} shiny={current.shiny} />
+      <CardArt
+        id={pokemonId}
+        candidates={node.form?.art}
+        size={72}
+        shiny={current.shiny}
+        // True to size, so each evolution visibly grows (Charmander → Charizard).
+        scale={sizeScale(node.heightM)}
+      />
       <span className="evo__num">{formatNumber(node.id)}</span>
       <span className="evo__name">{formatName(node.name)}</span>
       {node.form && <span className="evo__form">{node.form.label}</span>}

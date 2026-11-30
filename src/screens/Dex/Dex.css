@@ -1362,3 +1362,42 @@
   color: var(--yellow-dark);
   opacity: 1;
 }
+
+/* ---------- True-to-size pictures ---------- */
+/* The frame carries the height-based scale (small Pokémon stand smaller in the box), anchored
+   near the bottom so every Pokémon "stands" on the same floor. */
+.art-frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 92%;
+  transition: transform 420ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+/* Animated on, but PokéAPI has no animated sprite: the picture breathes — a soft
+   stretch-and-squash from the feet, like a 2D game's idle animation. Opt-in via the
+   Animated switch, so it runs even with reduced motion. */
+.gallery__art img.is-breathing {
+  transform-origin: 50% 94%;
+  animation:
+    art-in 260ms ease both,
+    art-breathe 2.6s ease-in-out 260ms infinite;
+}
+
+@keyframes art-breathe {
+  0%,
+  100% {
+    transform: scale(1.02, 0.975);
+  }
+  50% {
+    transform: scale(0.985, 1.035);
+  }
+}
+
+/* Evolution chart: same true-to-size scale on each card's picture. */
+.card-art-frame {
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 92%;
+}

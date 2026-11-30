@@ -5,20 +5,25 @@ search by name or number and filter by generation. Each Pokémon's page has:
 
 - **Forms:** regional forms, sizes (Pumpkaboo/Gourgeist, drawn to scale), Rotom and the like
   as chips; **Mega/Primal** and **Gigantamax** behind toggle icons beside the Shiny button (several
-  shown side by side with labels); cosmetic **styles** (Vivillon, Flabébé, Furfrou, Alcremie,
+  shown side by side); cosmetic **styles** (Vivillon, Flabébé, Furfrou, Alcremie,
   Unown, Arceus…). Each form has its own artwork, types, stats, size and cry.
 - **Gender:** male and female shown side by side, only when the species really looks different
   (PokéAPI `has_gender_differences`, both genders exist, and a female image is available).
-  Tap one for its details and cry.
+  Labelled ♂ / ♀ (the only labels in the picture box). Tap one for its details and cry.
+- **True to size:** every picture is scaled by the Pokémon's height (log scale, `lib/size.js`), in
+  the picture box and the evolution chart, so evolutions visibly grow (Charmander → Charizard).
+  Animated sprites keep their in-game pixel sizes instead.
 - **Animated switch:** shows PokéAPI's animated sprites (Pokémon Showdown GIFs) for whatever is
-  on screen — form, style, gender, Mega, Gigantamax — falling back to the still artwork when
-  there's no animation. Remembered between visits.
+  on screen — form, style, gender, Mega, Gigantamax. When there's no animated sprite, the still
+  artwork "breathes" (a soft stretch-and-squash, like a 2D game's idle animation). Remembered between visits.
 - **Shiny button:** switches the picture box and evolution chart to shiny colours (official
   artwork, HOME renders, and animated sprites when Animated is on), falling back to the normal
   picture when PokéAPI has no shiny version. Remembered between visits.
 - **Background music:** an original 8-bit loop ("Dexly Adventure") synthesised live with the
   Web Audio API (no audio file). Starts on the first tap, ♪ button to turn it off (remembered),
   dips while a Pokémon cry plays, pauses when the tab is hidden.
+- **Scanner grid:** the red header has a fine grid drifting slowly with a glowing scan line
+  sweeping down, like a Pokédex screen. Always moves.
 - **About:** description, size, generation, gender ratio, base stats.
 - **Evolution:** the family tree with how each step evolves (level, item, trade, friendship,
   region…). Form-aware: regional results branch off (Bergmite → Avalugg / Hisuian Avalugg),

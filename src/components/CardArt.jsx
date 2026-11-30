@@ -2,13 +2,14 @@ import { artworkUrl, imageVariants, spriteUrl } from '../lib/pokeapi.js'
 
 // Official artwork (same quality as the detail page). `candidates` lets a form try its own
 // artwork first; the small sprite is only a last resort.
-export default function CardArt({ id, candidates = null, size = 96, shiny = false }) {
+// `scale` (optional): true-to-size factor from lib/size.js, used by the evolution chart.
+export default function CardArt({ id, candidates = null, size = 96, shiny = false, scale = null }) {
   const base = [...(candidates ?? []), artworkUrl(id), spriteUrl(id)].filter(
     (src, i, list) => src && list.indexOf(src) === i,
   )
   // Shiny: try the shiny artwork first, falling back to the normal one.
   const sources = shiny ? imageVariants(base, null, { shiny: true }).art : base
-  return (
+  const img = (
     <img
       key={sources[0]}
       src={sources[0]}
@@ -31,5 +32,14 @@ export default function CardArt({ id, candidates = null, size = 96, shiny = fals
         } else img.classList.add('is-missing')
       }}
     />
+  )
+  if (scale === null) return img
+  return (
+    <span
+      className="card-art-frame"
+      style={{ width: size, height: size, transform: scale !== 1 ? `scale(${scale})` : undefined }}
+    >
+      {img}
+    </span>
   )
 }
