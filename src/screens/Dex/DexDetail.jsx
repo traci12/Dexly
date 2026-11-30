@@ -21,6 +21,8 @@ const MAX_STAT = 255
 export default function DexDetail({ id }) {
   const [result, setResult] = useState({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [formKey, setFormKey] = useState(null)
+  const [gender, setGender] = useState('male')
   const list = savedDexList()
   const total = list?.items.length ?? 1025
 
@@ -49,7 +51,16 @@ export default function DexDetail({ id }) {
   }
 
   const data = result.status === 'ready' ? result.data : null
+  const form = data ? (data.forms.find((f) => f.key === formKey) ?? data.forms[0]) : null
+  const hasFemaleLook = Boolean(form?.art.female)
+  const showFemale = hasFemaleLook && gender === 'female'
+  const art = form ? (showFemale ? form.art.female : form.art.male) : null
   const generation = list?.generations?.find((g) => g.id === data?.gen)
+
+  const chooseForm = (next) => {
+    setFormKey(next.key)
+    playCry(data.id, next.cry)
+  }
 
   return (
     <div className="app entry-page">
@@ -83,12 +94,59 @@ export default function DexDetail({ id }) {
 
         <div className="entry-hero__art">
           <span className="entry-hero__disc" aria-hidden="true" />
-          {data ? (
-            <img src={data.artwork || artworkUrl(id)} alt={data.name} width="240" height="240" />
+          {art ? (
+            <img
+              key={art}
+              src={art || artworkUrl(id)}
+              alt={`${data.name}${form.label && form.label !== 'Original' ? `, ${form.label} form` : ''}${showFemale ? ', female' : ''}`}
+              width="240"
+              height="240"
+            />
           ) : (
             <span className="entry-hero__placeholder" />
           )}
         </div>
+
+        {data && (data.forms.length > 1 || hasFemaleLook) && (
+          <div className="entry-controls">
+            {data.forms.length > 1 && (
+              <div className="pill-row" role="group" aria-label="Regional form">
+                {data.forms.map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    className="pill"
+                    aria-pressed={f.key === form.key}
+                    onClick={() => chooseForm(f)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {hasFemaleLook && (
+              <div className="pill-row pill-row--center" role="group" aria-label="Gender">
+                <button
+                  type="button"
+                  className="pill"
+                  aria-pressed={!showFemale}
+                  onClick={() => setGender('male')}
+                >
+                  ♂ Male
+                </button>
+                <button
+                  type="button"
+                  className="pill"
+                  aria-pressed={showFemale}
+                  onClick={() => setGender('female')}
+                >
+                  ♀ Female
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       <section className="entry-sheet">
@@ -104,19 +162,20 @@ export default function DexDetail({ id }) {
           </div>
         )}
 
-        {data && <Entry data={data} generation={generation} />}
+        {data && <Entry data={data} form={form} generation={generation} />}
       </section>
     </div>
   )
 }
 
-function Entry({ data, generation }) {
+function Entry({ data, form, generation }) {
   // 'idle' | 'unsupported'
   const [cry, setCry] = useState('idle')
-  const statTotal = data.stats.reduce((sum, stat) => sum + stat.value, 0)
+  const statTotal = form.stats.reduce((sum, stat) => sum + stat.value, 0)
+  const isRegional = form.label && form.label !== 'Original'
 
   const replayCry = async () => {
-    const played = await playCry(data.id, data.cry)
+    const played = await playCry(data.id, form.cry)
     setCry(played ? 'idle' : 'unsupported')
   }
 
@@ -125,7 +184,10 @@ function Entry({ data, generation }) {
       <div className="entry-head">
         <div>
           <h1 className="entry-head__name">{data.name}</h1>
-          {data.genus && <p className="entry-head__genus">{data.genus}</p>}
+          <p className="entry-head__genus">
+            {isRegional && <span className="entry-head__form">{form.label} form</span>}
+            {data.genus}
+          </p>
         </div>
         <button type="button" className="cry-btn" onClick={replayCry} aria-label={`Play ${data.name}'s cry`}>
           <Icon name="sound" size={18} />
@@ -134,7 +196,7 @@ function Entry({ data, generation }) {
       </div>
 
       <ul className="type-list" aria-label="Types">
-        {data.types.map((type) => (
+        {form.types.map((type) => (
           <li key={type} className="type-badge" style={typeStyle(type)}>
             {type}
           </li>
@@ -146,11 +208,11 @@ function Entry({ data, generation }) {
       <dl className="entry-facts">
         <div>
           <dt>Height</dt>
-          <dd>{data.heightM} m</dd>
+          <dd>{form.heightM} m</dd>
         </div>
         <div>
           <dt>Weight</dt>
-          <dd>{data.weightKg} kg</dd>
+          <dd>{form.weightKg} kg</dd>
         </div>
         <div>
           <dt>Generation</dt>
@@ -158,9 +220,11 @@ function Entry({ data, generation }) {
         </div>
       </dl>
 
+      <GenderRatio rate={data.genderRate} />
+
       <h2 className="entry-section">Base stats</h2>
       <ul className="stat-list">
-        {data.stats.map((stat) => (
+        {form.stats.map((stat) => (
           <li key={stat.name}>
             <span className="stat-list__name">{STAT_LABELS[stat.name] ?? stat.name}</span>
             <span className="stat-list__value">{stat.value}</span>
@@ -184,5 +248,35 @@ function Entry({ data, generation }) {
         {data.source === 'cache' ? 'Saved on this device' : 'Downloaded from PokéAPI and saved'}
       </p>
     </>
+  )
+}
+
+function GenderRatio({ rate }) {
+  if (rate < 0) {
+    return (
+      <div className="gender">
+        <span className="gender__label">Gender</span>
+        <span className="gender__none">Genderless</span>
+      </div>
+    )
+  }
+  const female = (rate / 8) * 100
+  const male = 100 - female
+  const pct = (n) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`
+  return (
+    <div className="gender">
+      <span className="gender__label">Gender</span>
+      <div className="gender__values">
+        <span className="gender__male">♂ {pct(male)}</span>
+        <span className="gender__female">♀ {pct(female)}</span>
+      </div>
+      <span
+        className="gender__bar"
+        role="img"
+        aria-label={`${pct(male)} male, ${pct(female)} female`}
+      >
+        <span style={{ width: `${male}%` }} />
+      </span>
+    </div>
   )
 }

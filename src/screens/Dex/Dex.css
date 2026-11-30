@@ -487,3 +487,132 @@
   border-radius: 50%;
   background: #3fa34d;
 }
+
+/* ---------- Form + gender selectors (on the red hero) ---------- */
+.entry-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.pill-row {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pill-row::-webkit-scrollbar {
+  display: none;
+}
+
+.pill-row--center {
+  justify-content: center;
+}
+
+.pill {
+  flex: none;
+  padding: 7px 14px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.pill[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
+.entry-hero__art img {
+  animation: art-in 260ms ease both;
+}
+
+@keyframes art-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.entry-head__form {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #fff4c7;
+  color: #7a5a00;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- Gender ratio ---------- */
+.gender {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.gender__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.gender__values {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.gender__male {
+  color: #2f6fd6;
+}
+
+.gender__female {
+  color: #d6417f;
+}
+
+.gender__bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e98bb3;
+}
+
+.gender__bar span {
+  display: block;
+  height: 100%;
+  background: #6c9be8;
+}
+
+.gender__none {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-hero__art img {
+    animation: none;
+  }
+}

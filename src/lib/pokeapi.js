@@ -65,9 +65,51 @@ export function savedDexList() {
   return readCache('list')
 }
 
+// Regional variants are the extra varieties named <species>-<region>[-<detail>].
+const REGION_ADJECTIVES = {
+  alola: 'Alolan',
+  galar: 'Galarian',
+  hisui: 'Hisuian',
+  paldea: 'Paldean',
+}
+
+function regionalLabel(varietyName, speciesName) {
+  if (!varietyName.startsWith(`${speciesName}-`)) return null
+  const [region, ...detail] = varietyName.slice(speciesName.length + 1).split('-')
+  const adjective = REGION_ADJECTIVES[region]
+  if (!adjective) return null
+  return detail.length ? `${adjective} (${formatName(detail.join('-'))})` : adjective
+}
+
+// One form of a Pokémon (the original or a regional variant), trimmed to what the app shows.
+// When the form has a different female look, both genders use PokéAPI's HOME renders so they
+// match; otherwise the official artwork is used.
+function toForm(pokemon, label) {
+  const sprites = pokemon.sprites
+  const home = sprites.other?.home ?? {}
+  const official = sprites.other?.['official-artwork']?.front_default
+  const female = home.front_female ?? null
+  return {
+    key: pokemon.name,
+    label,
+    types: pokemon.types.map((slot) => slot.type.name),
+    heightM: pokemon.height / 10,
+    weightKg: pokemon.weight / 10,
+    stats: pokemon.stats.map((stat) => ({ name: stat.stat.name, value: stat.base_stat })),
+    art: {
+      male: female
+        ? (home.front_default ?? official)
+        : (official ?? home.front_default ?? sprites.front_default ?? artworkUrl(pokemon.id)),
+      female,
+    },
+    cry: pokemon.cries?.latest ?? pokemon.cries?.legacy ?? cryUrl(pokemon.id),
+  }
+}
+
 /**
- * One Pokémon's entry (types, stats, size, description, artwork, cry). Pulled from PokéAPI on
- * first view, trimmed to what the app shows, and saved to local storage.
+ * One Pokémon's entry: description and gender ratio, plus each form (original and regional
+ * variants) with its artwork (incl. female look), types, stats, size and cry. Pulled from
+ * PokéAPI on first view, trimmed, and saved to local storage.
  * Returns { ...entry, source: 'api' | 'cache' }.
  */
 export async function loadPokemon(id, { signal } = {}) {
@@ -80,6 +122,17 @@ export async function loadPokemon(id, { signal } = {}) {
     getJson(`${API}/pokemon-species/${id}`, signal),
   ])
 
+  const regional = (species.varieties ?? [])
+    .filter((variety) => !variety.is_default)
+    .map((variety) => ({ variety, label: regionalLabel(variety.pokemon.name, species.name) }))
+    .filter(({ label }) => label)
+
+  const regionalForms = await Promise.all(
+    regional.map(async ({ variety, label }) =>
+      toForm(await getJson(variety.pokemon.url, signal), label),
+    ),
+  )
+
   const flavor = inEnglish(species.flavor_text_entries).at(-1)?.flavor_text ?? ''
 
   const entry = {
@@ -88,16 +141,10 @@ export async function loadPokemon(id, { signal } = {}) {
     name: inEnglish(species.names)[0]?.name ?? formatName(species.name),
     genus: inEnglish(species.genera)[0]?.genus ?? '',
     gen: species.generation ? idFromUrl(species.generation.url) : null,
-    types: pokemon.types.map((slot) => slot.type.name),
-    heightM: pokemon.height / 10,
-    weightKg: pokemon.weight / 10,
-    stats: pokemon.stats.map((stat) => ({ name: stat.stat.name, value: stat.base_stat })),
-    artwork:
-      pokemon.sprites.other?.['official-artwork']?.front_default ??
-      pokemon.sprites.front_default ??
-      artworkUrl(id),
-    cry: pokemon.cries?.latest ?? pokemon.cries?.legacy ?? cryUrl(id),
-    flavor: flavor.replace(/[\n\f\r­]/g, ' ').replace(/\s+/g, ' ').trim(),
+    // -1 = genderless, otherwise chance of being female in eighths
+    genderRate: species.gender_rate ?? -1,
+    forms: [toForm(pokemon, regionalForms.length ? 'Original' : null), ...regionalForms],
+    flavor: flavor.replace(/[\n\f\r\u00ad]/g, ' ').replace(/\s+/g, ' ').trim(),
   }
 
   writeCache(key, entry)
