@@ -15,7 +15,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Animated sprites keep their in-game pixel sizes instead.
 - **Animated switch:** shows PokéAPI's animated sprites (Pokémon Showdown GIFs) for whatever is
   on screen — form, style, gender, Mega, Gigantamax. When there's no animated sprite, the still
-  artwork "breathes" (a soft stretch-and-squash, like a 2D game's idle animation). Remembered between visits.
+  artwork "breathes" (a soft stretch-and-squash, like a 2D game's idle animation).
+- **Breathing list:** the Pokédex list cards breathe too, each at its own pace — big Pokémon
+  slowly, small ones quickly (heights from PokéAPI's `pokemon.csv`, one ≈47 KB download saved
+  locally) — and each starts at a different point, so the list never moves in unison. Remembered between visits.
 - **Shiny button:** switches the picture box and evolution chart to shiny colours (official
   artwork, HOME renders, and animated sprites when Animated is on), falling back to the normal
   picture when PokéAPI has no shiny version. Remembered between visits.

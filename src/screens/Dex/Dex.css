@@ -1382,7 +1382,7 @@
   transform-origin: 50% 94%;
   animation:
     art-in 260ms ease both,
-    art-breathe 2.6s ease-in-out 260ms infinite;
+    art-breathe var(--breathe-dur, 2.6s) ease-in-out 260ms infinite;
 }
 
 @keyframes art-breathe {
@@ -1400,4 +1400,14 @@
   display: grid;
   place-items: center;
   transform-origin: 50% 92%;
+}
+
+/* List cards breathe too, each at its own speed (from its height: big = slow, small = fast)
+   and starting at its own point, so the grid never moves in unison. Speed and start come from
+   DexList as --breathe-dur / --breathe-delay. Runs even with reduced motion, like the grid. */
+.dex-card .card-art.is-loaded {
+  transform-origin: 50% 94%;
+  animation:
+    fade-in 250ms ease both,
+    art-breathe var(--breathe-dur, 2.4s) ease-in-out var(--breathe-delay, 0s) infinite;
 }

@@ -17,7 +17,7 @@ import {
   savedDexList,
 } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
-import { sizeScale } from '../../lib/size.js'
+import { breatheSeconds, sizeScale } from '../../lib/size.js'
 import { typeStyle } from '../../lib/types.js'
 import Evolution from './Evolution.jsx'
 import Moves from './Moves.jsx'
@@ -177,6 +177,7 @@ export default function DexDetail({ id, initialForm = null }) {
           alt: `${data.name}, ${f.label}`,
           art: f.art.male,
           scale: sizeScale(f.heightM),
+          breathe: breatheSeconds(f.heightM),
         })),
         selected: form.key,
         onSelect: (key) => {
@@ -188,13 +189,21 @@ export default function DexDetail({ id, initialForm = null }) {
     } else if (genderPair) {
       gallery = {
         items: [
-          { key: 'male', label: '♂ Male', badge: true, art: form.art.male, scale: sizeScale(form.heightM) },
+          {
+            key: 'male',
+            label: '♂ Male',
+            badge: true,
+            art: form.art.male,
+            scale: sizeScale(form.heightM),
+            breathe: breatheSeconds(form.heightM),
+          },
           {
             key: 'female',
             label: '♀ Female',
             badge: true,
             art: femaleArt,
             scale: sizeScale(femaleForm?.heightM ?? form.heightM),
+            breathe: breatheSeconds(femaleForm?.heightM ?? form.heightM),
           },
         ],
         selected: showFemale ? 'female' : 'male',
@@ -213,6 +222,7 @@ export default function DexDetail({ id, initialForm = null }) {
             art: style ? style.art : form.art.male,
             fallbackFrom: style ? style.fallbackFrom : null,
             scale: sizeScale(shown.heightM),
+            breathe: breatheSeconds(shown.heightM),
             alt: altLabel(),
           },
         ],
@@ -502,6 +512,7 @@ function Art({
   alt,
   fallbackFrom = null,
   scale = 1,
+  breathe = null,
   size = 240,
   animated = false,
   shiny = false,
@@ -545,7 +556,7 @@ function Art({
           ]
             .filter(Boolean)
             .join(' ')}
-          style={style}
+          style={breathing && breathe ? { ...style, '--breathe-dur': `${breathe}s` } : style}
           fetchPriority="high"
           crossOrigin="anonymous"
           onLoad={(event) => {
@@ -596,6 +607,7 @@ function Gallery({ items, selected, onSelect, name, animated, shiny, onReady }) 
                 alt={item.alt ?? `${name}, ${item.label}`}
                 size={size}
                 scale={item.scale ?? 1}
+                breathe={item.breathe ?? null}
                 fallbackFrom={item.fallbackFrom ?? null}
                 animated={animated}
                 shiny={shiny}

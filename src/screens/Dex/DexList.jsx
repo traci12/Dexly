@@ -3,7 +3,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import CardArt from '../../components/CardArt.jsx'
 import Icon from '../../components/Icon.jsx'
 import { queueCry } from '../../lib/cry.js'
+import { loadHeights, savedHeights } from '../../lib/heights.js'
 import { formatName, formatNumber, loadDexList } from '../../lib/pokeapi.js'
+import { breatheOffset, breatheSeconds } from '../../lib/size.js'
 import './Dex.css'
 
 // Kept between visits so coming back from an entry restores the filters and scroll position.
@@ -18,6 +20,13 @@ function matches(item, query) {
   return item.name.includes(query.replace(/\s+/g, '-'))
 }
 
+// Each card breathes at its own pace (see .dex-card__art in Dex.css).
+function breatheStyle(id, heights) {
+  const heightM = heights?.[id] ? heights[id] / 10 : null
+  const seconds = breatheSeconds(heightM, id)
+  return { '--breathe-dur': `${seconds}s`, '--breathe-delay': `${breatheOffset(id, seconds)}s` }
+}
+
 export default function DexList() {
   const [result, setResult] = useState({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -25,6 +34,18 @@ export default function DexList() {
   const [gen, setGen] = useState(memory.gen)
   const [limit, setLimit] = useState(Math.max(BATCH, memory.limit))
   const sentinel = useRef(null)
+  // Heights set each card's breathing speed (bigger = slower). Until they arrive, speeds vary by id.
+  const [heights, setHeights] = useState(savedHeights)
+
+  useEffect(() => {
+    let alive = true
+    loadHeights()
+      .then((dm) => alive && setHeights(dm))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -208,7 +229,7 @@ export default function DexList() {
                 {/* The cry plays on the detail page once its data and picture have loaded. */}
                 <a className="dex-card" href={`#/dex/${item.id}`} onClick={() => queueCry(item.id)}>
                   <span className="dex-card__num">{formatNumber(item.id)}</span>
-                  <span className="dex-card__art">
+                  <span className="dex-card__art" style={breatheStyle(item.id, heights)}>
                     <CardArt id={item.id} />
                   </span>
                   <span className="dex-card__name">{formatName(item.name)}</span>
