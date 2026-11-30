@@ -340,26 +340,150 @@ function describeMethod(d) {
   if (d.needs_overworld_rain) parts.push('while raining')
   if (d.turn_upside_down) parts.push('with the device upside down')
   if (d.location) parts.push(`at ${named(d.location)}`)
+  if (d.used_move) {
+    parts.push(`after using ${named(d.used_move)}${d.min_move_count ? ` ${d.min_move_count} times` : ''}`)
+  }
+  if (d.min_steps) parts.push(`after walking ${d.min_steps.toLocaleString()} steps`)
+  if (d.min_damage_taken) parts.push(`after taking ${d.min_damage_taken}+ damage`)
+  if (d.near_special_rock) parts.push('near a special rock')
+  if (d.region) parts.push(`in ${named(d.region)}`)
   if (d.gender === 1) parts.push('(female only)')
   if (d.gender === 2) parts.push('(male only)')
   return parts.join(' ')
 }
 
 /**
- * The species' evolution family as a tree: { id, name, methods: [string], children: [...] }.
- * `methods` lists the different ways (across games) to evolve into that species.
- * Saved to IndexedDB and shared by every species in the family.
+ * The evolution family as form-aware lines, built from PokéAPI's evolution chain.
+ *
+ * Each evolution step in PokéAPI can name the form that evolves (`required_pokemon_form`,
+ * e.g. Hisuian Growlithe), the form it becomes (`evolved_pokemon_form`, e.g. Hisuian Avalugg)
+ * and a `region`. So the chart has one line per starting form (Growlithe → Arcanine,
+ * Hisuian Growlithe → Hisuian Arcanine) and branches for regional results (Bergmite →
+ * Avalugg / Hisuian Avalugg).
+ *
+ * Node: { id, name, form: { key, label, pokemonId } | null, methods: [string], children }.
+ * Returns { roots: [node, …] }. Saved to IndexedDB, shared by the whole family.
  */
 export async function loadEvolution(chainUrl, { signal } = {}) {
-  return cached(`chain:${idFromUrl(chainUrl)}`, async () => {
+  return cached(`chain:2:${idFromUrl(chainUrl)}`, async () => {
     const data = await getJson(chainUrl, signal)
-    const walk = (link) => ({
-      id: idFromUrl(link.species.url),
-      name: link.species.name,
-      methods: [...new Set((link.evolution_details ?? []).map(describeMethod).filter(Boolean))],
-      children: link.evolves_to.map(walk),
-    })
-    return { tree: walk(data.chain) }
+
+    // Every form mentioned anywhere → fetch once to learn its Pokémon id (for art) and whether
+    // it's the species' default form (e.g. "burmy-plant", "lycanroc-midday" are defaults).
+    const formResources = new Map()
+    const collect = (link) => {
+      for (const child of link.evolves_to) {
+        for (const d of child.evolution_details ?? []) {
+          for (const r of [d.required_pokemon_form, d.evolved_pokemon_form]) {
+            if (r) formResources.set(r.name, r)
+          }
+        }
+        collect(child)
+      }
+    }
+    collect(data.chain)
+    const formInfo = new Map(
+      await Promise.all(
+        [...formResources.values()].map(async (resource) => {
+          const form = await getJson(resource.url, signal)
+          return [
+            resource.name,
+            {
+              pokemonId: idFromUrl(form.pokemon.url),
+              isDefault: Boolean(form.is_default),
+              formName: form.form_name || '',
+            },
+          ]
+        }),
+      ),
+    )
+
+    // A form is the species' default when it's the default form of the default variety
+    // (whose Pokémon id equals the species id). Returns the resource only for other forms.
+    const formOf = (resource, link) => {
+      if (!resource) return null
+      const info = formInfo.get(resource.name)
+      if (!info) return resource.name !== link.species.name ? resource : null
+      const isSpeciesDefault = info.isDefault && info.pokemonId === idFromUrl(link.species.url)
+      return isSpeciesDefault ? null : resource
+    }
+
+    const makeForm = (formName, speciesName) => {
+      if (!formName) return null
+      const info = formInfo.get(formName)
+      const pokemonId = info?.pokemonId ?? null
+      // Cosmetic forms (Sandy Burmy…) share the Pokémon id; their art is "<id>-<form>.png".
+      const art = unique([
+        info && !info.isDefault && info.formName
+          ? `${SPRITES}/other/official-artwork/${pokemonId}-${info.formName}.png`
+          : null,
+        pokemonId ? artworkUrl(pokemonId) : null,
+      ])
+      return {
+        key: formName,
+        label: describeVariety(formName, speciesName, false).label,
+        pokemonId,
+        art,
+      }
+    }
+
+    const attached = new Set()
+
+    // Build the node for `link` in form `formName` (null = default) and everything it evolves into.
+    const build = (link, formName, methods = []) => {
+      attached.add(link.species.name)
+      const node = {
+        id: idFromUrl(link.species.url),
+        name: link.species.name,
+        form: makeForm(formName, link.species.name),
+        methods,
+        children: [],
+      }
+      for (const child of link.evolves_to) {
+        const groups = new Map() // resulting form name ('' = default) → methods
+        for (const d of child.evolution_details ?? []) {
+          const req = formOf(d.required_pokemon_form, link)?.name ?? null
+          if (req !== formName) continue
+          const out = formOf(d.evolved_pokemon_form, child)?.name ?? ''
+          if (!groups.has(out)) groups.set(out, [])
+          groups.get(out).push(describeMethod(d))
+        }
+        if (!child.evolution_details?.length && formName === null) groups.set('', [])
+        for (const [out, list] of groups) {
+          node.children.push(build(child, out || null, [...new Set(list.filter(Boolean))]))
+        }
+      }
+      return node
+    }
+
+    // One line per starting form: the default, plus any form the root's evolutions require.
+    const rootForms = [null]
+    for (const child of data.chain.evolves_to) {
+      for (const d of child.evolution_details ?? []) {
+        const req = formOf(d.required_pokemon_form, data.chain)?.name
+        if (req && !rootForms.includes(req)) rootForms.push(req)
+      }
+    }
+    const roots = rootForms.map((formName) => build(data.chain, formName))
+
+    // Safety net: a species whose steps matched no form above still gets shown under the
+    // default line, so nothing in the family disappears from the chart.
+    const rescue = (link, parentNode) => {
+      for (const child of link.evolves_to) {
+        const childNode = parentNode?.children.find((c) => c.name === child.species.name && !c.form)
+        if (!attached.has(child.species.name) && parentNode) {
+          const methods = (child.evolution_details ?? []).map((d) => {
+            const req = d.required_pokemon_form
+            const from = req ? ` (from ${describeVariety(req.name, link.species.name, false).label} form)` : ''
+            return describeMethod(d) + from
+          })
+          parentNode.children.push(build(child, null, [...new Set(methods.filter(Boolean))]))
+        } else rescue(child, childNode)
+      }
+    }
+    rescue(data.chain, roots[0])
+
+    return { roots }
   })
 }
 

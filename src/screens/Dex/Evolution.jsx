@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 
 import CardArt from '../../components/CardArt.jsx'
-import { playCry } from '../../lib/cry.js'
+import { cryUrl, playCry } from '../../lib/cry.js'
 import { formatName, formatNumber, loadEvolution } from '../../lib/pokeapi.js'
-
 
 const MAX_METHODS = 3
 
-export default function Evolution({ chainUrl, currentId }) {
+// Does this line (root and everything below) contain the Pokémon/form being viewed?
+const contains = (node, id, form) =>
+  (node.id === id && (node.form?.key ?? null) === form) || node.children.some((c) => contains(c, id, form))
+
+export default function Evolution({ chainUrl, currentId, currentForm = null }) {
   const [result, setResult] = useState({ status: chainUrl ? 'loading' : 'none' })
   const [attempt, setAttempt] = useState(0)
 
@@ -15,7 +18,7 @@ export default function Evolution({ chainUrl, currentId }) {
     if (!chainUrl) return undefined
     const controller = new AbortController()
     loadEvolution(chainUrl, { signal: controller.signal })
-      .then((data) => setResult({ status: 'ready', tree: data.tree }))
+      .then((data) => setResult({ status: 'ready', roots: data.roots }))
       .catch((error) => {
         if (error.name !== 'AbortError') setResult({ status: 'error', message: error.message })
       })
@@ -42,31 +45,46 @@ export default function Evolution({ chainUrl, currentId }) {
       </div>
     )
 
-  if (result.tree.children.length === 0)
-    return (
-      <div className="evo">
-        <EvoCard node={result.tree} currentId={currentId} />
-        <p className="evo__none">This Pokémon doesn’t evolve.</p>
-      </div>
-    )
+  // The line with the form you're viewing goes first (e.g. the Hisuian line for Hisuian Growlithe).
+  const roots = [...result.roots].sort(
+    (a, b) => contains(b, currentId, currentForm) - contains(a, currentId, currentForm),
+  )
+  const current = { id: currentId, form: currentForm }
+  const evolves = roots.some((r) => r.children.length > 0)
 
   return (
     <div className="evo">
-      <EvoNode node={result.tree} currentId={currentId} />
+      {roots.map((root) => (
+        <section
+          key={root.form?.key ?? root.name}
+          className={`evo__line${roots.length > 1 ? ' is-multi' : ''}${
+            contains(root, currentId, currentForm) ? ' is-current-line' : ''
+          }`}
+          aria-label={root.form ? `${root.form.label} ${formatName(root.name)} line` : undefined}
+        >
+          {roots.length > 1 && (
+            <h3 className="evo__line-title">{root.form ? `${root.form.label} form` : 'Original form'}</h3>
+          )}
+          <EvoNode node={root} current={current} />
+          {root.children.length === 0 && (
+            <p className="evo__none">{evolves ? 'Doesn’t evolve in this form.' : 'This Pokémon doesn’t evolve.'}</p>
+          )}
+        </section>
+      ))}
     </div>
   )
 }
 
-function EvoNode({ node, currentId }) {
+function EvoNode({ node, current }) {
   return (
     <div className="evo__node">
-      <EvoCard node={node} currentId={currentId} />
+      <EvoCard node={node} current={current} />
       {node.children.length > 0 && (
         <div className={`evo__children${node.children.length > 1 ? ' is-branch' : ''}`}>
           {node.children.map((child) => (
-            <div key={child.id} className="evo__branch">
+            <div key={`${child.id}-${child.form?.key ?? ''}`} className="evo__branch">
               <Methods methods={child.methods} />
-              <EvoNode node={child} currentId={currentId} />
+              <EvoNode node={child} current={current} />
             </div>
           ))}
         </div>
@@ -101,20 +119,23 @@ function Methods({ methods }) {
   )
 }
 
-function EvoCard({ node, currentId }) {
-  const current = node.id === currentId
+function EvoCard({ node, current }) {
+  const isCurrent = node.id === current.id && (node.form?.key ?? null) === current.form
+  const pokemonId = node.form?.pokemonId ?? node.id
+  const href = node.form ? `#/dex/${node.id}/${encodeURIComponent(node.form.key)}` : `#/dex/${node.id}`
   return (
     <a
-      className={`evo__card${current ? ' is-current' : ''}`}
-      href={`#/dex/${node.id}`}
-      aria-current={current ? 'page' : undefined}
+      className={`evo__card${isCurrent ? ' is-current' : ''}`}
+      href={href}
+      aria-current={isCurrent ? 'page' : undefined}
       onClick={() => {
-        if (!current) playCry(node.id)
+        if (!isCurrent) playCry(pokemonId, cryUrl(pokemonId))
       }}
     >
-      <CardArt id={node.id} size={72} />
+      <CardArt id={pokemonId} candidates={node.form?.art} size={72} />
       <span className="evo__num">{formatNumber(node.id)}</span>
       <span className="evo__name">{formatName(node.name)}</span>
+      {node.form && <span className="evo__form">{node.form.label}</span>}
     </a>
   )
 }

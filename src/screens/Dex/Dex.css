@@ -1069,3 +1069,48 @@
   background: var(--yellow);
   color: var(--ink);
 }
+
+/* ---------- Evolution lines (original + regional forms) ---------- */
+.evo {
+  gap: 14px;
+}
+
+.evo__line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.evo__line.is-multi {
+  padding: 12px 10px 14px;
+  border: 1.5px solid var(--surface-strong);
+  border-radius: 18px;
+}
+
+.evo__line.is-multi.is-current-line {
+  border-color: var(--yellow);
+  background: #fffdf3;
+}
+
+.evo__line-title {
+  align-self: flex-start;
+  margin: 0 0 8px 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.evo__form {
+  margin-top: 3px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #fff4c7;
+  color: #7a5a00;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.evo__card img.is-missing {
+  visibility: hidden;
+}

@@ -30,12 +30,14 @@ const TABS = [
 // Remembered while browsing so ◀ / ▶ keep you on the same tab.
 const memory = { tab: 'about' }
 
-export default function DexDetail({ id }) {
+export default function DexDetail({ id, initialForm = null }) {
   const [result, setResult] = useState({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [formKey, setFormKey] = useState(null)
-  const [styleKey, setStyleKey] = useState(null)
-  const [gender, setGender] = useState('male')
+  // Opened from an evolution chart link like #/dex/59/arcanine-hisui → start on that form.
+  const [formKey, setFormKey] = useState(initialForm)
+  // The link may name a style (burmy-sandy) or a female form (basculegion-female) instead.
+  const [styleKey, setStyleKey] = useState(initialForm)
+  const [gender, setGender] = useState(initialForm?.endsWith('-female') ? 'female' : 'male')
   // 'base' or a special form group shown via the top-right toggles: 'mega' | 'gmax'
   const [mode, setMode] = useState('base')
   const [specialKey, setSpecialKey] = useState(null)
@@ -318,7 +320,24 @@ export default function DexDetail({ id }) {
 
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="tab-panel">
               {tab === 'about' && <About data={data} shown={shown} generation={generation} />}
-              {tab === 'evolution' && <Evolution chainUrl={data.evolutionChain} currentId={data.id} />}
+              {tab === 'evolution' && (
+                <Evolution
+                  chainUrl={data.evolutionChain}
+                  currentId={data.id}
+                  // Highlight the form being viewed (null = the default form).
+                  currentForm={
+                    inSpecial
+                      ? null
+                      : style
+                        ? style.key
+                        : showFemale && femaleForm
+                          ? femaleForm.key
+                          : form && form.kind !== 'original' && form.kind !== 'size'
+                            ? form.key
+                            : null
+                  }
+                />
+              )}
               {tab === 'moves' && <Moves key={shown.key} form={shown} />}
             </div>
           </>

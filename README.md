@@ -11,7 +11,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (PokéAPI `has_gender_differences`, both genders exist, and a female image is available).
   Tap one for its details and cry.
 - **About:** description, size, generation, gender ratio, base stats.
-- **Evolution:** the family tree with how each step evolves (level, item, trade, friendship…).
+- **Evolution:** the family tree with how each step evolves (level, item, trade, friendship,
+  region…). Form-aware: regional results branch off (Bergmite → Avalugg / Hisuian Avalugg),
+  regional forms get their own line (Hisuian Growlithe → Hisuian Arcanine, Galarian Meowth →
+  Perrserker), and the line for the form you're viewing is highlighted and shown first.
 - **Moves:** level-up, TM/HM/TR (with numbers), egg and tutor moves, per game.
 
 Everything pulled from PokéAPI is saved on the device: the species list in localStorage, and
@@ -31,7 +34,7 @@ Open the URL Vite prints. For a phone view, use your browser's device toolbar (F
 
 ```
 src/
-  App.jsx                    picks the screen from the URL hash (#/, #/dex, #/dex/25)
+  App.jsx                    picks the screen from the URL hash (#/, #/dex, #/dex/25, #/dex/59/arcanine-hisui)
   index.css                  colour tokens, Inter font, base styles
   components/Button.jsx      shared button
   components/Icon.jsx        inline SVG icons
