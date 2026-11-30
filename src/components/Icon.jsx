@@ -17,19 +17,6 @@ const paths = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6L6 18" />,
-  // Original glyphs (not the games' logos): a faceted gem for Mega, outward arrows for Gigantamax.
-  mega: (
-    <>
-      <path d="M12 3l7 6-7 12-7-12z" />
-      <path d="M5 9h14M9.5 9L12 21l2.5-12M9.5 9L12 3l2.5 6" />
-    </>
-  ),
-  gmax: (
-    <>
-      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-      <path d="M8 8l3 3M16 8l-3 3M8 16l3-3M16 16l-3-3" />
-    </>
-  ),
 }
 
 export default function Icon({ name, size = 22 }) {

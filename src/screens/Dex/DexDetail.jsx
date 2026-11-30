@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import gigantamaxIcon from '../../assets/icons/gigantamax.webp'
+import megaIcon from '../../assets/icons/mega.webp'
 import Icon from '../../components/Icon.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import { playCry } from '../../lib/cry.js'
@@ -101,7 +103,17 @@ export default function DexDetail({ id }) {
     sizeScale = max > min ? 0.55 + 0.45 * ((form.heightM - min) / (max - min)) : 1
   }
 
-  // What the hero shows: one picture, or labelled pictures side by side (tap to select).
+  function altLabel() {
+    return [
+      data?.name,
+      form?.label && form.kind !== 'original' ? `${form.label} form` : '',
+      style ? style.label : '',
+    ]
+      .filter(Boolean)
+      .join(', ')
+  }
+
+  // What the hero shows: labelled picture boxes — one, or several side by side (tap to select).
   let gallery = null
   if (form) {
     if (inSpecial && specialForms.length > 1) {
@@ -126,9 +138,24 @@ export default function DexDetail({ id }) {
           playCry(data.id, key === 'female' && femaleForm ? femaleForm.cry : form.cry)
         },
       }
+    } else {
+      // A single picture uses the same labelled box, so every Pokémon looks uniform.
+      gallery = {
+        items: [
+          {
+            key: 'single',
+            label: style ? style.label : (form.label ?? data.name),
+            art: style ? style.art : form.art.male,
+            fallbackFrom: style ? style.fallbackFrom : null,
+            scale: sizeScale,
+            alt: altLabel(),
+          },
+        ],
+        selected: 'single',
+        onSelect: () => playCry(data.id, shown.cry),
+      }
     }
   }
-  const singleArt = style ? style.art : form?.art.male
 
   const chooseForm = (next) => {
     setFormKey(next.key)
@@ -150,13 +177,6 @@ export default function DexDetail({ id }) {
     memory.tab = next
   }
 
-  const altLabel = [
-    data?.name,
-    form?.label && form.kind !== 'original' ? `${form.label} form` : '',
-    style ? style.label : '',
-  ]
-    .filter(Boolean)
-    .join(', ')
 
   return (
     <div className="app entry-page">
@@ -188,25 +208,25 @@ export default function DexDetail({ id }) {
             {megaForms.length > 0 && (
               <button
                 type="button"
-                className="icon-btn icon-btn--toggle"
+                className="form-toggle"
                 aria-pressed={mode === 'mega'}
                 onClick={() => toggleMode('mega')}
                 aria-label={megaForms[0].label === 'Primal' ? 'Show Primal Reversion' : 'Show Mega Evolution'}
                 title={megaForms[0].label === 'Primal' ? 'Primal Reversion' : 'Mega Evolution'}
               >
-                <Icon name="mega" />
+                <img src={megaIcon} alt="" width="28" height="28" />
               </button>
             )}
             {gmaxForms.length > 0 && (
               <button
                 type="button"
-                className="icon-btn icon-btn--toggle"
+                className="form-toggle"
                 aria-pressed={mode === 'gmax'}
                 onClick={() => toggleMode('gmax')}
                 aria-label="Show Gigantamax"
                 title="Gigantamax"
               >
-                <Icon name="gmax" />
+                <img src={gigantamaxIcon} alt="" width="28" height="28" />
               </button>
             )}
           </div>
@@ -215,20 +235,13 @@ export default function DexDetail({ id }) {
         {gallery ? (
           <Gallery {...gallery} name={data.name} />
         ) : (
-          <div className="entry-hero__art">
-            <span className="entry-hero__disc" aria-hidden="true" />
-            {singleArt ? (
-              <Art
-                key={singleArt.join('|')}
-                candidates={singleArt}
-                alt={altLabel}
-                fallbackFrom={style ? style.fallbackFrom : null}
-                scale={sizeScale}
-              />
-            ) : (
-              <span className="entry-hero__placeholder" />
-            )}
-            {inSpecial && <span className="entry-hero__label">{form.label}</span>}
+          <div className="gallery gallery--1" aria-hidden="true">
+            <div className="gallery__item gallery__item--loading">
+              <span className="gallery__art">
+                <span className="entry-hero__placeholder" />
+              </span>
+              <span className="gallery__label">Loading…</span>
+            </div>
           </div>
         )}
 
@@ -347,7 +360,7 @@ function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240 }) {
 // Labelled pictures side by side (gender pair, several Megas, several Gigantamax forms).
 // Tapping one selects it: its details show below and its cry plays.
 function Gallery({ items, selected, onSelect, name }) {
-  const size = items.length === 2 ? 160 : items.length === 3 ? 112 : 96
+  const size = items.length === 1 ? 220 : items.length === 2 ? 160 : items.length === 3 ? 112 : 96
   return (
     <div className={`gallery gallery--${Math.min(items.length, 4)}`} role="group" aria-label="Variants">
       {items.map((item) => (
@@ -359,7 +372,14 @@ function Gallery({ items, selected, onSelect, name }) {
           onClick={() => onSelect(item.key)}
         >
           <span className="gallery__art">
-            <Art key={item.art.join('|')} candidates={item.art} alt={`${name}, ${item.label}`} size={size} />
+            <Art
+              key={item.art.join('|')}
+              candidates={item.art}
+              alt={item.alt ?? `${name}, ${item.label}`}
+              size={size}
+              scale={item.scale ?? 1}
+              fallbackFrom={item.fallbackFrom ?? null}
+            />
           </span>
           <span className="gallery__label">{item.label}</span>
         </button>
