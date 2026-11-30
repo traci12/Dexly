@@ -1,0 +1,330 @@
+/* ============ The phone every screen is shown in ============
+   Pages scroll normally (window scroll); the phone body is a fixed overlay with a
+   screen-shaped hole. These custom properties describe where the screen is. */
+:root {
+  /* phones: the frame fills the display */
+  --phone-x: 0px;
+  --phone-y: 0px;
+  --phone-w: 100vw;
+  --phone-h: 100vh;
+  --bz-side: 10px;
+  --bz-top: calc(12px + env(safe-area-inset-top));
+  --chin: 36px; /* the thicker bottom bezel */
+  --bz-bottom: calc(var(--chin) + env(safe-area-inset-bottom));
+  --bz-radius: 40px 40px 40px 40px / calc(42px + env(safe-area-inset-top))
+    calc(42px + env(safe-area-inset-top)) calc(66px + env(safe-area-inset-bottom))
+    calc(66px + env(safe-area-inset-bottom));
+
+  /* the screen, as distances from the viewport edges */
+  --screen-top: calc(var(--phone-y) + var(--bz-top));
+  --screen-x: calc(var(--phone-x) + var(--bz-side));
+  --screen-bottom: calc(var(--phone-y) + var(--bz-bottom));
+  --status-h: 40px;
+  --home-h: 22px;
+
+  --page-bg: #e9e5e1;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --phone-h: 100dvh;
+  }
+}
+
+/* Wide screens: a whole phone standing in the middle of the page */
+@media (min-width: 560px) and (min-height: 600px) {
+  :root {
+    --phone-w: min(410px, calc(100vw - 48px));
+    --phone-h: min(880px, calc(100dvh - 40px));
+    --phone-x: calc((100vw - var(--phone-w)) / 2);
+    --phone-y: calc((100dvh - var(--phone-h)) / 2);
+    --bz-side: 14px;
+    --bz-top: 18px;
+    --chin: 50px;
+    --bz-bottom: var(--chin);
+    --bz-radius: 60px 60px 60px 60px / 60px 60px 86px 86px;
+  }
+
+  html,
+  body {
+    background: var(--page-bg);
+  }
+}
+
+/* The phone frame replaces the page's scrollbar */
+html {
+  scrollbar-width: none;
+  background: #111114;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* Pages live inside the screen: same width, padded clear of the status bar and chin */
+.app {
+  box-sizing: border-box;
+  width: calc(100vw - 2 * var(--screen-x));
+  max-width: none;
+  margin: 0 auto;
+  padding-top: calc(var(--screen-top) + var(--status-h));
+  padding-bottom: calc(var(--screen-bottom) + var(--home-h));
+}
+
+/* ---------- Phone body ---------- */
+.shell__bezel {
+  position: fixed;
+  top: var(--phone-y);
+  left: var(--phone-x);
+  z-index: 1000;
+  box-sizing: border-box;
+  width: var(--phone-w);
+  height: var(--phone-h);
+  border-style: solid;
+  border-color: #17171b;
+  border-width: var(--bz-top) var(--bz-side) var(--bz-bottom);
+  border-radius: var(--bz-radius);
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1.5px #000,
+    inset 0 0 0 3px rgb(255 255 255 / 0.04);
+}
+
+@media (min-width: 560px) and (min-height: 600px) {
+  .shell__bezel {
+    box-shadow:
+      inset 0 0 0 1.5px #000,
+      inset 0 0 0 3px rgb(255 255 255 / 0.04),
+      0 0 0 1.5px #55555e,
+      0 0 0 3.5px #0d0d10,
+      0 40px 80px rgb(29 27 32 / 0.35),
+      0 12px 24px rgb(29 27 32 / 0.22),
+      /* everything outside the phone is page background */ 0 0 0 200vmax var(--page-bg);
+  }
+}
+
+/* Earpiece slit in the top bezel (wide screens, where the top bezel is visible) */
+.shell__speaker {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  width: 54px;
+  height: 4px;
+  margin-left: -27px;
+  border-radius: 999px;
+  background: #2a2a31;
+}
+
+/* Wordmark on the chin */
+.shell__chin {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--chin);
+  display: grid;
+  place-items: center;
+  color: #34343c;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  text-shadow: 0 -1px 0 #000, 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+@media (min-width: 560px) and (min-height: 600px) {
+  .shell__speaker {
+    display: block;
+  }
+
+  .shell__chin {
+    font-size: 15px;
+  }
+}
+
+/* Side keys (wide screens only) */
+.shell__key {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #4b4b53, #232328);
+  pointer-events: none;
+}
+
+@media (min-width: 560px) and (min-height: 600px) {
+  .shell__key {
+    display: block;
+  }
+}
+
+.shell__key--power {
+  top: calc(var(--phone-y) + 190px);
+  left: calc(var(--phone-x) + var(--phone-w));
+  height: 86px;
+}
+
+.shell__key--vol-up,
+.shell__key--vol-down {
+  left: calc(var(--phone-x) - 4px);
+  height: 56px;
+}
+
+.shell__key--vol-up {
+  top: calc(var(--phone-y) + 160px);
+}
+
+.shell__key--vol-down {
+  top: calc(var(--phone-y) + 228px);
+}
+
+/* ---------- Status bar ---------- */
+.shell__status {
+  position: fixed;
+  top: var(--screen-top);
+  left: var(--screen-x);
+  right: var(--screen-x);
+  z-index: 900;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--status-h);
+  padding: 0 22px;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  pointer-events: none;
+}
+
+.shell--red .shell__status {
+  background: #e63a3e;
+}
+
+.shell__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.shell__island {
+  position: relative;
+  width: 96px;
+  height: 28px;
+  border-radius: 999px;
+  background: #050506;
+}
+
+.shell__island::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #2c3a66 0%, #0b0d18 60%);
+}
+
+.shell__icons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.shell__icons svg {
+  fill: currentColor;
+}
+
+.shell__battery {
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 12px;
+  padding: 1.5px;
+  border: 1.5px solid rgb(255 255 255 / 0.55);
+  border-radius: 4px;
+}
+
+.shell__battery::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: -4px;
+  width: 2px;
+  height: 4px;
+  border-radius: 0 1px 1px 0;
+  background: rgb(255 255 255 / 0.55);
+}
+
+.shell__battery span {
+  display: block;
+  width: 78%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--white);
+}
+
+/* ---------- Home bar ---------- */
+.shell__home {
+  position: fixed;
+  bottom: calc(var(--screen-bottom) + 7px);
+  left: 50%;
+  z-index: 901;
+  width: 124px;
+  height: 5px;
+  margin-left: -62px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.shell__home--dark {
+  background: rgb(29 27 32 / 0.55);
+}
+
+.shell__home--light {
+  background: rgb(255 255 255 / 0.8);
+}
+
+/* ---------- Music button: inside the screen, bottom-right ---------- */
+.shell__music .music-btn {
+  position: fixed;
+  right: calc(var(--screen-x) + 14px);
+  bottom: calc(var(--screen-bottom) + var(--home-h) + 6px);
+  top: auto;
+  z-index: 905;
+}
+
+/* ---------- Vibrate: the whole phone shakes ---------- */
+.is-buzzing .shell-part,
+.is-buzzing .welcome {
+  animation: phone-buzz 600ms linear;
+}
+
+@keyframes phone-buzz {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  10%,
+  30%,
+  50%,
+  70% {
+    translate: -3px 0;
+    rotate: -0.5deg;
+  }
+  20%,
+  40%,
+  60%,
+  80% {
+    translate: 3px 0;
+    rotate: 0.5deg;
+  }
+  90% {
+    translate: -1px 0;
+    rotate: 0deg;
+  }
+}

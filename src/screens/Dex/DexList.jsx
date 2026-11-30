@@ -2,9 +2,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import CardArt from '../../components/CardArt.jsx'
+import DexlyLogo from '../../components/DexlyLogo.jsx'
 import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
 import { queueCry } from '../../lib/cry.js'
+import { sfxHover } from '../../lib/sfx.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
 import { formatName, formatNumber, loadDexList } from '../../lib/pokeapi.js'
 import { breatheOffset, breatheSeconds } from '../../lib/size.js'
@@ -130,12 +132,10 @@ export default function DexList() {
             <img src={rotomPhone} alt="" width="30" height="30" draggable="false" />
           </span>
           <div className="dex-header__titles">
-            <h1 className="dex-header__title">Dexly</h1>
+            <DexlyLogo size="md" heading />
             <p className="dex-header__meta" role="status">
               {result.status === 'ready' &&
-                `${visible.length} Pokémon${activeGen ? ` · ${activeGen.region || `Gen ${activeGen.label}`}` : ''} · ${
-                  result.source === 'cache' ? 'Saved on device' : 'Downloaded & saved'
-                }`}
+                `${visible.length} Pokémon${activeGen ? ` · ${activeGen.region || `Gen ${activeGen.label}`}` : ''}`}
               {result.status === 'loading' && 'Loading from PokéAPI…'}
               {result.status === 'error' && 'Connection failed'}
             </p>
@@ -232,7 +232,13 @@ export default function DexList() {
             {visible.slice(0, limit).map((item) => (
               <li key={item.id}>
                 {/* The cry plays on the detail page once its data and picture have loaded. */}
-                <a className="dex-card" href={`#/dex/${item.id}`} onClick={() => queueCry(item.id)}>
+                <a
+                  className="dex-card"
+                  href={`#/dex/${item.id}`}
+                  onClick={() => queueCry(item.id)}
+                  // a soft blip as the pointer moves over cards (mouse / pen, not touch)
+                  onPointerEnter={(event) => event.pointerType !== 'touch' && sfxHover(item.id)}
+                >
                   <span className="dex-card__num">{formatNumber(item.id)}</span>
                   <span className="dex-card__art" style={breatheStyle(item.id, heights)}>
                     <CardArt id={item.id} />

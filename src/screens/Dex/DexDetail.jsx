@@ -4,6 +4,7 @@ import gigantamaxIcon from '../../assets/icons/gigantamax.webp'
 import megaIcon from '../../assets/icons/mega.webp'
 import shinyIcon from '../../assets/icons/shiny.webp'
 import MovingGrid from '../../components/MovingGrid.jsx'
+import DexlyLogo from '../../components/DexlyLogo.jsx'
 import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
@@ -296,7 +297,9 @@ export default function DexDetail({ id, initialForm = null }) {
           <a className="icon-btn" href="#/dex" aria-label="Back to list">
             <Icon name="back" />
           </a>
-          <span className="entry-hero__num">{formatNumber(id)}</span>
+          <a className="entry-hero__logo" href="#/dex" aria-label="Dexly: back to list">
+            <DexlyLogo size="sm" />
+          </a>
           <div className="entry-hero__nav">
             <button
               type="button"
@@ -637,6 +640,7 @@ function EntryHead({ data, form, shown, style, types }) {
     <>
       <div className="entry-head">
         <div>
+          <span className="entry-head__num">No. {formatNumber(data.id).slice(1)}</span>
           <h1 className="entry-head__name">{data.name}</h1>
           <p className="entry-head__genus">
             {isAltForm && <span className="entry-head__form">{form.label}</span>}

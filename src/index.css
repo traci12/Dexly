@@ -54,15 +54,7 @@ button {
 .app {
   min-height: 100vh;
   min-height: 100dvh;
-  max-width: 520px;
-  margin: 0 auto;
   background: var(--white);
-}
-
-@media (min-width: 560px) {
-  .app {
-    box-shadow: 0 0 0 1px rgb(29 27 32 / 0.06), 0 20px 60px rgb(29 27 32 / 0.12);
-  }
 }
 
 .sr-only {
@@ -137,28 +129,6 @@ button {
 .music-btn:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
-}
-
-@media (min-width: 560px) {
-  /* Keep it beside the centred app column on wide screens */
-  .music-btn {
-    right: max(16px, calc(50vw - 260px + 16px));
-  }
-}
-
-/* On the start screen: just under the phone's status bar, clear of "Get started" */
-.welcome ~ .music-btn {
-  top: calc(62px + env(safe-area-inset-top));
-  right: calc(18px + env(safe-area-inset-right));
-  bottom: auto;
-}
-
-@media (min-width: 560px) {
-  /* beside the phone, not on it */
-  .welcome ~ .music-btn {
-    top: calc(50dvh - 22px);
-    right: calc(50vw - 205px - 72px);
-  }
 }
 
 /* ---------- Loading animations ---------- */
