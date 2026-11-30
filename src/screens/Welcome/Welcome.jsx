@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import Button from '../../components/Button.jsx'
-import DepthGrid from '../../components/DepthGrid.jsx'
+import MovingGrid from '../../components/MovingGrid.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import { loadDexList } from '../../lib/pokeapi.js'
 import './Welcome.css'
@@ -82,8 +82,8 @@ export default function Welcome() {
 
   return (
     <main className={`app welcome welcome--${phase}`} style={{ '--sheet-h': `${sheetHeight}px` }}>
-      <div className="welcome__hero has-depth-grid" onClick={skip} role="presentation">
-        <DepthGrid />
+      <div className="welcome__hero has-grid" onClick={skip} role="presentation">
+        <MovingGrid />
         <span className="welcome__ring welcome__ring--lg" aria-hidden="true" />
         <span className="welcome__ring welcome__ring--sm" aria-hidden="true" />
 

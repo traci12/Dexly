@@ -1,0 +1,50 @@
+/* Container that holds a MovingGrid: keep the grid behind everything else. */
+.has-grid {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.has-grid > :not(.moving-grid) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A flat grid of lines with dots where they cross, sliding diagonally. The layer is one cell
+   larger than its container and moves by exactly one cell, so the loop is seamless. */
+.moving-grid {
+  --cell: 28px;
+  --line: rgb(255 255 255 / 0.13);
+  --dot: rgb(255 255 255 / 0.35);
+
+  position: absolute;
+  top: calc(var(--cell) * -1);
+  left: calc(var(--cell) * -1);
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, var(--dot) 1.5px, transparent 2px),
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position:
+    calc(var(--cell) / -2) calc(var(--cell) / -2),
+    0 0,
+    0 0;
+  animation: moving-grid 2.4s linear infinite;
+  will-change: transform;
+}
+
+@keyframes moving-grid {
+  to {
+    transform: translate3d(var(--cell), var(--cell), 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moving-grid {
+    animation: none;
+  }
+}

@@ -7,10 +7,6 @@
 }
 
 /* ---------- Red area: logo + start-up steps ---------- */
-.welcome__hero .depth-grid {
-  --horizon: 60%;
-}
-
 .welcome__hero {
   position: relative;
   flex: 1;
@@ -32,7 +28,7 @@
   transform: translateY(calc(var(--sheet-h, 0px) * -0.5 + 40px));
 }
 
-.has-depth-grid > .welcome__ring {
+.has-grid > .welcome__ring {
   position: absolute;
 }
 
