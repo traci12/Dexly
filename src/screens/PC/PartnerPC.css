@@ -1,0 +1,665 @@
+/* ============ PC: choose your partner, then visit it in your PC box ============ */
+.pc-app {
+  background: #f6f4f2;
+}
+
+.pc-body {
+  gap: 16px;
+}
+
+/* ---------- Starter choice: three Poké Balls ---------- */
+.starters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.starter {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 4px 12px;
+  border: 2.5px solid transparent;
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(29 27 32 / 0.05), 0 6px 16px rgb(29 27 32 / 0.06);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 150ms ease, opacity 200ms ease, border-color 150ms ease;
+}
+
+.starter.is-open {
+  border-color: #3b0a10;
+  box-shadow: 0 4px 0 #3b0a10;
+}
+
+.starter.is-other {
+  opacity: 0.6;
+}
+
+.starter__stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 84px;
+}
+
+.starter__mon {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  animation: starter-out 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes starter-out {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+    filter: brightness(4);
+  }
+  60% {
+    filter: brightness(2);
+  }
+}
+
+.starter__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+.starter__types {
+  display: flex;
+  gap: 3px;
+}
+
+/* A Poké Ball, drawn in CSS: red top, white bottom, black band and button; wiggles */
+.pokeball {
+  position: relative;
+  display: block;
+  width: 60px;
+  height: 60px;
+  border: 3px solid #1d1b20;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--red) 0 47%, #1d1b20 47% 53%, #fff 53% 100%);
+  box-shadow: inset -6px -6px 0 rgb(0 0 0 / 0.12), inset 6px 6px 0 rgb(255 255 255 / 0.25);
+  animation: pokeball-wiggle 2.4s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.pokeball::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 3px solid #1d1b20;
+  border-radius: 50%;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.starter:nth-child(2) .pokeball {
+  animation-delay: 0.4s;
+}
+
+.starter:nth-child(3) .pokeball {
+  animation-delay: 0.8s;
+}
+
+@keyframes pokeball-wiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(-14deg);
+  }
+  84% {
+    transform: rotate(12deg);
+  }
+  92% {
+    transform: rotate(-6deg);
+  }
+}
+
+/* Sending to the PC: the chosen one shrinks away with a flash */
+.starters.is-sending .starter.is-open .starter__stage {
+  animation: send-to-pc 1s ease-in forwards;
+}
+
+@keyframes send-to-pc {
+  30% {
+    transform: scale(1.15);
+    filter: brightness(3);
+  }
+  100% {
+    transform: translateY(-120px) scale(0);
+    opacity: 0;
+  }
+}
+
+.starter-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: pick-fade 220ms ease both;
+}
+
+.starter-confirm__nick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.starter-confirm__nick span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.starter-confirm__nick input,
+.partner-rename input {
+  height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid #e3ded9;
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.starter-confirm__nick input:focus,
+.partner-rename input:focus {
+  outline: 2px solid var(--red);
+  border-color: transparent;
+}
+
+.starter-confirm__go {
+  height: 52px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 4px 0 #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+.starter-confirm__go:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #3b0a10;
+}
+
+.starter-sending {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+  animation: press-blink 0.8s steps(1) infinite;
+}
+
+/* ---------- PC box ---------- */
+.pc-box {
+  overflow: hidden;
+  border: 2.5px solid #3b0a10;
+  border-radius: 22px;
+  box-shadow: 0 4px 0 #3b0a10;
+}
+
+.pc-box__bar {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: #3b0a10;
+  color: var(--yellow);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The room: a grassy box wallpaper; night-blue when your partner sleeps, grey when sad */
+.pc-box__room {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: 230px;
+  padding-bottom: 26px;
+  background:
+    radial-gradient(circle at 50% 120%, rgb(255 255 255 / 0.35), transparent 60%),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.08) 0 14px, transparent 14px 28px),
+    linear-gradient(180deg, #9fe0a6 0%, #6cc77a 60%, #4fae5e 100%);
+  transition: background 400ms ease;
+}
+
+.pc-box.is-sleepy .pc-box__room {
+  background:
+    radial-gradient(circle at 80% 20%, #fff8d6 0 10px, transparent 11px),
+    radial-gradient(circle at 50% 120%, rgb(143 220 247 / 0.25), transparent 60%),
+    linear-gradient(180deg, #2c3561 0%, #1d2447 100%);
+}
+
+.pc-box.is-sad .pc-box__room,
+.pc-box.is-angry .pc-box__room,
+.pc-box.is-lonely .pc-box__room {
+  filter: saturate(0.55);
+}
+
+.pc-box.is-love .pc-box__room {
+  background:
+    radial-gradient(circle at 50% 120%, rgb(255 255 255 / 0.4), transparent 60%),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.1) 0 14px, transparent 14px 28px),
+    linear-gradient(180deg, #ffc6d8 0%, #ff9fbd 100%);
+}
+
+.pc-box__hint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+  transform: translateX(-50%);
+  animation: press-blink 1.4s steps(1) infinite;
+}
+
+/* Your partner */
+.partner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.partner__sprite {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: auto;
+  zoom: 2;
+  image-rendering: pixelated;
+  transform-origin: 50% 100%;
+  animation: partner-idle 2.6s ease-in-out infinite;
+}
+
+.pc-box.is-sleepy .partner__sprite {
+  animation: partner-sleep 3.6s ease-in-out infinite;
+  filter: brightness(0.75);
+}
+
+.pc-box.is-sad .partner__sprite,
+.pc-box.is-lonely .partner__sprite {
+  animation-duration: 4s;
+}
+
+.partner__shadow {
+  width: 90px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.3), transparent);
+}
+
+/* Emotion bubble */
+.partner__emote {
+  position: absolute;
+  bottom: calc(100% - 6px);
+  right: -18px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 50% 50% 50% 8px;
+  background: var(--white);
+  font-size: 24px;
+  box-shadow: 0 3px 0 #3b0a10;
+  animation:
+    emote-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    emote-bob 2s ease-in-out 420ms infinite;
+}
+
+@keyframes emote-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes emote-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes partner-idle {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(0.98, 1.03);
+  }
+}
+
+@keyframes partner-sleep {
+  0%,
+  100% {
+    transform: scale(1, 0.97);
+  }
+  50% {
+    transform: scale(1.02, 1);
+  }
+}
+
+/* Interactions */
+.partner.is-hop .partner__sprite {
+  animation: partner-hop 700ms ease;
+}
+
+.partner.is-sway .partner__sprite {
+  animation: partner-sway 1.4s ease-in-out;
+}
+
+.partner.is-dance .partner__sprite {
+  animation: partner-dance 1.6s ease-in-out;
+}
+
+.partner.is-nuzzle .partner__sprite {
+  animation: partner-nuzzle 1.4s ease-in-out;
+}
+
+.partner.is-peek .partner__sprite {
+  animation: partner-peek 1.2s ease-in-out;
+}
+
+@keyframes partner-hop {
+  30% {
+    transform: translateY(-26px) scale(0.95, 1.06);
+  }
+  55% {
+    transform: translateY(0) scale(1.1, 0.9);
+  }
+  75% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes partner-sway {
+  25% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+  75% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes partner-dance {
+  15% {
+    transform: translateX(-14px) translateY(-10px) rotate(-8deg);
+  }
+  30% {
+    transform: translateX(0) translateY(0);
+  }
+  45% {
+    transform: translateX(14px) translateY(-10px) rotate(8deg);
+  }
+  60% {
+    transform: translateX(0) translateY(0);
+  }
+  75% {
+    transform: translateY(-18px) scale(1.05);
+  }
+}
+
+@keyframes partner-nuzzle {
+  30%,
+  70% {
+    transform: scale(1.35) translateY(4px);
+  }
+  40%,
+  60% {
+    transform: scale(1.35) translateY(4px) rotate(-6deg);
+  }
+  50% {
+    transform: scale(1.35) translateY(4px) rotate(6deg);
+  }
+}
+
+@keyframes partner-peek {
+  30%,
+  60% {
+    transform: translateX(10px) rotate(8deg);
+  }
+}
+
+/* Hearts floating up after a visit */
+.partner__hearts {
+  position: absolute;
+  left: 50%;
+  bottom: 70px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.partner__hearts span {
+  position: absolute;
+  font-size: 22px;
+  opacity: 0;
+  animation: heart-up 1.4s ease-out calc(var(--i) * 110ms) forwards;
+  --x: calc((var(--i) - 2) * 26px);
+}
+
+@keyframes heart-up {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x), 0) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.4), -110px) scale(1.2);
+  }
+}
+
+/* ---------- Partner card ---------- */
+.partner-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--white);
+  box-shadow: 0 1px 2px rgb(29 27 32 / 0.05), 0 6px 16px rgb(29 27 32 / 0.06);
+}
+
+.partner-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.partner-card__name {
+  display: block;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.partner-card__species {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.partner-card__rename {
+  padding: 6px 12px;
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.partner-rename {
+  display: flex;
+  gap: 6px;
+}
+
+.partner-rename input {
+  flex: 1;
+}
+
+.partner-rename button {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--red);
+  color: var(--white);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.partner-card__affection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.partner-hearts {
+  display: flex;
+  gap: 2px;
+  font-size: 20px;
+}
+
+.partner-hearts .is-full {
+  animation: quiz-pop 400ms ease;
+}
+
+.partner-card__level {
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.partner-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-strong);
+}
+
+.partner-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff8fb1, var(--red));
+  transition: width 600ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.partner-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+
+.partner-facts div {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.partner-facts dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.partner-facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.partner-card__tip {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.partner-release {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.partner-release-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff0ef;
+  font-size: 13px;
+}
+
+.partner-release-confirm span {
+  flex-basis: 100%;
+}
+
+.partner-release-confirm button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--white);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.partner-release-confirm button + button {
+  background: var(--white);
+  color: var(--ink);
+  border: 1.5px solid #e3ded9;
+}

@@ -1,11 +1,16 @@
 import rotomPhone from '../assets/icons/rotom-phone.webp'
+import usePartner from '../hooks/usePartner.js'
+import { canPetToday } from '../lib/partner.js'
 import Icon from './Icon.jsx'
 
 /**
- * The Pokédex app's tab bar: Home (start screen), Pokédex (list), Who's That? (mini-game),
- * My Team and Ask Rotom (a recommendation). `active`: 'dex' | 'quiz' | 'team'.
+ * The Pokédex app's tab bar: Home (start screen), Pokédex (list), Quiz (Who's That Pokémon?),
+ * Team, PC (your partner) and Rotom (Ask Rotom). `active`: 'dex' | 'quiz' | 'team' | 'pc'.
  */
 export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisabled = false }) {
+  const partner = usePartner()
+  // A dot on PC when there's something to do there: choose a partner, or today's visit.
+  const pcDot = !partner || canPetToday(partner)
   return (
     <nav className="tab-bar" aria-label="Dexly">
       <a className="tab-bar__item" href="#/">
@@ -32,7 +37,7 @@ export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisa
         aria-current={active === 'quiz' ? 'page' : undefined}
       >
         <Icon name="quiz" size={22} />
-        Who’s That?
+        Quiz
       </a>
       <a
         className={`tab-bar__item${active === 'team' ? ' is-active' : ''}`}
@@ -40,7 +45,18 @@ export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisa
         aria-current={active === 'team' ? 'page' : undefined}
       >
         <Icon name="team" size={22} />
-        My Team
+        Team
+      </a>
+      <a
+        className={`tab-bar__item${active === 'pc' ? ' is-active' : ''}`}
+        href="#/pc"
+        aria-current={active === 'pc' ? 'page' : undefined}
+      >
+        <span className="tab-bar__icon">
+          <Icon name="pc" size={22} />
+          {pcDot && <span className="tab-bar__dot" aria-label="Something new" />}
+        </span>
+        PC
       </a>
       <button
         type="button"
@@ -49,7 +65,7 @@ export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisa
         disabled={askDisabled}
       >
         <img src={rotomPhone} alt="" width="24" height="24" draggable="false" />
-        Ask Rotom
+        Rotom
       </button>
     </nav>
   )

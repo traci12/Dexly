@@ -4,6 +4,7 @@ import DexDetail from './screens/Dex/DexDetail.jsx'
 import DexList from './screens/Dex/DexList.jsx'
 import WhosThat from './screens/Quiz/WhosThat.jsx'
 import MyTeam from './screens/Team/MyTeam.jsx'
+import PartnerPC from './screens/PC/PartnerPC.jsx'
 import Welcome from './screens/Welcome/Welcome.jsx'
 
 export default function App() {
@@ -14,9 +15,10 @@ export default function App() {
   else if (screen === 'dex') page = <DexList />
   else if (screen === 'quiz') page = <WhosThat />
   else if (screen === 'team') page = <MyTeam />
+  else if (screen === 'pc') page = <PartnerPC />
   else page = <Welcome />
 
-  const onWelcome = !['dex', 'quiz', 'team'].includes(screen)
+  const onWelcome = !['dex', 'quiz', 'team', 'pc'].includes(screen)
   // Status bar: over the start screen, light for the Pokédex app's list, red over a Pokémon.
   const tone = onWelcome ? 'clear' : id ? 'red' : 'light'
   return (

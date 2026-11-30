@@ -45,7 +45,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Pokédex app:** the list looks like an app running on the Rotom Phone — light app bar
   (‹ Home, small DEXLY logo, Rotom Phone icon), large "Pokédex" title with a count, frosted
   search + generation bar that sticks under the status bar, app tiles, and a tab bar (Home,
-  Pokédex — tap again to jump to the top — Who's That?, My Team and Ask Rotom). Opens with an
+  Pokédex — tap again to jump to the top — Quiz, Team, PC and Rotom). Opens with an
   app-launch zoom.
 - **My Team** (`#/team`): up to 6 Pokémon (add the form you're viewing from its page, or from
   the empty slots with a quick search), saved on the device. Team weaknesses per attacking type
@@ -69,6 +69,14 @@ search by name or number and filter by generation. Each Pokémon's page has:
   built from its real data — its category and types plus a fun fact (size or weight compared to
   everyday things, or a line from its Pokédex entry). "Show me!" opens it, "Another!" asks
   again (`components/RotomPick.*`, `lib/rotomTalk.js`).
+- **Partner Pokémon & PC** (`#/pc`): Rotom offers three Poké Balls — Bulbasaur, Charmander,
+  Squirtle; open one to meet it, give it a nickname and "I choose you!" sends it to your PC box.
+  Visit and tap it once a day for affection (+10, +5 on a 3-day streak; 0–5 hearts, "Shy" →
+  "Best friends"). Missing 3 days in a row lowers affection (−15, again every further 3 days).
+  Its mood shows as an emoji (😍 😊 🤩 🙂 🥺 😢 😠, 😴 at night) and sets the box's look; the
+  closer you are, the more often it does something when you visit (peeks, waves, hums, brings a
+  berry, dances, nuzzles). Rotom narrates; a dot on the PC tab means today's visit is waiting
+  (`lib/partner.js`, `screens/PC/`).
 - **Dancing Rotom form:** at the bottom centre of the start screen, one of Rotom's forms (Heat,
   Wash, Frost, Fan, Mow — never the same as last visit) dances with its animated sprite
   (bounces, sways, shimmies, hops; no spins), sometimes strolls left or right, and now and then
