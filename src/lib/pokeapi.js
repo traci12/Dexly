@@ -9,22 +9,50 @@ export const spriteUrl = (id) => `${SPRITES}/${id}.png`
 export const artworkUrl = (id) => `${SPRITES}/other/official-artwork/${id}.png`
 
 /**
- * Adds PokéAPI's animated sprites (Pokémon Showdown GIFs) in front of each still image:
- * ".../official-artwork/666-polar.png" → ".../showdown/666-polar.gif",
- * ".../home/female/25.png" → ".../showdown/female/25.gif". If a GIF doesn't exist the image
- * falls through to the still artwork. `fallbackFrom` (where a style's own pictures end) is
- * moved to the matching position in the new list.
+ * Picture candidates for the current display options. Each still image gets its variants, tried
+ * in order of preference:
+ *   shiny + animated → shiny GIF, shiny still, normal GIF, normal still
+ *   shiny            → shiny still, normal still
+ *   animated         → normal GIF, normal still
+ * e.g. ".../official-artwork/666-polar.png" → ".../official-artwork/shiny/666-polar.png",
+ * ".../home/female/25.png" → ".../showdown/shiny/female/25.gif". Missing files fall through.
+ * A style's own pictures (before `fallbackFrom`) are all tried before the base form's, so a
+ * style never shows the wrong pattern; `fallbackFrom` is moved to match the new list.
  */
-export function withAnimation(candidates, fallbackFrom = null) {
+export function imageVariants(candidates, fallbackFrom = null, { animated = false, shiny = false } = {}) {
+  const parse = (url) => {
+    const m = url.match(/\/other\/(official-artwork|home)\/((?:female\/)?[\w-]+)\.png$/)
+    return m ? { kind: m[1], file: m[2] } : null
+  }
+  const variant = (url, { gif, shine }) => {
+    const p = parse(url)
+    if (!p) return gif || shine ? null : url
+    const shinyPart = shine ? 'shiny/' : ''
+    if (gif) return `${SPRITES}/other/showdown/${shinyPart}${p.file}.gif`
+    return `${SPRITES}/other/${p.kind}/${shinyPart}${p.file}.png`
+  }
+  const layers = [
+    ...(shiny && animated ? [{ gif: true, shine: true }] : []),
+    ...(shiny ? [{ gif: false, shine: true }] : []),
+    ...(animated ? [{ gif: true, shine: false }] : []),
+    { gif: false, shine: false },
+  ]
+  const groups =
+    fallbackFrom !== null && fallbackFrom > 0
+      ? [candidates.slice(0, fallbackFrom), candidates.slice(fallbackFrom)]
+      : [candidates]
   const art = []
   let moved = null
-  candidates.forEach((url, i) => {
-    if (fallbackFrom !== null && i === fallbackFrom) moved = art.length
-    const match = url.match(/\/other\/(?:official-artwork|home)\/((?:female\/)?[\w-]+)\.png$/)
-    const gif = match ? `${SPRITES}/other/showdown/${match[1]}.gif` : null
-    for (const src of [gif, url]) if (src && !art.includes(src)) art.push(src)
+  groups.forEach((group, g) => {
+    if (g === 1) moved = art.length
+    for (const layer of layers) {
+      for (const url of group) {
+        const src = variant(url, layer)
+        if (src && !art.includes(src)) art.push(src)
+      }
+    }
   })
-  return { art, fallbackFrom: fallbackFrom === null ? null : moved }
+  return { art, fallbackFrom: fallbackFrom === null ? null : (moved ?? fallbackFrom) }
 }
 
 export const formatNumber = (id) => `#${String(id).padStart(4, '0')}`

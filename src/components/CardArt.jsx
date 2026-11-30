@@ -1,13 +1,16 @@
-import { artworkUrl, spriteUrl } from '../lib/pokeapi.js'
+import { artworkUrl, imageVariants, spriteUrl } from '../lib/pokeapi.js'
 
 // Official artwork (same quality as the detail page). `candidates` lets a form try its own
 // artwork first; the small sprite is only a last resort.
-export default function CardArt({ id, candidates = null, size = 96 }) {
-  const sources = [...(candidates ?? []), artworkUrl(id), spriteUrl(id)].filter(
+export default function CardArt({ id, candidates = null, size = 96, shiny = false }) {
+  const base = [...(candidates ?? []), artworkUrl(id), spriteUrl(id)].filter(
     (src, i, list) => src && list.indexOf(src) === i,
   )
+  // Shiny: try the shiny artwork first, falling back to the normal one.
+  const sources = shiny ? imageVariants(base, null, { shiny: true }).art : base
   return (
     <img
+      key={sources[0]}
       src={sources[0]}
       alt=""
       width={size}

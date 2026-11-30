@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 
 import gigantamaxIcon from '../../assets/icons/gigantamax.webp'
 import megaIcon from '../../assets/icons/mega.webp'
+import shinyIcon from '../../assets/icons/shiny.webp'
 import Icon from '../../components/Icon.jsx'
 import { navigate } from '../../hooks/useHashRoute.js'
 import { playCry } from '../../lib/cry.js'
-import { formatNumber, loadPokemon, savedDexList, withAnimation } from '../../lib/pokeapi.js'
+import { formatNumber, imageVariants, loadPokemon, savedDexList } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
 import { typeStyle } from '../../lib/types.js'
 import Evolution from './Evolution.jsx'
@@ -45,6 +46,8 @@ export default function DexDetail({ id, initialForm = null }) {
   const [tab, setTab] = useState(memory.tab)
   // Animated sprites on/off — remembered across Pokémon and visits.
   const [animated, setAnimated] = useState(() => readPref('animated', false))
+  // Shiny colours on/off — also remembered.
+  const [shiny, setShiny] = useState(() => readPref('shiny', false))
   const list = savedDexList()
   const total = list?.items.length ?? 1025
 
@@ -191,6 +194,13 @@ export default function DexDetail({ id, initialForm = null }) {
     })
   }
 
+  const toggleShiny = () => {
+    setShiny((on) => {
+      writePref('shiny', !on)
+      return !on
+    })
+  }
+
   const chooseTab = (next) => {
     setTab(next)
     memory.tab = next
@@ -252,7 +262,7 @@ export default function DexDetail({ id, initialForm = null }) {
         </div>
 
         {gallery ? (
-          <Gallery {...gallery} name={data.name} animated={animated} />
+          <Gallery {...gallery} name={data.name} animated={animated} shiny={shiny} />
         ) : (
           <div className="gallery gallery--1" aria-hidden="true">
             <div className="gallery__item gallery__item--loading">
@@ -277,6 +287,16 @@ export default function DexDetail({ id, initialForm = null }) {
                 <span className="anim-switch__thumb" />
               </span>
               Animated
+            </button>
+            <button
+              type="button"
+              className="shiny-btn"
+              aria-pressed={shiny}
+              onClick={toggleShiny}
+              title={shiny ? 'Shiny colours on' : 'Shiny colours off'}
+            >
+              <span className="shiny-btn__icon" style={{ '--icon': `url(${shinyIcon})` }} aria-hidden="true" />
+              Shiny
             </button>
           </div>
         )}
@@ -353,6 +373,7 @@ export default function DexDetail({ id, initialForm = null }) {
               {tab === 'about' && <About data={data} shown={shown} generation={generation} />}
               {tab === 'evolution' && (
                 <Evolution
+                  shiny={shiny}
                   chainUrl={data.evolutionChain}
                   currentId={data.id}
                   // Highlight the form being viewed (null = the default form).
@@ -397,13 +418,16 @@ function Pill({ pressed, onClick, children }) {
 // Tries each image URL in turn (animated GIF if on, official artwork, HOME render) until one
 // loads. `fallbackFrom`: index where a style's own pictures end and the base form's begin.
 // GIFs are scaled up in whole steps (max 3×) with crisp pixels, keeping their relative sizes.
-function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240, animated = false }) {
+function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240, animated = false, shiny = false }) {
   const [index, setIndex] = useState(0)
   const [gifSize, setGifSize] = useState(null)
   const src = candidates[index]
   const isGif = src?.endsWith('.gif')
   const usedFallback = fallbackFrom !== null && fallbackFrom > 0 && index >= fallbackFrom
-  const noAnimation = animated && !isGif && !usedFallback
+  // Say what PokéAPI couldn't provide for this picture.
+  const missing = usedFallback
+    ? null
+    : [shiny && !src?.includes('/shiny/') && 'shiny', animated && !isGif && 'animation'].filter(Boolean)
 
   // Hidden until the GIF's real size is known, so it never flashes stretched.
   let style = isGif && !gifSize ? { opacity: 0 } : undefined
@@ -434,20 +458,23 @@ function Art({ candidates, alt, fallbackFrom = null, scale = 1, size = 240, anim
         }}
       />
       {usedFallback && <p className="entry-hero__note">No picture for this style in PokéAPI</p>}
-      {noAnimation && <p className="entry-hero__note">No animation in PokéAPI</p>}
+      {missing?.length > 0 && <p className="entry-hero__note">No {missing.join(' or ')} in PokéAPI</p>}
     </>
   )
 }
 
 // Labelled pictures side by side (gender pair, several Megas, several Gigantamax forms).
 // Tapping one selects it: its details show below and its cry plays.
-function Gallery({ items, selected, onSelect, name, animated }) {
+function Gallery({ items, selected, onSelect, name, animated, shiny }) {
   const size = items.length === 1 ? 220 : items.length === 2 ? 160 : items.length === 3 ? 112 : 96
   return (
     <div className={`gallery gallery--${Math.min(items.length, 4)}`} role="group" aria-label="Variants">
       {items.map((raw) => {
-        // With animation on, each picture tries its animated sprite first.
-        const item = animated ? { ...raw, ...withAnimation(raw.art, raw.fallbackFrom ?? null) } : raw
+        // Animated and/or shiny: each picture tries those versions first.
+        const item =
+          animated || shiny
+            ? { ...raw, ...imageVariants(raw.art, raw.fallbackFrom ?? null, { animated, shiny }) }
+            : raw
         return (
           <button
             key={item.key}
@@ -465,6 +492,7 @@ function Gallery({ items, selected, onSelect, name, animated }) {
                 scale={item.scale ?? 1}
                 fallbackFrom={item.fallbackFrom ?? null}
                 animated={animated}
+                shiny={shiny}
               />
             </span>
             <span className="gallery__label">{item.label}</span>

@@ -1175,3 +1175,42 @@
   outline: 2px solid var(--yellow);
   outline-offset: 2px;
 }
+
+/* ---------- Shiny button (icon tinted via mask so it follows the text colour) ---------- */
+.anim-switch-row {
+  gap: 8px;
+}
+
+.shiny-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.shiny-btn__icon {
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.shiny-btn[aria-pressed='true'] {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 0 12px rgb(255 210 63 / 0.6);
+}
+
+.shiny-btn:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}

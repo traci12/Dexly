@@ -13,6 +13,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Animated switch:** shows PokéAPI's animated sprites (Pokémon Showdown GIFs) for whatever is
   on screen — form, style, gender, Mega, Gigantamax — falling back to the still artwork when
   there's no animation. Remembered between visits.
+- **Shiny button:** switches the picture box and evolution chart to shiny colours (official
+  artwork, HOME renders, and animated sprites when Animated is on), falling back to the normal
+  picture when PokéAPI has no shiny version. Remembered between visits.
 - **Background music:** an original 8-bit loop ("Dexly Adventure") synthesised live with the
   Web Audio API (no audio file). Starts on the first tap, ♪ button to turn it off (remembered),
   dips while a Pokémon cry plays, pauses when the tab is hidden.

@@ -10,7 +10,7 @@ const MAX_METHODS = 3
 const contains = (node, id, form) =>
   (node.id === id && (node.form?.key ?? null) === form) || node.children.some((c) => contains(c, id, form))
 
-export default function Evolution({ chainUrl, currentId, currentForm = null }) {
+export default function Evolution({ chainUrl, currentId, currentForm = null, shiny = false }) {
   const [result, setResult] = useState({ status: chainUrl ? 'loading' : 'none' })
   const [attempt, setAttempt] = useState(0)
 
@@ -49,7 +49,7 @@ export default function Evolution({ chainUrl, currentId, currentForm = null }) {
   const roots = [...result.roots].sort(
     (a, b) => contains(b, currentId, currentForm) - contains(a, currentId, currentForm),
   )
-  const current = { id: currentId, form: currentForm }
+  const current = { id: currentId, form: currentForm, shiny }
   const evolves = roots.some((r) => r.children.length > 0)
 
   return (
@@ -132,7 +132,7 @@ function EvoCard({ node, current }) {
         if (!isCurrent) playCry(pokemonId, cryUrl(pokemonId))
       }}
     >
-      <CardArt id={pokemonId} candidates={node.form?.art} size={72} />
+      <CardArt id={pokemonId} candidates={node.form?.art} size={72} shiny={current.shiny} />
       <span className="evo__num">{formatNumber(node.id)}</span>
       <span className="evo__name">{formatName(node.name)}</span>
       {node.form && <span className="evo__form">{node.form.label}</span>}
