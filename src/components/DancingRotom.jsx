@@ -23,104 +23,156 @@ function pickForm() {
   return form
 }
 
-// Dance moves (Web Animations keyframes on the sprite). Spins come up often.
+// Dance moves on the spot (Web Animations keyframes on the sprite). No spins.
 const MOVES = {
   bounce: { duration: 700, frames: ['translateY(0)', 'translateY(-16px)', 'translateY(0)', 'translateY(-9px)', 'translateY(0)'] },
-  sway: { duration: 900, frames: ['rotate(0)', 'rotate(-14deg)', 'rotate(12deg)', 'rotate(-6deg)', 'rotate(0)'] },
-  spin: { duration: 650, frames: ['rotate(0)', 'rotate(360deg)'], easing: 'cubic-bezier(0.45, 0, 0.25, 1)' },
-  twirl: { duration: 760, frames: ['rotateY(0)', 'rotateY(360deg)'], easing: 'cubic-bezier(0.45, 0, 0.25, 1)' },
-  hopSpin: {
-    duration: 820,
-    frames: ['translateY(0) rotate(0)', 'translateY(-30px) rotate(180deg)', 'translateY(0) rotate(360deg)'],
-  },
+  sway: { duration: 900, frames: ['rotate(0)', 'rotate(-12deg)', 'rotate(10deg)', 'rotate(-5deg)', 'rotate(0)'] },
   shimmy: { duration: 520, frames: ['translateX(0)', 'translateX(-8px)', 'translateX(8px)', 'translateX(-6px)', 'translateX(6px)', 'translateX(0)'] },
   squash: { duration: 560, frames: ['scale(1, 1)', 'scale(1.18, 0.82)', 'scale(0.88, 1.14)', 'scale(1, 1)'] },
+  hop: { duration: 520, frames: ['translateY(0) scale(1, 1)', 'translateY(-24px) scale(0.94, 1.08)', 'translateY(0) scale(1.1, 0.9)', 'translateY(0) scale(1, 1)'] },
+  bob: { duration: 800, frames: ['translateY(0) rotate(0)', 'translateY(-6px) rotate(-6deg)', 'translateY(0) rotate(0)', 'translateY(-6px) rotate(6deg)', 'translateY(0) rotate(0)'] },
 }
-const PLAYLIST = ['bounce', 'sway', 'spin', 'twirl', 'hopSpin', 'shimmy', 'squash', 'spin', 'twirl', 'hopSpin']
+const DANCES = Object.keys(MOVES)
+// While walking: a bouncy little step, repeated.
+const STEP = { duration: 300, frames: ['translateY(0) rotate(-3deg)', 'translateY(-7px) rotate(0deg)', 'translateY(0) rotate(3deg)'] }
+
+const rand = (min, max) => min + Math.random() * (max - min)
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * One of Rotom's forms, picked at random on each visit, dancing under GET STARTED with its
- * animated sprite: bounces, sways, shimmies and — often — spins. Tap it for its cry (and an
- * extra spin). Always moves, like the rest of the start screen.
+ * One of Rotom's forms, picked at random on each visit, dancing at the bottom centre of the
+ * start screen with its animated sprite. Mostly it dances on the spot; sometimes it strolls a
+ * little left or right, and now and then it walks right off the screen and comes back.
+ * Tap it for its cry. Always moves, like the rest of the start screen.
  */
 export default function DancingRotom() {
   const [form] = useState(pickForm)
+  const stageRef = useRef(null)
+  const moverRef = useRef(null)
+  const faceRef = useRef(null)
   const spriteRef = useRef(null)
   const shadowRef = useRef(null)
-  const spinNowRef = useRef(() => {})
+  const tapRef = useRef(() => {})
 
   useEffect(() => {
+    const stage = stageRef.current
+    const mover = moverRef.current
+    const face = faceRef.current
     const sprite = spriteRef.current
     const shadow = shadowRef.current
     let alive = true
-    let current = null
-    let forced = null
+    let x = 0 // offset from the centre, px
+    let move = null
+    let walk = null
 
     const perform = (name) => {
-      const move = MOVES[name]
-      current?.cancel()
-      current = sprite.animate(
-        move.frames.map((transform) => ({ transform })),
-        { duration: move.duration, easing: move.easing ?? 'ease-in-out' },
+      const m = MOVES[name]
+      move?.cancel()
+      move = sprite.animate(
+        m.frames.map((transform) => ({ transform })),
+        { duration: m.duration, easing: 'ease-in-out' },
       )
-      // the shadow shrinks while it's in the air
-      if (name === 'bounce' || name === 'hopSpin') {
+      if (name === 'bounce' || name === 'hop') {
         shadow.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0.6)', opacity: 0.5 }, { transform: 'scaleX(1)' }], {
-          duration: move.duration,
+          duration: m.duration,
           easing: 'ease-in-out',
         })
       }
-      return current.finished.catch(() => {})
+      return move.finished.catch(() => {})
+    }
+
+    // Walk to `target` (px from the centre), facing the way it goes (sprites look left).
+    const walkTo = async (target, speed = 150) => {
+      const distance = Math.abs(target - x)
+      if (distance < 4) return
+      face.style.transform = target > x ? 'scaleX(-1)' : 'scaleX(1)'
+      const duration = Math.max(350, (distance / speed) * 1000)
+      move?.cancel()
+      move = sprite.animate(
+        STEP.frames.map((transform) => ({ transform })),
+        { duration: STEP.duration, direction: 'alternate', iterations: Math.ceil(duration / STEP.duration) },
+      )
+      walk = mover.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${target}px)` }], {
+        duration,
+        easing: 'ease-in-out',
+        fill: 'forwards',
+      })
+      await walk.finished.catch(() => {})
+      mover.style.transform = `translateX(${target}px)`
+      walk.cancel()
+      move.cancel()
+      x = target
     }
 
     async function dance() {
-      await new Promise((resolve) => setTimeout(resolve, 900)) // after the title has landed
+      await wait(1300) // after the title has landed
       while (alive) {
-        const name = forced ?? PLAYLIST[Math.floor(Math.random() * PLAYLIST.length)]
-        forced = null
-        await perform(name)
+        const half = stage.getBoundingClientRect().width / 2
+        const roam = Math.max(40, half - 90) // how far it strolls from the centre
+        const roll = Math.random()
+        if (roll < 0.12) {
+          // Off the screen… and back the same way.
+          const side = Math.random() < 0.5 ? -1 : 1
+          await walkTo(side * (half + 130), 190)
+          if (!alive) return
+          await wait(rand(700, 1800))
+          if (!alive) return
+          await walkTo(side * rand(0, roam * 0.5), 170)
+        } else if (roll < 0.35) {
+          // A short stroll, staying near the middle (drifts back towards the centre).
+          const target = Math.max(-roam, Math.min(roam, x * 0.4 + rand(-roam, roam) * 0.6))
+          await walkTo(target)
+        } else {
+          await perform(DANCES[Math.floor(Math.random() * DANCES.length)])
+        }
         if (!alive) return
-        await new Promise((resolve) => setTimeout(resolve, 120 + Math.random() * 380))
+        await wait(rand(100, 350))
       }
     }
 
-    spinNowRef.current = () => {
-      forced = null
-      perform(Math.random() < 0.5 ? 'spin' : 'hopSpin')
+    tapRef.current = () => {
+      if (!walk || walk.playState !== 'running') perform('hop')
     }
 
     dance()
     return () => {
       alive = false
-      current?.cancel()
+      move?.cancel()
+      walk?.cancel()
     }
   }, [])
 
   return (
-    <button
-      type="button"
-      className="rotom-dancer"
-      data-sfx="off"
-      aria-label={`${form.name}: play its cry`}
-      onClick={(event) => {
-        event.stopPropagation() // don't start the game
-        playCry(form.id)
-        spinNowRef.current()
-      }}
-    >
-      <span className="rotom-dancer__shadow" ref={shadowRef} aria-hidden="true" />
-      <span className="rotom-dancer__sprite" ref={spriteRef}>
-        <img
-          src={`${SPRITES}/other/showdown/${form.id}.gif`}
-          alt=""
-          crossOrigin="anonymous"
-          draggable="false"
-          onError={(event) => {
-            const img = event.currentTarget
-            if (!img.src.endsWith('.png')) img.src = artworkUrl(form.id)
+    <div className="rotom-dancer" ref={stageRef}>
+      <div className="rotom-dancer__mover" ref={moverRef}>
+        <button
+          type="button"
+          className="rotom-dancer__btn"
+          data-sfx="off"
+          aria-label={`${form.name}: play its cry`}
+          onClick={(event) => {
+            event.stopPropagation() // don't start the game
+            playCry(form.id)
+            tapRef.current()
           }}
-        />
-      </span>
-    </button>
+        >
+          <span className="rotom-dancer__shadow" ref={shadowRef} aria-hidden="true" />
+          <span className="rotom-dancer__face" ref={faceRef}>
+            <span className="rotom-dancer__sprite" ref={spriteRef}>
+              <img
+                src={`${SPRITES}/other/showdown/${form.id}.gif`}
+                alt=""
+                crossOrigin="anonymous"
+                draggable="false"
+                onError={(event) => {
+                  const img = event.currentTarget
+                  if (!img.src.endsWith('.png')) img.src = artworkUrl(form.id)
+                }}
+              />
+            </span>
+          </span>
+        </button>
+      </div>
+    </div>
   )
 }

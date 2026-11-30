@@ -141,32 +141,30 @@ export default function Welcome() {
       {/* Title screen */}
       {onTitle && (
         <>
-          <RoamingRotom floorRef={startButton} onTalkingChange={setTalking} />
+          {/* Rotom roams the whole screen; one of its forms dances at the bottom (new one each visit) */}
+          <RoamingRotom onTalkingChange={setTalking} />
+          <DancingRotom />
           <div className="title-screen">
             <DexlyLogo size="lg" heading />
 
-            <div className="title-screen__play">
-              <button
-                ref={startButton}
-                type="button"
-                className="press-start"
-                data-sfx="off"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  start()
-                }}
-              >
-                <span className="press-start__arrow" aria-hidden="true">
-                  ▶
-                </span>
-                Get started
-                <span className="press-start__arrow press-start__arrow--end" aria-hidden="true">
-                  ◀
-                </span>
-              </button>
-              {/* A random Rotom form dancing under GET STARTED (a new one each visit) */}
-              <DancingRotom />
-            </div>
+            <button
+              ref={startButton}
+              type="button"
+              className="press-start"
+              data-sfx="off"
+              onClick={(event) => {
+                event.stopPropagation()
+                start()
+              }}
+            >
+              <span className="press-start__arrow" aria-hidden="true">
+                ▶
+              </span>
+              Get started
+              <span className="press-start__arrow press-start__arrow--end" aria-hidden="true">
+                ◀
+              </span>
+            </button>
 
             <p className="title-screen__foot">© 2026 Dexly · Data from PokéAPI</p>
           </div>

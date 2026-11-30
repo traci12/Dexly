@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-import MusicButton from './MusicButton.jsx'
 import UpdateNotice from './UpdateNotice.jsx'
 import './PhoneShell.css'
 
@@ -46,9 +45,6 @@ export default function PhoneShell({ tone = 'red', homeTone = 'dark' }) {
       </div>
 
       <span className={`shell__home shell__home--${homeTone} shell-part`} aria-hidden="true" />
-      <div className="shell__music shell-part">
-        <MusicButton />
-      </div>
       {/* Rotom tells you when a new version of Dexly is ready (quicker on the start screen) */}
       <UpdateNotice seconds={tone === 'clear' ? 3 : 8} />
 

@@ -160,7 +160,7 @@
   position: absolute;
   left: 14px;
   right: 14px;
-  bottom: 84px; /* clear of the music button */
+  bottom: 22px;
   z-index: 2;
   min-height: 92px;
   padding: 22px 18px 16px;

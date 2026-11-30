@@ -28,7 +28,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Phone frame on every screen:** the app is shown inside a smartphone emulator in Rotom Phone
   colours — orange-red case with a thicker chin (DEXLY wordmark), electric-blue screen edge,
   side keys, lightning tabs (wide screens) — on a dark backdrop with a margin all round. Status
-  bar with the live time, camera island, home bar, music button inside the screen. The
+  bar with the live time, camera island and home bar. The
   installed app opens full screen (Android) and the theme colour is the dark backdrop, so the
   real status/navigation bars don't show red. The
   frame is a fixed overlay, so pages keep normal scrolling (`components/PhoneShell.*`).
@@ -41,9 +41,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (zap sound, bolt, sparks), sometimes zooming up close or crying. Tap it: flash, it jumps right
   up to the screen, cries, the phone buzzes (and vibrates where supported) and a game dialogue
   box types out its electric chatter; then it zips off again.
-- **Dancing Rotom form:** under GET STARTED, one of Rotom's forms (Heat, Wash, Frost, Fan, Mow
-  — never the same as last visit) dances with its animated sprite: bounces, sways, shimmies and
-  spins. Tap it for its cry and an extra spin.
+- **Dancing Rotom form:** at the bottom centre of the start screen, one of Rotom's forms (Heat,
+  Wash, Frost, Fan, Mow — never the same as last visit) dances with its animated sprite
+  (bounces, sways, shimmies, hops; no spins), sometimes strolls left or right, and now and then
+  walks off the screen and comes back. Tap it for its cry.
+- **Background music:** always on (starts with your first tap; browsers don't allow sound
+  before that). There's no music button.
 - **App updates, announced by Rotom:** the app checks for a newer version on every launch (a
   real "Checking for updates" start-up step), whenever you come back to it, when it gets back
   online and every 30 minutes. When one is ready, Rotom pops up with a dialogue box, then
