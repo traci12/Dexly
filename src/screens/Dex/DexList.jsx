@@ -5,7 +5,7 @@ import CardArt from '../../components/CardArt.jsx'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
 import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
-import { navigate } from '../../hooks/useHashRoute.js'
+import RotomPick from '../../components/RotomPick.jsx'
 import { queueCry } from '../../lib/cry.js'
 import { sfxHover } from '../../lib/sfx.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
@@ -41,6 +41,7 @@ export default function DexList() {
   const sentinel = useRef(null)
   // The first time this visit: the app "opens" like launching an app on the phone.
   const [opening] = useState(() => !memory.opened)
+  const [asking, setAsking] = useState(false) // Rotom's recommendation open
   useEffect(() => {
     memory.opened = true
   }, [])
@@ -126,15 +127,6 @@ export default function DexList() {
   }
 
   const activeGen = result.generations?.find((g) => g.id === gen)
-
-  // Random tab: a surprise Pokémon (from the current search / generation, if any match).
-  const openRandom = () => {
-    const pool = visible.length > 0 ? visible : (result.items ?? [])
-    if (pool.length === 0) return
-    const pick = pool[Math.floor(Math.random() * pool.length)]
-    queueCry(pick.id)
-    navigate(`/dex/${pick.id}`)
-  }
 
   return (
     <div className={`app dex-app${opening ? ' is-opening' : ''}`}>
@@ -297,11 +289,21 @@ export default function DexList() {
           <Icon name="grid" size={22} />
           Pokédex
         </a>
-        <button type="button" className="tab-bar__item" onClick={openRandom} disabled={result.status !== 'ready'}>
-          <Icon name="shuffle" size={22} />
-          Random
+        {/* Rotom recommends a Pokémon (from the current search / generation, if any match) */}
+        <button
+          type="button"
+          className={`tab-bar__item tab-bar__item--rotom${asking ? ' is-active' : ''}`}
+          onClick={() => setAsking(true)}
+          disabled={result.status !== 'ready'}
+        >
+          <img src={rotomPhone} alt="" width="24" height="24" draggable="false" />
+          Ask Rotom
         </button>
       </nav>
+
+      {asking && (
+        <RotomPick pool={visible.length > 0 ? visible : result.items} onClose={() => setAsking(false)} />
+      )}
     </div>
   )
 }

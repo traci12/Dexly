@@ -1,0 +1,247 @@
+/* "Ask Rotom" sheet in the Pokédex app: dims the screen, panel above the tab bar. */
+.rotom-pick {
+  position: fixed;
+  top: var(--screen-top);
+  left: var(--screen-x);
+  right: var(--screen-x);
+  bottom: var(--screen-bottom);
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 12px calc(var(--tab-h) + var(--home-h) + 10px);
+  background: rgb(29 27 32 / 0.38);
+  animation: pick-fade 200ms ease both;
+}
+
+.rotom-pick__panel {
+  position: relative;
+  width: 100%;
+  animation: pick-up 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Rotom peeking over the top-left of the panel */
+.rotom-pick__rotom {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 26px);
+  z-index: 2;
+  width: 150px;
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 8px rgb(143 220 247 / 0.7));
+  animation: pick-rotom 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.rotom-pick__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.2);
+  color: var(--white);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* The recommended Pokémon */
+.rotom-pick__mon {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 132px;
+  padding: 26px 16px 26px;
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(165deg, var(--red-light), var(--red) 60%, var(--red-dark));
+  color: var(--white);
+}
+
+.rotom-pick__art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.18);
+}
+
+.rotom-pick__art img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgb(60 6 8 / 0.35));
+  animation: pick-mon 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.rotom-pick__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-right: 28px; /* room for ✕ */
+}
+
+.rotom-pick__num {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+
+.rotom-pick__name {
+  overflow: hidden;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 26px;
+  line-height: 1.05;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rotom-pick__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.rotom-pick__types .type-badge {
+  padding: 3px 10px;
+  font-size: 11px;
+}
+
+/* Scanning: a light sweeping across a circle */
+.rotom-pick__scan {
+  position: relative;
+  display: block;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.15);
+}
+
+.rotom-pick__scan span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgb(143 220 247 / 0.7) 50%, transparent 100%);
+  animation: pick-scan 0.9s ease-in-out infinite;
+}
+
+/* Dialogue box, same style as Rotom's on the start screen */
+.rotom-pick__box {
+  position: relative;
+  margin-top: -14px;
+  padding: 22px 16px 14px;
+  border: 3px solid #3b0a10;
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px #ffd23f,
+    0 6px 0 #3b0a10,
+    0 16px 30px rgb(0 0 0 / 0.3);
+}
+
+.rotom-pick__tag {
+  position: absolute;
+  top: -15px;
+  left: 16px;
+  padding: 4px 14px 5px;
+  border: 3px solid #3b0a10;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--white);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rotom-pick__text {
+  min-height: 4.1em;
+  margin: 0;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.38;
+  letter-spacing: 0.02em;
+}
+
+.rotom-pick__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  animation: pick-fade 220ms ease both;
+}
+
+.rotom-pick__actions button {
+  padding: 9px 16px;
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.rotom-pick__go {
+  flex: 1;
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 3px 0 #3b0a10;
+}
+
+.rotom-pick__again {
+  background: var(--white);
+  color: var(--ink);
+}
+
+.rotom-pick__actions button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+@keyframes pick-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pick-up {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+
+@keyframes pick-rotom {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}
+
+@keyframes pick-mon {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+}
+
+@keyframes pick-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
