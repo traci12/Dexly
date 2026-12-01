@@ -5,6 +5,9 @@ import megaIcon from '../../assets/icons/mega.webp'
 import shinyIcon from '../../assets/icons/shiny.webp'
 import MovingGrid from '../../components/MovingGrid.jsx'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
+import DexMark from '../../components/DexMark.jsx'
+import useDexProgress from '../../hooks/useDexProgress.js'
+import { dexStatus } from '../../lib/dexProgress.js'
 import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
 import { goBack, replaceRoute } from '../../hooks/useHashRoute.js'
@@ -654,7 +657,10 @@ function EntryHead({ data, form, shown, style, types }) {
     <>
       <div className="entry-head">
         <div>
-          <span className="entry-head__num">No. {formatNumber(data.id).slice(1)}</span>
+          <span className="entry-head__num">
+            No. {formatNumber(data.id).slice(1)}
+            <EntryStatus id={data.id} />
+          </span>
           <h1 className="entry-head__name">{data.name}</h1>
           <p className="entry-head__genus">
             {isAltForm && <span className="entry-head__form">{form.label}</span>}
@@ -809,5 +815,18 @@ function EntrySkeleton() {
       <span className="skeleton skeleton--line" style={{ width: '85%' }} />
       <span className="skeleton skeleton--line" style={{ width: '70%' }} />
     </div>
+  )
+}
+
+// Caught / Seen, from your Adventure (Pokédex progress)
+function EntryStatus({ id }) {
+  const progress = useDexProgress()
+  const status = dexStatus(progress, id)
+  if (!status) return null
+  return (
+    <span className={`entry-status entry-status--${status}`}>
+      <DexMark status={status} size={13} label={false} />
+      {status === 'caught' ? 'Caught' : 'Seen'}
+    </span>
   )
 }

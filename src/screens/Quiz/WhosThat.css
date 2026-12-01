@@ -248,7 +248,8 @@
   color: var(--ink);
   box-shadow: 0 4px 0 #3b0a10;
   font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 17px;
+  font-size: clamp(13px, 4.6vw, 17px);
+  overflow-wrap: anywhere;
   letter-spacing: 0.02em;
   cursor: pointer;
   transition: transform 80ms ease, box-shadow 80ms ease, background 150ms ease, opacity 150ms ease;

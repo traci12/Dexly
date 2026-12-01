@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 
 import useBag from '../../hooks/useBag.js'
 import useBox from '../../hooks/useBox.js'
+import useDexProgress from '../../hooks/useDexProgress.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
+import { dexStatus, markSeen } from '../../lib/dexProgress.js'
+import { nextEvolution } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
@@ -114,6 +117,7 @@ export default function Adventure({ partner, items }) {
   const [bagOpen, setBagOpen] = useState(false)
   const [ballFx, setBallFx] = useState(null) // { id, stage: 'throw' | 'shake' | 'caught' | 'break', shake }
   useBox() // re-render when the Box changes (who you've caught)
+  const dexProgress = useDexProgress()
   const bag = useBag()
   const wildMoves = useRef(null) // promise of the wild Pokémon's moves
   const timers = useRef([])
@@ -221,6 +225,7 @@ export default function Adventure({ partner, items }) {
       setWild(found)
       setPhase('found')
       wildMoves.current = movesAt(found.item.id, found.level).catch(() => null)
+      markSeen(found.item.id)
       sfxEncounter(found.rarity)
       later(() => playCry(found.item.id), found.rarity === 'legendary' ? 1900 : 650)
       const wildName = formatName(found.item.name)
@@ -381,7 +386,7 @@ export default function Adventure({ partner, items }) {
     }
     later(() => {
       const before = partner
-      const gained = gainExp(exp)
+      const gained = gainExp(exp, { evolve: (id, level, affection) => nextEvolution(dexStats, id, level, affection) })
       sfxExp(0.9)
       const grew = gained.levelsGained ? ` ${name} grew to Lv. ${gained.level}!` : ''
       if (!won) {
@@ -513,8 +518,8 @@ export default function Adventure({ partner, items }) {
             <div className="field__box field__box--wild">
               <span className="field__name">
                 {formatName(wild.item.name)}
-                {ownsSpecies(wild.item.id) && (
-                  <img className="field__owned" src={itemSprite('poke-ball')} alt="Caught" title="You have one" width="30" height="30" />
+                {dexStatus(dexProgress, wild.item.id) === 'caught' && (
+                  <img className="field__owned" src={itemSprite('poke-ball')} alt="Caught before" title="Caught (in your Pokédex)" width="30" height="30" />
                 )}
                 {wild.rarity !== 'normal' && <span className="field__rare">{wild.rarity === 'legendary' ? '★ Legendary' : '★ Rare'}</span>}
               </span>
@@ -647,7 +652,7 @@ export default function Adventure({ partner, items }) {
               )}
               <span className="battle-bag__title">Bag · Poké Balls</span>
               {wild && ownsSpecies(wild.item.id) ? (
-                <p className="battle-bag__empty">You already have a {formatName(wild.item.name)} — one of each! Zzt.</p>
+                <p className="battle-bag__empty">{formatName(wild.item.name)} is already in your PC Box — one of each! Zzt.</p>
               ) : (
                 BALLS.filter((id) => bag.items[id]).map((id) => (
                   <button key={id} type="button" className="bag-item" onClick={() => choose({ ballId: id })} disabled={acting || !fight}>

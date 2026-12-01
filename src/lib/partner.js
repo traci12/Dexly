@@ -149,7 +149,11 @@ export function petPartner(now = new Date()) {
  * Add EXP from an adventure. Returns { levelsGained, level, evolved: { from, to } | null }.
  * Evolves (keeping the nickname) when it reaches its evolution level.
  */
-export function gainExp(amount) {
+/**
+ * Gain EXP; levels up and evolves. `evolve(id, level, affection)` → { to, name } | null says
+ * when a species evolves (lib/evolution.js); without it, the starters' evolutions above.
+ */
+export function gainExp(amount, { evolve } = {}) {
   if (!state || amount <= 0) return { levelsGained: 0, level: state?.level ?? START_LEVEL, evolved: null }
   let { level, exp, id, species } = state
   const startLevel = level
@@ -160,11 +164,20 @@ export function gainExp(amount) {
   }
   if (level >= MAX_LEVEL) exp = 0
   let evolved = null
-  // (several levels at once could pass two evolution levels)
-  while (EVOLUTIONS[id] && level >= EVOLUTIONS[id].at) {
-    evolved = { from: evolved?.from ?? species, to: EVOLUTIONS[id].name }
-    species = EVOLUTIONS[id].name
-    id = EVOLUTIONS[id].to
+  const evolutionOf = (speciesId) =>
+    evolve
+      ? evolve(speciesId, level, state.affection ?? 0)
+      : EVOLUTIONS[speciesId] && level >= EVOLUTIONS[speciesId].at
+        ? { to: EVOLUTIONS[speciesId].to, name: EVOLUTIONS[speciesId].name }
+        : null
+  // only on a level-up; several levels at once could pass two evolutions
+  for (let step = 0; level > startLevel && step < 2; step++) {
+    const next = evolutionOf(id)
+    if (!next) break
+    evolved = { from: evolved?.from ?? species, fromId: evolved?.fromId ?? id, to: next.name, toId: next.to }
+    // a nickname stays; the species name changes
+    species = next.name
+    id = next.to
   }
   save({ ...state, level, exp, id, species })
   return { levelsGained: level - startLevel, level, evolved }

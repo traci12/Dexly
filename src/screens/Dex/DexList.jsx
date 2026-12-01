@@ -4,6 +4,9 @@ import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import CardArt from '../../components/CardArt.jsx'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
+import DexMark from '../../components/DexMark.jsx'
+import useDexProgress from '../../hooks/useDexProgress.js'
+import { dexStatus } from '../../lib/dexProgress.js'
 import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
@@ -19,7 +22,15 @@ import { SORTS, statValue } from './sorts.js'
 import './Dex.css'
 
 // Kept between visits so coming back from an entry restores the filters and scroll position.
-const memory = { query: '', gen: null, type: null, sort: 'number', scrollY: 0, limit: 0, opened: false }
+const memory = { query: '', gen: null, type: null, sort: 'number', dex: null, scrollY: 0, limit: 0, opened: false }
+
+// The Pokédex filter (tap to cycle): everything, caught, seen but not caught, not seen yet
+const DEX_FILTERS = [
+  [null, 'All'],
+  ['caught', 'Caught'],
+  ['seen', 'Seen'],
+  ['unseen', 'Not seen'],
+]
 
 // Cards are drawn in batches as you scroll, instead of all 1025 at once.
 const BATCH = 60
@@ -44,6 +55,8 @@ export default function DexList() {
   const [gen, setGen] = useState(memory.gen)
   const [type, setType] = useState(memory.type)
   const [sortKey, setSortKey] = useState(memory.sort)
+  const [dexFilter, setDexFilter] = useState(memory.dex)
+  const progress = useDexProgress()
   const [sheet, setSheet] = useState(false) // type / sort sheet open
   const [limit, setLimit] = useState(Math.max(BATCH, memory.limit))
   const sentinel = useRef(null)
@@ -108,7 +121,9 @@ export default function DexList() {
       (item) =>
         (gen === null || item.gen === gen) &&
         (!q || matches(item, q)) &&
-        (type === null || dexStats?.types[item.id]?.includes(type)),
+        (type === null || dexStats?.types[item.id]?.includes(type)) &&
+        (dexFilter === null ||
+          (dexFilter === 'unseen' ? !dexStatus(progress, item.id) : dexStatus(progress, item.id) === dexFilter)),
     )
     if (sort.key === 'name') return list.sort((a, b) => a.name.localeCompare(b.name))
     if (sort.key !== 'number' && dexStats) {
@@ -116,7 +131,7 @@ export default function DexList() {
       return list.sort((a, b) => value(b) - value(a) || a.id - b.id)
     }
     return list
-  }, [result, query, gen, type, sortKey, dexStats])
+  }, [result, query, gen, type, sortKey, dexStats, dexFilter, progress])
   const sort = SORTS.find((o) => o.key === sortKey) ?? SORTS[0]
 
   // Draw the next batch when the bottom of the list comes near.
@@ -194,6 +209,12 @@ export default function DexList() {
           {result.status === 'loading' && 'Loading from PokéAPI…'}
           {result.status === 'error' && 'Connection failed'}
         </p>
+        {result.status === 'ready' && (
+          <p className="app-bar__progress">
+            <DexMark status="caught" label={false} /> Caught <b>{progress.caught.length}</b>
+            <DexMark status="seen" label={false} /> Seen <b>{progress.seen.length}</b>
+          </p>
+        )}
       </header>
 
       {/* Search and filters stay under the status bar while you scroll */}
@@ -277,6 +298,21 @@ export default function DexList() {
               Sort: {sort.label}
               <span aria-hidden="true">▾</span>
             </button>
+            <button
+              type="button"
+              className={`list-option${dexFilter ? ' is-set' : ''}`}
+              onClick={() => {
+                const at = DEX_FILTERS.findIndex(([key]) => key === dexFilter)
+                const next = DEX_FILTERS[(at + 1) % DEX_FILTERS.length][0]
+                setDexFilter(next)
+                memory.dex = next
+                resetScroll()
+              }}
+              aria-label="Pokédex filter: tap to change"
+            >
+              {dexFilter && dexFilter !== 'unseen' && <DexMark status={dexFilter} label={false} />}
+              {DEX_FILTERS.find(([key]) => key === dexFilter)[1]}
+            </button>
             {!dexStats && <span className="list-options__wait">Loading types…</span>}
           </div>
         )}
@@ -308,7 +344,15 @@ export default function DexList() {
         )}
 
         {result.status === 'ready' && visible.length === 0 && (
-          <p className="dex-message">No Pokémon match “{query}”.</p>
+          <p className="dex-message">
+            {query.trim()
+              ? `No Pokémon match “${query}”.`
+              : dexFilter === 'caught'
+                ? 'None caught here yet: catch wild Pokémon in the PC’s Adventure!'
+                : dexFilter === 'seen'
+                  ? 'None seen here yet: scan for wild Pokémon in the PC’s Adventure!'
+                  : 'You’ve seen every Pokémon here!'}
+          </p>
         )}
 
         {result.status === 'ready' && visible.length > 0 && (
@@ -323,7 +367,10 @@ export default function DexList() {
                   // a soft blip as the pointer moves over cards (mouse / pen, not touch)
                   onPointerEnter={(event) => event.pointerType !== 'touch' && sfxHover(item.id)}
                 >
-                  <span className="dex-card__num">{formatNumber(item.id)}</span>
+                  <span className="dex-card__num">
+                    {formatNumber(item.id)}
+                    <DexMark status={dexStatus(progress, item.id)} />
+                  </span>
                   {sort.short && dexStats?.stats[item.id] && (
                     <span className="dex-card__stat">
                       {sort.short} <b>{statValue(sort, dexStats.stats[item.id])}</b>

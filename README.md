@@ -129,14 +129,25 @@ search by name or number and filter by generation. Each Pokémon's page has:
   PokéAPI's species table: 255 for Pidgey… 3 for legendaries), the ball (Great ×1.5, Ultra ×2)
   and a boost for low-level Pokémon (×3 at Lv. 3, fading by Lv. 13). The ball flies, draws the
   Pokémon in and shakes up to 3 times — "Gotcha!" or it breaks free and the wild Pokémon
-  attacks. **One of each species:** a Poké Ball icon marks wild Pokémon you already have, and
-  you can't throw at them. A catch gives full EXP (no money) and goes to the PC Box, keeping
+  attacks. A Poké Ball icon marks wild Pokémon already caught in your Pokédex. A catch gives full EXP (no money) and goes to the PC Box, keeping
   its level and the moves it battled with.
 - **Your Pokémon & switching partners:** the PC Box lists everyone you've caught; **Make
   partner** swaps one in (your partner goes into the Box). Each keeps its own level, EXP, moves,
   bond and rest timer; a caught Pokémon starts shy, so it may not always obey at first. Time
   spent in the Box doesn't count as missed visits. Releasing your partner makes the first
-  Pokémon in the Box your partner. (Only the starters evolve for now.)
+  Pokémon in the Box your partner.
+- **Evolution for every Pokémon** (`lib/evolution.js`, from PokéAPI's `pokemon_evolution` table):
+  when your partner levels up it evolves the way the games say — at a level (Caterpie at 7,
+  Magikarp at 20, Charmander at 16…), or with a strong bond (4+ hearts: Pichu, Eevee →
+  Espeon/Umbreon/Sylveon…). Evolutions that need a stone or a trade (Pikachu → Raichu, Kadabra →
+  Alakazam…) happen at Lv. 30 instead; where there's a choice (Eevee, Wurmple, Tyrogue) it's a
+  surprise. A nickname stays.
+- **Catch rule:** you can't catch a species you have right now (your partner or in your Box).
+  If yours evolved or you released it, you can catch that species again.
+- **Pokédex: seen & caught** (`lib/dexProgress.js`): Pokémon you meet in the Adventure are
+  *seen* (eye mark), ones you've had — your starter, catches, evolutions — are *caught* (Poké
+  Ball mark), on the list cards and on each entry, with totals under the Pokédex title and a
+  filter (All / Caught / Seen / Not seen). It never goes back, even after a release.
 - **Gifts:** once a day, tapping Rotom on the start screen gets you a present after it
   chatters — money, Poké Balls, Potions, now and then a Great/Ultra Ball or a Revive — and each
   Rotom form (Heat, Wash, Frost, Fan, Mow) gives its own daily present after its attack. Your

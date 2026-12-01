@@ -472,7 +472,7 @@ function CaughtList() {
       ) : (
         <ul className="caught__list">
           {box.map((p, i) => (
-            <li key={p.id} className="caught-card">
+            <li key={`${p.id}-${i}`} className="caught-card">
               <img src={`${SPRITES}/${p.id}.png`} alt="" width="96" height="96" loading="lazy" />
               <b>{partnerName(p)}</b>
               <span>Lv. {p.level}</span>
