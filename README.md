@@ -67,7 +67,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Animal Crossing's animals: each letter is a tiny synthesized syllable (its own note on a
   pentatonic scale, a vowel sound from formant filters, a ring modulator for the robot buzz),
   questions rise at the end, "Bzzt"/"Zzt" crackle, and the music dips while it talks. It's
-  quiet — about as loud as a button click — and stops when you tap to skip (`lib/voice.js`).
+  soft enough to sit under the music and stops when you tap to skip (`lib/voice.js`).
 - **Type filter & stat sort:** filter the list by type and sort it by number, name, total or
   any base stat (highest first), from a bottom sheet; cards show their types and the stat being
   sorted by. Types and stats for every species come from PokéAPI's data tables (2 small

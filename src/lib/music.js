@@ -393,7 +393,7 @@ export function renderInto(offline, loops = 1, id = 'theme') {
 
 // ---------- Live player ----------
 
-const VOLUME = 0.35
+const VOLUME = 0.5
 const LOOKAHEAD = 0.2 // seconds scheduled ahead
 let ctx = null
 let master = null
@@ -506,7 +506,7 @@ export function duckMusic(seconds = 1.6) {
   if (!ctx || !master || !wanted) return
   const now = ctx.currentTime
   master.gain.cancelScheduledValues(now)
-  master.gain.setTargetAtTime(VOLUME * 0.25, now, 0.05)
+  master.gain.setTargetAtTime(VOLUME * 0.3, now, 0.05)
   master.gain.setTargetAtTime(VOLUME, now + seconds, 0.3)
 }
 
