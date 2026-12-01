@@ -393,7 +393,7 @@ export function renderInto(offline, loops = 1, id = 'theme') {
 
 // ---------- Live player ----------
 
-const VOLUME = 0.5
+const VOLUME = 0.8
 const LOOKAHEAD = 0.2 // seconds scheduled ahead
 let ctx = null
 let master = null

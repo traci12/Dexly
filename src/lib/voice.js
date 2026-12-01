@@ -8,7 +8,7 @@ import { duckMusic } from './music.js'
 // "!" lines are a little higher, and Rotom's "Bzzt" / "Zzt" come out as a crackly buzz.
 // It plays quietly, under the music, clicks and cries.
 
-const VOLUME = 0.2 // the voice's own level (sound effects play at 0.55)
+const VOLUME = 0.35 // the voice's own level (sound effects play at 0.55)
 const BASE = 520 // Hz: Rotom's middle note
 const SCALE = [0, 2, 4, 7, 9, 12] // pentatonic steps, in semitones
 const FORMANTS = {
