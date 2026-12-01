@@ -8,7 +8,7 @@ import { duckMusic } from './music.js'
 // "!" lines are a little higher, and Rotom's "Bzzt" / "Zzt" come out as a crackly buzz.
 // It plays quietly, under the music, clicks and cries.
 
-const VOLUME = 0.35 // the voice's own level (sound effects play at 0.55)
+const VOLUME = 0.75 // the voice's own level (sound effects play at 0.55, cries at 0.28)
 const BASE = 520 // Hz: Rotom's middle note
 const SCALE = [0, 2, 4, 7, 9, 12] // pentatonic steps, in semitones
 const FORMANTS = {
@@ -31,7 +31,14 @@ function voiceOut() {
   if (!output) {
     output = ctx.createGain()
     output.gain.value = VOLUME
-    output.connect(ctx.destination)
+    // a limiter evens out the syllables so the voice is loud and clear without distorting
+    const limiter = ctx.createDynamicsCompressor()
+    limiter.threshold.value = -14
+    limiter.knee.value = 6
+    limiter.ratio.value = 8
+    limiter.attack.value = 0.002
+    limiter.release.value = 0.12
+    output.connect(limiter).connect(ctx.destination)
   }
   if (!line) {
     line = ctx.createGain()

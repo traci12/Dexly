@@ -393,7 +393,7 @@ export function renderInto(offline, loops = 1, id = 'theme') {
 
 // ---------- Live player ----------
 
-const VOLUME = 0.8
+const VOLUME = 1.3
 const LOOKAHEAD = 0.2 // seconds scheduled ahead
 let ctx = null
 let master = null
@@ -431,7 +431,14 @@ function ensureMusic() {
   if (!ctx) return
   master = ctx.createGain()
   master.gain.value = 0
-  master.connect(ctx.destination)
+  // a gentle limiter, so the music can be loud without distorting
+  const limiter = ctx.createDynamicsCompressor()
+  limiter.threshold.value = -12
+  limiter.knee.value = 8
+  limiter.ratio.value = 6
+  limiter.attack.value = 0.004
+  limiter.release.value = 0.2
+  master.connect(limiter).connect(ctx.destination)
   loadSong(current)
 }
 

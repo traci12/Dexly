@@ -223,7 +223,7 @@ export default function Adventure({ partner, items }) {
     setPhase('battle')
     setActing(true)
     sfxBattleStart()
-    say(`Go, ${name}!`, false)
+    say(`Go, ${name}!`)
     const foeMoves = await within(wildMoves.current ?? Promise.resolve(null), 4000)
     const start = createBattle({
       partner: { name, level: partner.level, types: partnerTypes, stats: partnerStats, moves: myMoves?.length ? myMoves : basicMoves(partnerTypes) },
@@ -235,13 +235,13 @@ export default function Adventure({ partner, items }) {
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     later(() => {
       setActing(false)
-      say(`What will ${name} do?`, false)
+      say(`What will ${name} do?`)
     }, 700)
   }
 
   // Show one thing that happened in a turn: the message, HP, a hit, a sound.
   const showEvent = (event) => {
-    say(event.text, false)
+    say(event.text)
     setHp({ partner: event.hpPartner, wild: event.hpWild })
     switch (event.kind) {
       case 'skip':
@@ -296,7 +296,7 @@ export default function Adventure({ partner, items }) {
       } else if (next.over) finish(next.over === 'won')
       else {
         setActing(false)
-        say(`What will ${name} do?`, false)
+        say(`What will ${name} do?`)
       }
     }, at)
   }
