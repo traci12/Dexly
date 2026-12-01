@@ -258,6 +258,15 @@ function arriving(p, now = new Date()) {
   return { ...withLevel(p), penalties: Math.floor(missed / 3), lastChange: null }
 }
 
+/** Evolve one of your Pokémon (an evolution item or Link Cable): 'partner' or a Box index. */
+export function evolveOwned(which, to, name) {
+  if (which === 'partner') {
+    if (state) save({ ...state, id: to, species: name })
+  } else if (box[which]) {
+    saveBox(box.map((p, i) => (i === which ? { ...p, id: to, species: name } : p)))
+  }
+}
+
 /** Make the Pokémon at `index` in the Box your partner; your partner goes into the Box. */
 export function switchPartner(index) {
   const next = box[index]

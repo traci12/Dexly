@@ -9,7 +9,7 @@ import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
 import { dexStatus, markSeen } from '../../lib/dexProgress.js'
-import { nextEvolution } from '../../lib/evolution.js'
+import { nextEvolution, timeOfDay } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
@@ -386,7 +386,11 @@ export default function Adventure({ partner, items }) {
     }
     later(() => {
       const before = partner
-      const gained = gainExp(exp, { evolve: (id, level, affection) => nextEvolution(dexStats, id, level, affection) })
+      // evolving on a level-up: by level, bond, day or night, or a Fairy-type move (Sylveon)
+      const moveTypes = (myMoves ?? []).map((m) => m.type)
+      const gained = gainExp(exp, {
+        evolve: (id, level, affection) => nextEvolution(dexStats, id, level, { affection, moveTypes, time: timeOfDay() }),
+      })
       sfxExp(0.9)
       const grew = gained.levelsGained ? ` ${name} grew to Lv. ${gained.level}!` : ''
       if (!won) {
@@ -461,7 +465,13 @@ export default function Adventure({ partner, items }) {
 
       {/* The field: wild Pokémon top-right, your partner (from behind) bottom-left */}
       <div className={`field is-${phase}`}>
-        <span className="field__region">{regionName}</span>
+        <span className="field__region">
+          {regionName}
+          {/* your device's clock: some Pokémon only evolve by day or at night */}
+          <span className="field__daytime" title="Some Pokémon evolve only by day or at night">
+            {timeOfDay() === 'day' ? '☀ Day' : '☾ Night'}
+          </span>
+        </span>
 
         <RegionScene region={region} />
 

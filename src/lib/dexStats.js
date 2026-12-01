@@ -5,7 +5,7 @@ import { readCache, writeCache } from './cache.js'
 // data tables (3 small downloads, ≈170 KB) instead of 1025 API calls. Saved in localStorage and
 // refreshed monthly.
 const CSV = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv'
-const KEY = 'dexstats:4'
+const KEY = 'dexstats:5'
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
 
 // PokéAPI type ids → names
@@ -35,26 +35,82 @@ export function savedDexStats() {
   return saved?.types && saved?.species && saved?.evolutions ? saved : null
 }
 
+// Evolution items Dexly sells (PokéAPI item id → our item id): the stones and other evolution
+// items. Held items (Metal Coat, Razor Claw…) aren't in Dexly; Legends: Arceus' Linking Cord
+// counts as a trade (Dexly's Link Cable).
+const EVOLUTION_ITEMS = {
+  80: 'sun-stone',
+  81: 'moon-stone',
+  82: 'fire-stone',
+  83: 'thunder-stone',
+  84: 'water-stone',
+  85: 'leaf-stone',
+  107: 'shiny-stone',
+  108: 'dusk-stone',
+  109: 'dawn-stone',
+  885: 'ice-stone',
+  1174: 'sweet-apple',
+  1175: 'tart-apple',
+  2109: 'syrupy-apple',
+  1311: 'cracked-pot',
+  2110: 'unremarkable-teacup',
+  2232: 'metal-alloy',
+  2230: 'black-augurite',
+  2231: 'peat-block',
+  2045: 'auspicious-armor',
+  1677: 'malicious-armor',
+}
+const LINKING_CORD = 2160
+
 // How each species evolves, from PokéAPI's pokemon_evolution table:
-// { [fromId]: [[toId, identifier, minimum level (0 if none), kind]] } where kind is 'level'
-// (at a level), 'friendship' (a strong bond) or 'other' (a stone, a trade… — see evolution.js).
-// cols: id, evolved_species_id, evolution_trigger_id, …, minimum_level (6), …, minimum_happiness (13)
+// { [fromId]: [[toId, identifier, rule], …] } with rule one of
+//   { k: 'level', level, time?, friendship?, moveType? }  on a level-up (time: 'day' | 'night';
+//                                                         friendship: needs a strong bond;
+//                                                         moveType: must know a move of it)
+//   { k: 'item', item }                                   using an evolution item
+//   { k: 'trade' }                                        using a Link Cable
+// Gimmick evolutions (spinning, held items, party members, places, rain, upside down, …) and
+// regional forms are left out.
+// cols: 0 id, 1 evolved_species_id, 2 trigger (1 level-up, 2 trade, 3 use-item), 3 game, 5 item,
+// 6 minimum_level, 7 gender, 8 location, 9 held_item, 10 time_of_day, 11 known_move,
+// 12 known_move_type, 13 minimum_happiness, 14 beauty, 15 affection, 16 physical stats,
+// 17 party_species, 18 party_type, 19 trade_species, 20 rain, 21 upside down, 22 multiplayer,
+// 23 special rock, 24 region, 25 required form, 26 evolved form, 27 used move, 28 move count,
+// 29 steps, 30 damage taken, 31 nature
 function evolutionTable(csv, from, names) {
   const rules = {}
-  for (const cols of rows(csv)) {
-    const to = Number(cols[1])
+  const add = (to, rule) => {
+    const list = (rules[to] ??= [])
+    if (!list.some((r) => JSON.stringify(r) === JSON.stringify(rule))) list.push(rule)
+  }
+  const on = (v) => Boolean(v) && v !== '0' && v !== 'False'
+  for (const c of rows(csv)) {
+    const to = Number(c[1])
     if (!from[to] || to > 1025) continue
-    const level = Number(cols[6]) || 0
-    const kind = level ? 'level' : Number(cols[13]) ? 'friendship' : 'other'
-    const rule = (rules[to] ??= { level: 0, kind: 'other' })
-    // a species can have several rows (one per game): the simplest one wins
-    if (kind === 'level' && (rule.kind !== 'level' || level < rule.level)) Object.assign(rule, { level, kind })
-    else if (kind === 'friendship' && rule.kind === 'other') rule.kind = 'friendship'
+    // regional forms (Alolan Raichu…) — a species' own default form has an id under 10000
+    if (on(c[24]) || Number(c[25]) > 10000 || Number(c[26]) > 10000) continue
+    const trigger = Number(c[2])
+    if (trigger === 2) add(to, { k: 'trade' })
+    else if (trigger === 3) {
+      const itemId = Number(c[5])
+      if (itemId === LINKING_CORD) add(to, { k: 'trade' })
+      else if (EVOLUTION_ITEMS[itemId]) add(to, { k: 'item', item: EVOLUTION_ITEMS[itemId] })
+    } else if (trigger === 1) {
+      const gimmick = [8, 9, 11, 14, 17, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30, 31].some((i) => on(c[i]))
+      const time = c[10]
+      if (gimmick || (time && time !== 'day' && time !== 'night')) continue
+      const rule = { k: 'level', level: Number(c[6]) || 0 }
+      if (time) rule.time = time
+      if (Number(c[13]) || Number(c[15])) rule.friendship = true
+      if (c[12]) rule.moveType = TYPE_IDS[Number(c[12])]
+      if (!rule.level && !rule.friendship && !rule.moveType) continue
+      add(to, rule)
+    }
   }
   const table = {}
-  for (const [to, rule] of Object.entries(rules)) {
+  for (const [to, list] of Object.entries(rules)) {
     const id = Number(to)
-    ;(table[from[id]] ??= []).push([id, names[id], rule.level, rule.kind])
+    for (const rule of list) (table[from[id]] ??= []).push([id, names[id], rule])
   }
   for (const list of Object.values(table)) list.sort((a, b) => a[0] - b[0])
   return table

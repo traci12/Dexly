@@ -1941,3 +1941,120 @@
   box-shadow: 0 2px 0 #3b0a10;
   cursor: pointer;
 }
+
+/* ---------- Evolution items (PC Box) ---------- */
+.evo-items {
+  display: grid;
+  gap: 8px;
+}
+
+.evo-item {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #fff8dc;
+  box-shadow: inset 0 0 0 2px #f1dc94;
+}
+
+.evo-item__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.evo-item__head img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+
+.evo-item__head b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+}
+
+.evo-item__head small {
+  font-weight: 800;
+}
+
+.evo-item__use {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 12px 4px 4px;
+  border: 2px solid #3b0a10;
+  border-radius: 12px;
+  background: #ffd23f;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(13px, 4vw, 15px);
+  text-align: left;
+  box-shadow: 0 2px 0 #3b0a10;
+  cursor: pointer;
+}
+
+.evo-item__use img {
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+}
+
+.evo-item__use small {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #3b0a10;
+  color: #fff;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.evo-item__none {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* the evolution itself: over the whole phone screen */
+.evo-scene {
+  position: fixed;
+  inset: calc(var(--screen-top) + var(--status-h)) var(--screen-x) var(--screen-bottom);
+  z-index: 900;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 10px;
+  padding: 16px 16px 24px;
+  background: rgb(29 27 32 / 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.evo-scene .evolve {
+  position: relative;
+  border-radius: 24px;
+}
+
+.evo-scene__line {
+  background: var(--white);
+}
+
+.evo-scene__tap {
+  justify-self: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  animation: evolve-pulse 0.8s ease-in-out infinite alternate;
+}
+
+.field__daytime {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  font-size: 0.85em;
+}

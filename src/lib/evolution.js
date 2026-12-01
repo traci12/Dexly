@@ -1,32 +1,46 @@
 import { formatName } from './pokeapi.js'
 
-// When a Pokémon evolves in Dexly (data from PokéAPI's evolution tables, see dexStats.js):
-// - by level (Charmander → Charmeleon at 16, Magikarp → Gyarados at 20): at that level;
-// - by friendship (Pichu → Pikachu, Eevee → Espeon…): on a level-up with a strong bond
-//   (4 hearts or more);
-// - anything else (a stone, a trade, special conditions — Pikachu → Raichu, Kadabra →
-//   Alakazam…): there are no stones or trades here, so it evolves at Lv. 30 instead.
-// Where there's a choice (Eevee, Wurmple, Tyrogue…), it's a surprise: one is picked at random.
+// When a Pokémon evolves in Dexly (rules from PokéAPI's evolution table, see dexStats.js):
+// - on a level-up: at its level (Charmander → Charmeleon at 16); some only by day or by night
+//   (Rockruff), some need a strong bond — 4 hearts or more (Pichu → Pikachu; Eevee → Espeon by
+//   day, Umbreon at night) — and Sylveon also needs Eevee to know a Fairy-type move;
+// - using an evolution stone or item from the Poké Mart (Eevee + Fire Stone → Flareon…);
+// - using a Link Cable: every trade evolution (Kadabra → Alakazam, Onix → Steelix…).
+// Where several level-up evolutions fit at once (Wurmple, Tyrogue), it's a surprise.
 
-export const OTHER_EVOLUTION_LEVEL = 30
 export const FRIENDSHIP_AFFECTION = 80
 
-const pickOne = (list, random) => list[Math.floor(random() * list.length)]
+/** 'day' (6:00–17:59 on your device) or 'night'. */
+export const timeOfDay = (now = new Date()) => (now.getHours() >= 6 && now.getHours() < 18 ? 'day' : 'night')
 
-/** What species `id` evolves into now (at `level`, with `affection`), or null: { to, name }. */
-export function nextEvolution(dexStats, id, level, affection = 0, random = Math.random) {
-  const options = dexStats?.evolutions?.[id]
-  if (!options?.length) return null
-  const byLevel = options.filter((o) => o[3] === 'level')
-  let choice = null
-  if (byLevel.length) {
-    const lowest = Math.min(...byLevel.map((o) => o[2]))
-    if (level >= lowest) choice = pickOne(byLevel.filter((o) => o[2] === lowest), random)
-  } else {
-    const friendship = options.filter((o) => o[3] === 'friendship')
-    const other = options.filter((o) => o[3] === 'other')
-    if (friendship.length && affection >= FRIENDSHIP_AFFECTION) choice = pickOne(friendship, random)
-    else if (other.length && level >= OTHER_EVOLUTION_LEVEL) choice = pickOne(other, random)
-  }
-  return choice ? { to: choice[0], name: formatName(choice[1]) } : null
+const pickOne = (list, random) => list[Math.floor(random() * list.length)]
+const result = (option) => (option ? { to: option[0], name: formatName(option[1]) } : null)
+
+/**
+ * What species `id` evolves into on a level-up now, or null: { to, name }.
+ * `context`: { affection, moveTypes (types of the moves it knows), time ('day' | 'night') }.
+ */
+export function nextEvolution(dexStats, id, level, context = {}, random = Math.random) {
+  const { affection = 0, moveTypes = [], time = timeOfDay() } = context
+  const fits = (dexStats?.evolutions?.[id] ?? []).filter(([, , rule]) => {
+    if (rule.k !== 'level') return false
+    if (level < rule.level) return false
+    if (rule.time && rule.time !== time) return false
+    if (rule.friendship && affection < FRIENDSHIP_AFFECTION) return false
+    if (rule.moveType && !moveTypes.includes(rule.moveType)) return false
+    return true
+  })
+  // a more specific evolution wins (Eevee knowing a Fairy move becomes Sylveon, not Espeon)
+  const best = fits.filter(([, , r]) => r.moveType).length ? fits.filter(([, , r]) => r.moveType) : fits
+  return best.length ? result(pickOne(best, random)) : null
+}
+
+/** What species `id` becomes with evolution item `item`, or null: { to, name }. */
+export function itemEvolution(dexStats, id, item) {
+  return result((dexStats?.evolutions?.[id] ?? []).find(([, , rule]) => rule.k === 'item' && rule.item === item))
+}
+
+/** What species `id` becomes with a Link Cable (a trade evolution), or null: { to, name }. */
+export function tradeEvolution(dexStats, id) {
+  return result((dexStats?.evolutions?.[id] ?? []).find(([, , rule]) => rule.k === 'trade'))
 }

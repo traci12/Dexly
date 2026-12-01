@@ -1,7 +1,8 @@
 import { dayOf } from './partner.js'
 import { readPref, writePref } from './prefs.js'
 
-// Your Bag and Poké Dollars (₽): money from winning battles, everyday items from the Poké Mart,
+// Your Bag and Poké Dollars (₽): money from winning battles, items from the Poké Mart (everyday
+// items, plus evolution stones/items and the Link Cable, which only the Mart sells),
 // and gifts — Rotom (and each Rotom form) on the start screen once a day, and things your
 // partner finds now and then. Only common items: no Master Balls, Rare Candies or the like.
 
@@ -15,10 +16,39 @@ export const ITEMS = {
   'super-potion': { name: 'Super Potion', price: 700, kind: 'heal', heal: 60, about: 'Restores 60 HP in battle.' },
   'hyper-potion': { name: 'Hyper Potion', price: 1500, kind: 'heal', heal: 120, about: 'Restores 120 HP in battle.' },
   revive: { name: 'Revive', price: 2000, kind: 'revive', about: 'Wakes your partner right up: no waiting for Chansey.' },
+  // Evolution stones and items, and the Link Cable: Poké Mart only (never gifts or finds)
+  'fire-stone': { name: 'Fire Stone', price: 3000, kind: 'stone', about: 'Evolves Vulpix, Growlithe, Eevee and others.' },
+  'water-stone': { name: 'Water Stone', price: 3000, kind: 'stone', about: 'Evolves Poliwhirl, Shellder, Staryu, Eevee and others.' },
+  'thunder-stone': { name: 'Thunder Stone', price: 3000, kind: 'stone', about: 'Evolves Pikachu, Eevee, Magneton, Eelektrik and others.' },
+  'leaf-stone': { name: 'Leaf Stone', price: 3000, kind: 'stone', about: 'Evolves Gloom, Weepinbell, Exeggcute, Eevee and others.' },
+  'ice-stone': { name: 'Ice Stone', price: 3000, kind: 'stone', about: 'Evolves Eevee, Crabrawler, Cetoddle and others.' },
+  'moon-stone': { name: 'Moon Stone', price: 3000, kind: 'stone', about: 'Evolves Clefairy, Jigglypuff, Nidorina, Nidorino and others.' },
+  'sun-stone': { name: 'Sun Stone', price: 3000, kind: 'stone', about: 'Evolves Gloom, Sunkern, Cottonee, Petilil and Helioptile.' },
+  'shiny-stone': { name: 'Shiny Stone', price: 3000, kind: 'stone', about: 'Evolves Togetic, Roselia, Minccino and Floette.' },
+  'dusk-stone': { name: 'Dusk Stone', price: 3000, kind: 'stone', about: 'Evolves Murkrow, Misdreavus, Lampent and Doublade.' },
+  'dawn-stone': { name: 'Dawn Stone', price: 3000, kind: 'stone', about: 'Evolves Kirlia into Gallade and Snorunt into Froslass.' },
+  'sweet-apple': { name: 'Sweet Apple', price: 3000, kind: 'evo', about: 'Evolves Applin into Appletun.' },
+  'tart-apple': { name: 'Tart Apple', price: 3000, kind: 'evo', about: 'Evolves Applin into Flapple.' },
+  'syrupy-apple': { name: 'Syrupy Apple', price: 3000, kind: 'evo', about: 'Evolves Applin into Dipplin.' },
+  'cracked-pot': { name: 'Cracked Pot', price: 3000, kind: 'evo', about: 'Evolves Sinistea into Polteageist.' },
+  'unremarkable-teacup': { name: 'Unremarkable Teacup', price: 3000, kind: 'evo', about: 'Evolves Poltchageist into Sinistcha.' },
+  'metal-alloy': { name: 'Metal Alloy', price: 3000, kind: 'evo', about: 'Evolves Duraludon into Archaludon.' },
+  'black-augurite': { name: 'Black Augurite', price: 3000, kind: 'evo', about: 'Evolves Scyther into Kleavor.' },
+  'peat-block': { name: 'Peat Block', price: 3000, kind: 'evo', about: 'Evolves Ursaring into Ursaluna.' },
+  'auspicious-armor': { name: 'Auspicious Armor', price: 3000, kind: 'evo', about: 'Evolves Charcadet into Armarouge.' },
+  'malicious-armor': { name: 'Malicious Armor', price: 3000, kind: 'evo', about: 'Evolves Charcadet into Ceruledge.' },
+  'link-cable': {
+    name: 'Link Cable',
+    price: 3000,
+    kind: 'cable',
+    sprite: 'linking-cord',
+    about: 'Triggers a trade evolution: Kadabra, Machoke, Graveler, Haunter, Onix, Scyther…',
+  },
 }
+export const EVOLUTION_KINDS = new Set(['stone', 'evo', 'cable'])
 export const MART = Object.keys(ITEMS)
 
-export const itemSprite = (id) => `${ITEM_SPRITES}/${id}.png`
+export const itemSprite = (id) => `${ITEM_SPRITES}/${ITEMS[id]?.sprite ?? id}.png`
 export const formatMoney = (n) => `₽${Math.max(0, Math.round(n)).toLocaleString('en-US')}`
 
 const EMPTY = { money: 0, items: {}, gifts: {}, finds: { day: null, count: 0, last: 0 }, last: null }

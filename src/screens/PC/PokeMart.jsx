@@ -5,7 +5,14 @@ import useTypewriter from '../../hooks/useTypewriter.js'
 import { buy, formatMoney, ITEMS, itemSprite, MART } from '../../lib/bag.js'
 import { sfxGift, sfxGrumble } from '../../lib/sfx.js'
 
-const KIND_LABEL = { ball: 'Poké Balls', heal: 'Medicine', revive: 'Medicine' }
+const KIND_LABEL = {
+  ball: 'Poké Balls',
+  heal: 'Medicine',
+  revive: 'Medicine',
+  stone: 'Evolution stones',
+  evo: 'Evolution items',
+  cable: 'Trade evolution',
+}
 
 /** The Poké Mart: spend the Poké Dollars you win in battles on everyday items. */
 export default function PokeMart() {
@@ -64,7 +71,7 @@ export default function PokeMart() {
                 <button type="button" onClick={() => purchase(id, 1)} disabled={bag.money < item.price} data-sfx="off">
                   Buy
                 </button>
-                {item.kind !== 'revive' && (
+                {(item.kind === 'ball' || item.kind === 'heal') && (
                   <button
                     type="button"
                     className="is-five"
@@ -80,7 +87,10 @@ export default function PokeMart() {
           ]
         })}
       </ul>
-      <p className="mart__note">Everyday items only — rare ones like Master Balls aren’t sold here.</p>
+      <p className="mart__note">
+        Evolution stones, items and the Link Cable are sold only here — use them from the PC Box. No rare items like
+        Master Balls.
+      </p>
     </section>
   )
 }

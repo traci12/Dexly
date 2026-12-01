@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import Adventure from './Adventure.jsx'
+import EvolveItems, { EvolveSceneHost } from './EvolveItems.jsx'
 import PokeMart from './PokeMart.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import useBag from '../../hooks/useBag.js'
@@ -101,6 +102,7 @@ export default function PartnerPC() {
             ) : (
               <PCBox key={partner.id} partner={partner} />
             )}
+            <EvolveSceneHost />
           </>
         ) : (
           <StarterChoice />
@@ -411,6 +413,7 @@ function PCBox({ partner }) {
         </dl>
         <KnownMoves partner={partner} />
         <BagSummary />
+        <EvolveItems partner={partner} />
         <p className="partner-card__tip">
           Visit once a day and tap {name} to grow your bond. Miss 3 days in a row and it will feel let down.
         </p>
