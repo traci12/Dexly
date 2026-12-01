@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 
 import { sfxBlip } from '../lib/sfx.js'
-import { speak, stopSpeaking } from '../lib/voice.js'
+import { rotomSyllable, speak, stopSpeaking } from '../lib/voice.js'
 
 /**
- * Types `text` out like a game's dialogue box, with an electric blip every other letter, and
- * (with `voice`) Rotom reads it aloud. Returns { shown, done, skip } — `skip()` shows the whole
- * text at once (the voice keeps talking).
+ * Types `text` out like a game's dialogue box; with `voice`, Rotom chatters along in its robotic
+ * gibberish (otherwise an electric blip every other letter). Returns { shown, done, skip } —
+ * `skip()` shows the whole text at once (and Rotom stops).
  */
 export default function useTypewriter(text, { speed = 30, delay = 150, voice = true } = {}) {
   const [state, setState] = useState({ text, count: 0 })
@@ -18,11 +18,15 @@ export default function useTypewriter(text, { speed = 30, delay = 150, voice = t
     const prev = text[count - 1]
     const wait = count === 0 ? delay : prev === '!' || prev === '…' || prev === '?' ? 140 : speed
     const timer = setTimeout(() => {
-      if (count % 2 === 0 && text[count] !== ' ') sfxBlip()
+      if (count % 2 === 0) {
+        // Rotom chatters along as it types (or plain blips when it isn't talking)
+        if (voice) rotomSyllable(text, count, (speed * 2) / 1000)
+        else if (text[count] !== ' ') sfxBlip()
+      }
       setState({ text, count: count + 1 })
     }, wait)
     return () => clearTimeout(timer)
-  }, [text, count, speed, delay])
+  }, [text, count, speed, delay, voice])
 
   // Rotom reads each new line aloud; stops when the line goes away.
   useEffect(() => {
@@ -34,6 +38,9 @@ export default function useTypewriter(text, { speed = 30, delay = 150, voice = t
   return {
     shown: text ? text.slice(0, count) : '',
     done: Boolean(text) && count >= text.length,
-    skip: () => setState({ text, count: text?.length ?? 0 }),
+    skip: () => {
+      stopSpeaking()
+      setState({ text, count: text?.length ?? 0 })
+    },
   }
 }

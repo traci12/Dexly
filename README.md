@@ -63,8 +63,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   you tap one of four names or say it into the microphone (speech recognition, forgiving
   matching), then it's revealed with its cry. Cry hint, skip, score, accuracy, streak and best
   streak (saved); the generation chips pick the pool (`screens/Quiz/`, `lib/listen.js`).
-- **Rotom's voice:** every Rotom dialogue is also read aloud in a pitched-up robot voice (the
-  device's speech synthesis), with the music dipping while he talks (`lib/voice.js`).
+- **Rotom's voice:** Rotom chatters along as its dialogue types out, in robotic gibberish like
+  Animal Crossing's animals: each letter is a tiny synthesized syllable (its own note on a
+  pentatonic scale, a vowel sound from formant filters, a ring modulator for the robot buzz),
+  questions rise at the end, "Bzzt"/"Zzt" crackle, and the music dips while it talks. It's
+  quiet — about as loud as a button click — and stops when you tap to skip (`lib/voice.js`).
 - **Type filter & stat sort:** filter the list by type and sort it by number, name, total or
   any base stat (highest first), from a bottom sheet; cards show their types and the stat being
   sorted by. Types and stats for every species come from PokéAPI's data tables (2 small

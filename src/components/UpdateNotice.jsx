@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 
 import { buzzPhone } from '../lib/buzz.js'
 import { SPRITES } from '../lib/pokeapi.js'
-import { sfxBlip, sfxZap } from '../lib/sfx.js'
+import { sfxZap } from '../lib/sfx.js'
 import { applyUpdate, onUpdateReady } from '../lib/update.js'
-import { speak } from '../lib/voice.js'
+import { rotomSyllable, speak } from '../lib/voice.js'
 import './UpdateNotice.css'
 
 const LINE = 'Bzzt! Zzt-zzt! A new Dexly update just arrived! I’ll fetch it for you… ⚡'
@@ -49,7 +49,7 @@ export default function UpdateNotice({ seconds = 8 }) {
     const step = () => {
       i += 1
       setText(line.slice(0, i))
-      if (i % 2 === 1 && line[i - 1] !== ' ') sfxBlip()
+      if (i % 2 === 1) rotomSyllable(line, i - 1)
       if (i < line.length) timer = setTimeout(step, line[i - 1] === '!' || line[i - 1] === '…' ? 150 : 32)
       else if (state === 'talking') {
         setLeft(secondsRef.current)

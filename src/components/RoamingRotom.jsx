@@ -4,8 +4,8 @@ import { getAudioContext } from '../lib/audio.js'
 import { buzzPhone } from '../lib/buzz.js'
 import { playCry, START_SCREEN_CRY } from '../lib/cry.js'
 import { artworkUrl, SPRITES } from '../lib/pokeapi.js'
-import { sfxBlip, sfxFlash, sfxZap } from '../lib/sfx.js'
-import { speak, stopSpeaking } from '../lib/voice.js'
+import { sfxFlash, sfxZap } from '../lib/sfx.js'
+import { rotomSyllable, speak, stopSpeaking } from '../lib/voice.js'
 import './RoamingRotom.css'
 
 const ROTOM = 479
@@ -184,6 +184,7 @@ export default function RoamingRotom({ avoidBottom = 0, floorRef = null, onTalki
         let timer = null
         const finish = () => {
           clearTimeout(timer)
+          stopSpeaking()
           dialogText.textContent = line
           dialog.classList.add('is-done')
           resolve()
@@ -193,7 +194,7 @@ export default function RoamingRotom({ avoidBottom = 0, floorRef = null, onTalki
           if (!alive) return resolve()
           i += 1
           dialogText.textContent = line.slice(0, i)
-          if (i % 2 === 1 && line[i - 1] !== ' ') sfxBlip()
+          if (i % 2 === 1) rotomSyllable(line, i - 1)
           if (i >= line.length) finish()
           else timer = setTimeout(step, line[i - 1] === '!' || line[i - 1] === '…' ? 160 : 42)
         }
