@@ -138,7 +138,7 @@ export function chooseWildMove(battle, random = Math.random) {
 }
 
 /**
- * Play one turn. `action` is { move: index } or { run: true }. Returns the next battle state and
+ * Play one turn. `action` is { move: index }, { item: { name, heal } } or { run: true }. Returns the next battle state and
  * the events to show, in order: { by, kind, text, m, crit, moveType, hpPartner, hpWild, faint }.
  * kind: 'move' (a hit), 'miss', 'skip', 'stat-up', 'stat-down', 'heal', 'info', 'faint', 'ran'.
  */
@@ -160,6 +160,15 @@ export function resolveTurn(state, action, random = Math.random) {
       return { battle, events }
     }
     push({ by: 'partner', kind: 'info', text: 'Can’t escape!' })
+    act('wild', wildMove)
+    return { battle, events }
+  }
+
+  // Use an item from the Bag (a Potion): it takes your turn, then the wild Pokémon moves.
+  if (action.item) {
+    const before = me.hp
+    me.hp = Math.min(me.maxHp, me.hp + action.item.heal)
+    push({ by: 'partner', kind: 'heal', text: `You used a ${action.item.name}! ${me.name} got back ${me.hp - before} HP!` })
     act('wild', wildMove)
     return { battle, events }
   }

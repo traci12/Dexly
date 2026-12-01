@@ -1,0 +1,86 @@
+import { useState } from 'react'
+
+import useBag from '../../hooks/useBag.js'
+import useTypewriter from '../../hooks/useTypewriter.js'
+import { buy, formatMoney, ITEMS, itemSprite, MART } from '../../lib/bag.js'
+import { sfxGift, sfxGrumble } from '../../lib/sfx.js'
+
+const KIND_LABEL = { ball: 'Poké Balls', heal: 'Medicine', revive: 'Medicine' }
+
+/** The Poké Mart: spend the Poké Dollars you win in battles on everyday items. */
+export default function PokeMart() {
+  const bag = useBag()
+  const [line, setLine] = useState('Bzzt! Welcome to the Poké Mart! Win battles in the Adventure to earn Poké Dollars. Zzt!')
+  const rotom = useTypewriter(line, { speed: 24 })
+
+  const purchase = (id, count) => {
+    const item = ITEMS[id]
+    if (!buy(id, count)) {
+      sfxGrumble()
+      setLine(`Zzt… you need ${formatMoney(item.price * count)} for that. Win some battles first! Bzzt!`)
+      return
+    }
+    sfxGift(true)
+    setLine(`Here you go: ${count} × ${item.name}! Thank you! Bzzt!`)
+  }
+
+  return (
+    <section className="mart" aria-label="Poké Mart">
+      <div className="mart__wallet">
+        <span className="mart__coin" aria-hidden="true">
+          ₽
+        </span>
+        <span className="mart__money">
+          <small>Poké Dollars</small>
+          {formatMoney(bag.money)}
+        </span>
+      </div>
+
+      <p className="adventure__line mart__rotom" aria-live="polite">
+        {rotom.shown}
+      </p>
+
+      <ul className="mart__list">
+        {MART.map((id, i) => {
+          const item = ITEMS[id]
+          const prev = i > 0 ? KIND_LABEL[ITEMS[MART[i - 1]].kind] : null
+          const heading = KIND_LABEL[item.kind] !== prev ? KIND_LABEL[item.kind] : null
+          const have = bag.items[id] ?? 0
+          return [
+            heading && (
+              <li key={`h-${heading}`} className="mart__heading">
+                {heading}
+              </li>
+            ),
+            <li key={id} className="mart-item">
+              <img className="mart-item__icon" src={itemSprite(id)} alt="" width="30" height="30" loading="lazy" />
+              <span className="mart-item__info">
+                <b>{item.name}</b>
+                <span>{item.about}</span>
+                <span className="mart-item__have">In your bag: {have}</span>
+              </span>
+              <span className="mart-item__buy">
+                <span className="mart-item__price">{formatMoney(item.price)}</span>
+                <button type="button" onClick={() => purchase(id, 1)} disabled={bag.money < item.price} data-sfx="off">
+                  Buy
+                </button>
+                {item.kind !== 'revive' && (
+                  <button
+                    type="button"
+                    className="is-five"
+                    onClick={() => purchase(id, 5)}
+                    disabled={bag.money < item.price * 5}
+                    data-sfx="off"
+                  >
+                    ×5
+                  </button>
+                )}
+              </span>
+            </li>,
+          ]
+        })}
+      </ul>
+      <p className="mart__note">Everyday items only — rare ones like Master Balls aren’t sold here.</p>
+    </section>
+  )
+}

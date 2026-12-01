@@ -368,8 +368,8 @@ export function startRest(now = new Date()) {
 }
 
 /** Rest finished: clear it (and the sad face). */
-export function finishRest(now = new Date()) {
-  if (!state?.restUntil || isResting(state, now)) return false
+export function finishRest(now = new Date(), { revive = false } = {}) {
+  if (!state?.restUntil || (!revive && isResting(state, now))) return false
   save({ ...state, restUntil: null, emotion: 'happy', emotionUntil: now.getTime() + EMOTION_MS })
   return true
 }
@@ -380,7 +380,7 @@ const ACTIONS = [
   { min: 0, emoji: '👀', anim: 'peek', text: '{n} peeks at you curiously.' },
   { min: 1, emoji: '👋', anim: 'hop', text: '{n} waves at you!' },
   { min: 2, emoji: '🎵', anim: 'sway', text: '{n} hums a happy little tune!' },
-  { min: 3, emoji: '🍓', anim: 'hop', text: '{n} found a berry and gives it to you!' },
+  { min: 3, emoji: '🍓', anim: 'hop', text: '{n} found a berry and munches it happily!' },
   { min: 4, emoji: '💃', anim: 'dance', text: '{n} does a happy dance for you!' },
   { min: 5, emoji: '💕', anim: 'nuzzle', text: '{n} nuzzles you! You two are best friends!' },
 ]

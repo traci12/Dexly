@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { getAudioContext } from '../lib/audio.js'
+import { dailyRotomGift, describeGift } from '../lib/bag.js'
 import { buzzPhone } from '../lib/buzz.js'
 import { playCry, START_SCREEN_CRY } from '../lib/cry.js'
 import { artworkUrl, SPRITES } from '../lib/pokeapi.js'
@@ -220,16 +221,27 @@ export default function RoamingRotom({ avoidBottom = 0, floorRef = null, onTalki
       dialog.classList.remove('is-done')
       dialogText.textContent = ''
       dialog.classList.add('is-open')
+      const pause = (ms) =>
+        new Promise((resolve) => {
+          const timer = setTimeout(resolve, ms)
+          advance = () => {
+            clearTimeout(timer)
+            resolve()
+          }
+        })
       const line = LINES[Math.floor(Math.random() * LINES.length)]
       speak(line)
       await typeLine(line)
-      await new Promise((resolve) => {
-        const timer = setTimeout(resolve, 1600)
-        advance = () => {
-          clearTimeout(timer)
-          resolve()
-        }
-      })
+      await pause(1600)
+      // Once a day, Rotom has a little present for you.
+      const gift = alive ? dailyRotomGift('rotom', 'Rotom') : null
+      if (gift) {
+        const giftLine = `Bzzt! I found something for you: ${describeGift(gift)}! Come back tomorrow for more! Zzt!`
+        dialog.classList.remove('is-done')
+        speak(giftLine)
+        await typeLine(giftLine)
+        await pause(2200)
+      }
       advance = null
       stopSpeaking()
       dialog.classList.remove('is-open')

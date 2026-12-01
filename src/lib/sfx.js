@@ -318,6 +318,20 @@ export function sfxStat(up = true) {
   }
 }
 
+/** You got an item or money: the classic little "item get" jingle (shorter for prize money). */
+export function sfxGift(short = false) {
+  const ctx = out()
+  if (!ctx) return
+  if (short) {
+    // coins: two bright pings
+    tone(ctx, { type: 'square', from: 1976, length: 0.07, volume: 0.05 })
+    tone(ctx, { type: 'square', from: 2637, at: 0.07, length: 0.16, volume: 0.05 })
+    return
+  }
+  tune(ctx, [[72, 1], [76, 1], [79, 1], [84, 2], [79, 1], [84, 3]], { beat: 0.085, type: 'square', volume: 0.055 })
+  tune(ctx, [[60, 3], [67, 3], [72, 3]], { beat: 0.085, type: 'triangle', volume: 0.06 })
+}
+
 /** Learned a new move: a short bright fanfare. */
 export function sfxLearn() {
   const ctx = out()

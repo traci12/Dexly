@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import DancingRotom from '../../components/DancingRotom.jsx'
+import { dailyRotomGift } from '../../lib/bag.js'
 import DexlyLogo from '../../components/DexlyLogo.jsx'
 import FormEffect from '../../components/FormEffect.jsx'
 import MovingGrid from '../../components/MovingGrid.jsx'
@@ -29,6 +30,9 @@ const prefersReducedMotion = () =>
 // disclaimer in a dialogue box (every launch; tap to speed up / go on), then shows a
 // game-style title screen with a blinking GET STARTED. Tap anywhere (or press Enter) to start.
 // While the roaming Rotom is talking, a tap only closes its dialogue.
+// Who gives the present when you tap a dancing Rotom form
+const FORM_NAMES = { heat: 'Heat Rotom', wash: 'Wash Rotom', frost: 'Frost Rotom', fan: 'Fan Rotom', mow: 'Mow Rotom' }
+
 export default function Welcome() {
   const [phase, setPhase] = useState('logo') // logo | booting | ready (boot done) | starting
   const [introPage, setIntroPage] = useState(0)
@@ -211,7 +215,13 @@ export default function Welcome() {
         <>
           {/* Rotom roams the whole screen; one of its forms dances at the bottom (new one each visit) */}
           <RoamingRotom onTalkingChange={setTalking} />
-          <DancingRotom onAttack={(type, from) => setFx({ type, from, key: Date.now() })} />
+          <DancingRotom
+            onAttack={(type, from) => {
+              setFx({ type, from, key: Date.now() })
+              // each Rotom form also has a present for you once a day (after its attack)
+              setTimeout(() => dailyRotomGift(type, FORM_NAMES[type] ?? 'Rotom'), 2200)
+            }}
+          />
           <div className="title-screen">
             <DexlyLogo size="lg" heading />
 

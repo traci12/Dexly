@@ -1,0 +1,154 @@
+import { dayOf } from './partner.js'
+import { readPref, writePref } from './prefs.js'
+
+// Your Bag and Poké Dollars (₽): money from winning battles, everyday items from the Poké Mart,
+// and gifts — Rotom (and each Rotom form) on the start screen once a day, and things your
+// partner finds now and then. Only common items: no Master Balls, Rare Candies or the like.
+
+const ITEM_SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items'
+
+export const ITEMS = {
+  'poke-ball': { name: 'Poké Ball', price: 200, kind: 'ball', about: 'A ball for catching wild Pokémon.' },
+  'great-ball': { name: 'Great Ball', price: 600, kind: 'ball', about: 'Catches Pokémon better than a Poké Ball.' },
+  'ultra-ball': { name: 'Ultra Ball', price: 800, kind: 'ball', about: 'Catches Pokémon better than a Great Ball.' },
+  potion: { name: 'Potion', price: 200, kind: 'heal', heal: 20, about: 'Restores 20 HP in battle.' },
+  'super-potion': { name: 'Super Potion', price: 700, kind: 'heal', heal: 60, about: 'Restores 60 HP in battle.' },
+  'hyper-potion': { name: 'Hyper Potion', price: 1500, kind: 'heal', heal: 120, about: 'Restores 120 HP in battle.' },
+  revive: { name: 'Revive', price: 2000, kind: 'revive', about: 'Wakes your partner right up: no waiting for Chansey.' },
+}
+export const MART = Object.keys(ITEMS)
+
+export const itemSprite = (id) => `${ITEM_SPRITES}/${id}.png`
+export const formatMoney = (n) => `₽${Math.max(0, Math.round(n)).toLocaleString('en-US')}`
+
+const EMPTY = { money: 0, items: {}, gifts: {}, finds: { day: null, count: 0, last: 0 }, last: null }
+let state = { ...EMPTY, ...readPref('bag', {}) }
+const listeners = new Set()
+
+function save(next) {
+  state = next
+  writePref('bag', next)
+  listeners.forEach((listener) => listener(next))
+}
+
+export const getBag = () => state
+export function subscribeBag(listener) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export const countOf = (id) => state.items[id] ?? 0
+
+/**
+ * Add money and/or items. `gift` = { money, items: { id: count } }; `from` names who it came
+ * from and `kind` how ('gift' from Rotom, 'find' by your partner, 'prize' for a battle) — both
+ * for the "You got…" toast.
+ */
+export function receive(gift, from = null, kind = 'gift') {
+  const items = { ...state.items }
+  for (const [id, n] of Object.entries(gift.items ?? {})) items[id] = (items[id] ?? 0) + n
+  save({
+    ...state,
+    money: state.money + (gift.money ?? 0),
+    items,
+    last: { ...gift, from, kind, at: Date.now() }, // the newest one, for the toast
+  })
+}
+
+/** Use up one of an item. Returns false if you have none. */
+export function spendItem(id) {
+  if (!countOf(id)) return false
+  save({ ...state, items: { ...state.items, [id]: countOf(id) - 1 } })
+  return true
+}
+
+/** Buy `count` of an item at the Poké Mart. Returns false if you can't afford it. */
+export function buy(id, count = 1) {
+  const cost = ITEMS[id].price * count
+  if (state.money < cost) return false
+  save({ ...state, money: state.money - cost, items: { ...state.items, [id]: countOf(id) + count } })
+  return true
+}
+
+/** Money for winning a battle (none for losing or running). */
+export function battlePrize(wild) {
+  const bonus = wild.rarity === 'legendary' ? 3 : wild.rarity === 'pseudo' ? 2 : 1
+  return Math.round((30 + wild.level * 15) * bonus)
+}
+
+// ---------- Gifts ----------
+
+const pick = (table, random) => {
+  const total = table.reduce((sum, [weight]) => sum + weight, 0)
+  let roll = random() * total
+  for (const [weight, make] of table) {
+    roll -= weight
+    if (roll <= 0) return make(random)
+  }
+  return table[0][1](random)
+}
+const between = (random, min, max) => min + Math.floor(random() * (max - min + 1))
+const roundTo = (n, step) => Math.round(n / step) * step
+
+// What Rotom (and its forms) hand out once a day
+const ROTOM_GIFTS = [
+  [30, (r) => ({ money: roundTo(between(r, 150, 600), 50) })],
+  [24, (r) => ({ items: { 'poke-ball': between(r, 2, 5) } })],
+  [9, (r) => ({ items: { 'great-ball': between(r, 1, 2) } })],
+  [4, () => ({ items: { 'ultra-ball': 1 } })],
+  [18, (r) => ({ items: { potion: between(r, 1, 3) } })],
+  [8, () => ({ items: { 'super-potion': 1 } })],
+  [2, () => ({ items: { 'hyper-potion': 1 } })],
+  [5, () => ({ items: { revive: 1 } })],
+]
+
+// What your partner digs up now and then (smaller)
+const PARTNER_FINDS = [
+  [34, (r) => ({ money: roundTo(between(r, 20, 200), 10) })],
+  [26, () => ({ items: { 'poke-ball': 1 } })],
+  [6, () => ({ items: { 'great-ball': 1 } })],
+  [24, () => ({ items: { potion: 1 } })],
+  [6, () => ({ items: { 'super-potion': 1 } })],
+  [2, () => ({ items: { revive: 1 } })],
+]
+
+/** Describe a gift: "3 Poké Balls", "₽250", "a Potion". */
+export function describeGift(gift) {
+  const parts = []
+  if (gift.money) parts.push(formatMoney(gift.money))
+  for (const [id, n] of Object.entries(gift.items ?? {})) {
+    const name = ITEMS[id]?.name ?? id
+    parts.push(n === 1 ? `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}` : `${n} ${name.replace(/Ball$/, 'Balls').replace(/Potion$/, 'Potions').replace(/Revive$/, 'Revives')}`)
+  }
+  return parts.join(' and ')
+}
+
+/**
+ * Rotom's daily gift on the start screen. `who` is 'rotom' or a form ('heat', 'wash', …):
+ * each gives once a day. Returns the gift, or null if that one already gave today.
+ */
+export function dailyRotomGift(who, label, now = new Date(), random = Math.random) {
+  const today = dayOf(now)
+  if (state.gifts[who] === today) return null
+  const gift = pick(ROTOM_GIFTS, random)
+  state = { ...state, gifts: { ...state.gifts, [who]: today } }
+  receive(gift, label)
+  return gift
+}
+
+export const MAX_FINDS_A_DAY = 5
+const FIND_GAP = 40 * 60 * 1000 // at least 40 minutes between finds
+
+/**
+ * Maybe your partner found something (call now and then). `chance` is the odds when a find is
+ * allowed (up to 5 a day, 40 minutes apart). Returns the find, or null.
+ */
+export function maybePartnerFind(name, chance = 0.25, now = new Date(), random = Math.random) {
+  const today = dayOf(now)
+  const finds = state.finds?.day === today ? state.finds : { day: today, count: 0, last: state.finds?.last ?? 0 }
+  if (finds.count >= MAX_FINDS_A_DAY || now.getTime() - finds.last < FIND_GAP || random() >= chance) return null
+  const gift = pick(PARTNER_FINDS, random)
+  state = { ...state, finds: { day: today, count: finds.count + 1, last: now.getTime() } }
+  receive(gift, name, 'find')
+  return gift
+}

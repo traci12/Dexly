@@ -696,7 +696,7 @@
 /* ---------- PC views: Box / Adventure ---------- */
 .pc-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
@@ -1397,4 +1397,305 @@
   font-size: 10.5px;
   font-weight: 600;
   opacity: 0.9;
+}
+
+/* ---------- Poké Mart ---------- */
+.mart {
+  display: grid;
+  gap: 12px;
+}
+
+.mart__wallet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #e3350d, #b51f0b);
+  color: #fff;
+  box-shadow: 0 4px 0 #3b0a10;
+}
+
+.mart__coin,
+.bag-money__coin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 3px solid #b07a00;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #ffd23f 55%, #e0a800);
+  color: #7a4f00;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.mart__money {
+  display: grid;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(22px, 7vw, 28px);
+  line-height: 1;
+}
+
+.mart__money small {
+  margin-bottom: 3px;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.mart__rotom {
+  font-size: clamp(13px, 4vw, 15px);
+}
+
+.mart__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mart__heading {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mart-item {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2.6vw, 12px);
+  padding: 10px clamp(8px, 3vw, 12px);
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.06), 0 6px 16px rgb(0 0 0 / 0.06);
+}
+
+.mart-item__icon {
+  flex: none;
+  width: clamp(36px, 11vw, 44px);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.mart-item__info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+  font-size: clamp(11px, 3.4vw, 12.5px);
+  color: var(--muted);
+}
+
+.mart-item__info b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(14px, 4.4vw, 16px);
+  color: var(--ink);
+}
+
+.mart-item__have {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mart-item__buy {
+  display: grid;
+  flex: none;
+  justify-items: stretch;
+  gap: 4px;
+}
+
+.mart-item__price {
+  font-size: clamp(12px, 3.7vw, 14px);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mart-item__buy button {
+  padding: 5px clamp(8px, 3vw, 14px);
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(12px, 3.7vw, 14px);
+  box-shadow: 0 2px 0 #3b0a10;
+  cursor: pointer;
+}
+
+.mart-item__buy button.is-five {
+  background: var(--white);
+}
+
+.mart-item__buy button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  box-shadow: none;
+}
+
+.mart__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- Bag in battle ---------- */
+.battle-moves__bottom {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+.battle-moves__bottom > * {
+  flex: 1;
+}
+
+.battle-bag {
+  scroll-margin-bottom: calc(var(--tab-h, 64px) + var(--home-h, 0px) + var(--screen-bottom, 0px) + 12px);
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+  padding: 10px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.battle-bag__title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.battle-bag__empty {
+  margin: 0;
+  font-size: 13px;
+}
+
+.bag-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 2px solid #3b0a10;
+  border-radius: 12px;
+  background: #fff8dc;
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(12.5px, 3.8vw, 14px);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bag-item img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+
+.bag-item span {
+  flex: 1;
+}
+
+.bag-item small {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.bag-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.rest__revive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 16px 6px 8px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  box-shadow: 0 3px 0 #3b0a10;
+  cursor: pointer;
+}
+
+.rest__revive img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+
+/* Bag at a glance (PC Box card) */
+.bag-summary {
+  display: grid;
+  gap: 6px;
+}
+
+.bag-summary__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.bag-summary__money {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 18px;
+}
+
+.bag-summary__money .bag-money__coin {
+  width: 26px;
+  height: 26px;
+  border-width: 2px;
+  font-size: 13px;
+}
+
+.bag-summary__item {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.bag-summary__item img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+
+.bag-summary__empty {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.rest img {
+  pointer-events: none;
+}
+
+.rest__revive {
+  position: relative;
+  z-index: 3;
 }

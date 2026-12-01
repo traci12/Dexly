@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
+import useBag from '../../hooks/useBag.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
+import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
@@ -65,6 +67,9 @@ function savedRegion() {
 // A promise's value, or null if it takes longer than `ms`.
 const within = (promise, ms) => Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))])
 
+// the medicine you can use in battle
+const HEALS = ['potion', 'super-potion', 'hyper-potion']
+
 // a hint on each move button: how well it works on the wild Pokémon
 const EFFECT_HINT = (m) =>
   m === 0 ? ['✕ No effect', 'is-none', 'No effect'] : m >= 2 ? ['▲ Super', 'is-super', 'Super effective'] : m < 1 ? ['▼ Weak', 'is-weak', 'Not very effective'] : null
@@ -98,6 +103,8 @@ export default function Adventure({ partner, items }) {
   const [fight, setFight] = useState(null) // the battle (lib/battle.js) while it lasts
   const [acting, setActing] = useState(false) // a turn is playing out
   const [statFx, setStatFx] = useState(null) // { on: 'partner' | 'wild', up }
+  const [bagOpen, setBagOpen] = useState(false)
+  const bag = useBag()
   const wildMoves = useRef(null) // promise of the wild Pokémon's moves
   const timers = useRef([])
   const [, setTick] = useState(0)
@@ -116,6 +123,13 @@ export default function Adventure({ partner, items }) {
     }, 1000)
     return () => clearInterval(timer)
   }, [partner.restUntil])
+
+  // A Revive: no waiting for Chansey
+  const revive = () => {
+    if (!spendItem('revive') || !finishRest(new Date(), { revive: true })) return
+    sfxHeal()
+    say(`You used a Revive! ${partnerName(getPartner())} is back on its feet! Ready for another adventure! Bzzt!`)
+  }
 
   // The moves your partner knows (real ones from PokéAPI)
   const myMoves = usePartnerMoves(partner)
@@ -277,6 +291,11 @@ export default function Adventure({ partner, items }) {
   // Your turn: a move (index) or { run: true }.
   const choose = (action) => {
     if (!fight || acting || fight.over) return
+    setBagOpen(false)
+    if (action.itemId) {
+      if (!spendItem(action.itemId)) return
+      action = { item: ITEMS[action.itemId] }
+    }
     const { battle: next, events } = resolveTurn(fight, action)
     setFight(next)
     setActing(true)
@@ -312,7 +331,9 @@ export default function Adventure({ partner, items }) {
       setPhase('won')
       sfxWin()
       later(() => playCry(partner.id), 900)
-      say(`${name} defeated the wild ${wildName}! Bzzt!`)
+      const prize = battlePrize(wild)
+      receive({ money: prize }, null, 'prize')
+      say(`${name} defeated the wild ${wildName}! You got ${formatMoney(prize)}! Bzzt!`)
     } else {
       setPhase('lost')
       sfxLose()
@@ -367,6 +388,8 @@ export default function Adventure({ partner, items }) {
           announceMoves()
         }, 9800)
       } else if (learning) later(announceMoves, 2600)
+      // after a win, your partner sometimes picks up something it spotted
+      if (won) later(() => maybePartnerFind(partnerName(getPartner()), 0.2), 5600)
     }, 2300)
   }
 
@@ -412,6 +435,12 @@ export default function Adventure({ partner, items }) {
             <span className="rest__bar">
               <span style={{ width: `${100 - (left / restSeconds(partner.level)) * 100}%` }} />
             </span>
+            {bag.items.revive > 0 && (
+              <button type="button" className="rest__revive" onClick={revive}>
+                <img src={itemSprite('revive')} alt="" width="30" height="30" />
+                Use a Revive (×{bag.items.revive})
+              </button>
+            )}
           </div>
         )}
 
@@ -533,9 +562,49 @@ export default function Adventure({ partner, items }) {
               </button>
             )
           })}
-          <button type="button" className="adventure__run battle-moves__run" onClick={() => choose({ run: true })} disabled={acting || !fight}>
-            Run
-          </button>
+          {bagOpen && (
+            <div className="battle-bag" role="group" aria-label="Bag">
+              <span className="battle-bag__title">Bag · Medicine</span>
+              {HEALS.filter((id) => bag.items[id]).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="bag-item"
+                  onClick={() => choose({ itemId: id })}
+                  disabled={acting || !fight || fight.me.hp >= fight.me.maxHp}
+                >
+                  <img src={itemSprite(id)} alt="" width="30" height="30" />
+                  <span>
+                    {ITEMS[id].name} <small>+{ITEMS[id].heal} HP</small>
+                  </span>
+                  <small>×{bag.items[id]}</small>
+                </button>
+              ))}
+              {!HEALS.some((id) => bag.items[id]) && (
+                <p className="battle-bag__empty">No Potions! Get some at the Poké Mart. Zzt.</p>
+              )}
+              {fight && fight.me.hp >= fight.me.maxHp && HEALS.some((id) => bag.items[id]) && (
+                <p className="battle-bag__empty">{name}’s HP is full.</p>
+              )}
+            </div>
+          )}
+          <div className="battle-moves__bottom">
+            <button
+              type="button"
+              className="adventure__run battle-moves__run"
+              onClick={() => {
+                setBagOpen((open) => !open)
+                later(() => document.querySelector('.battle-bag')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50)
+              }}
+              disabled={acting || !fight}
+              aria-expanded={bagOpen}
+            >
+              {bagOpen ? 'Close bag' : 'Bag'}
+            </button>
+            <button type="button" className="adventure__run battle-moves__run" onClick={() => choose({ run: true })} disabled={acting || !fight}>
+              Run
+            </button>
+          </div>
         </div>
       ) : (
         <div className="adventure__actions">

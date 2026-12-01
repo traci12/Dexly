@@ -1,5 +1,6 @@
 import PhoneShell from './components/PhoneShell.jsx'
 import { useHashRoute } from './hooks/useHashRoute.js'
+import usePartnerFinds from './hooks/usePartnerFinds.js'
 import DexDetail from './screens/Dex/DexDetail.jsx'
 import DexList from './screens/Dex/DexList.jsx'
 import WhosThat from './screens/Quiz/WhosThat.jsx'
@@ -9,6 +10,7 @@ import Welcome from './screens/Welcome/Welcome.jsx'
 
 export default function App() {
   const { screen, id, form } = useHashRoute()
+  usePartnerFinds()
 
   let page
   if (screen === 'dex' && id) page = <DexDetail key={`${id}/${form ?? ''}`} id={id} initialForm={form} />

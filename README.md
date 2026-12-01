@@ -117,6 +117,19 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (`lib/moves.js`, `loadBattleMove`/`learnset` in `lib/pokeapi.js`, saved in IndexedDB).
 - **Rest with Chansey:** if your partner loses, Chansey heals it before the next adventure —
   1 minute at Lv. 3, longer the stronger it gets (≈1.5 min at Lv. 16, ≈5 min at Lv. 100).
+- **Poké Dollars, Bag & Poké Mart** (`lib/bag.js`): winning a battle earns ₽ (30 + 15 × the wild
+  Pokémon's level; ×2 for pseudo-legendary lines, ×3 for legendaries). Spend it in the PC's
+  **Poké Mart** tab on everyday items only — Poké Ball ₽200, Great Ball ₽600, Ultra Ball ₽800,
+  Potion ₽200 (+20 HP), Super Potion ₽700 (+60), Hyper Potion ₽1,500 (+120), Revive ₽2,000;
+  no rare items (no Master Balls, Rare Candies…). In battle, **Bag** uses a Potion (it takes
+  your turn); a **Revive** skips Chansey's rest. Poké Balls are kept for catching. The PC Box
+  card shows your money and items.
+- **Gifts:** once a day, tapping Rotom on the start screen gets you a present after it
+  chatters — money, Poké Balls, Potions, now and then a Great/Ultra Ball or a Revive — and each
+  Rotom form (Heat, Wash, Frost, Fan, Mow) gives its own daily present after its attack. Your
+  partner also finds things now and then (money, a Poké Ball, a Potion…): while the app is
+  open, when you visit the PC, or after a win — up to 5 a day, at least 40 minutes apart.
+  A "You got …!" toast with the item's sprite pops up at the top of the phone.
 - **Hisui in the Pokédex:** the Pokémon first found in Hisui (Wyrdeer, Kleavor, Ursaluna,
   Basculegion, Sneasler, Overqwil, Enamorus) are their own "Gen VIII · Hisui" group in the list,
   quiz and Adventure instead of Galar.

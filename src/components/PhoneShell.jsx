@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import GiftToast from './GiftToast.jsx'
 import UpdateNotice from './UpdateNotice.jsx'
 import './PhoneShell.css'
 
@@ -47,6 +48,8 @@ export default function PhoneShell({ tone = 'red', homeTone = 'dark' }) {
       <span className={`shell__home shell__home--${homeTone} shell-part`} aria-hidden="true" />
       {/* Rotom tells you when a new version of Dexly is ready (quicker on the start screen) */}
       <UpdateNotice seconds={tone === 'clear' ? 3 : 8} />
+      {/* "You got …!" when money or items come in */}
+      <GiftToast />
 
       {/* The phone body, drawn over everything with a screen-shaped hole */}
       <div className="shell__bezel shell-part" aria-hidden="true">

@@ -3,10 +3,13 @@ import { useEffect, useState } from 'react'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import Adventure from './Adventure.jsx'
+import PokeMart from './PokeMart.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
+import useBag from '../../hooks/useBag.js'
 import usePartner from '../../hooks/usePartner.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
+import { formatMoney, ITEMS, itemSprite, MART, maybePartnerFind } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import {
@@ -72,6 +75,7 @@ export default function PartnerPC() {
               {[
                 ['box', 'PC Box'],
                 ['adventure', 'Adventure'],
+                ['mart', 'Poké Mart'],
               ].map(([id, label]) => (
                 <button
                   key={id}
@@ -88,7 +92,13 @@ export default function PartnerPC() {
                 </button>
               ))}
             </div>
-            {view === 'adventure' ? <Adventure partner={partner} items={items} /> : <PCBox partner={partner} />}
+            {view === 'adventure' ? (
+              <Adventure partner={partner} items={items} />
+            ) : view === 'mart' ? (
+              <PokeMart />
+            ) : (
+              <PCBox partner={partner} />
+            )}
           </>
         ) : (
           <StarterChoice />
@@ -217,6 +227,15 @@ function PCBox({ partner }) {
       setEvent({ ...action, key: Date.now() })
       playCry(p.id)
     }, 1400)
+    return () => clearTimeout(timer)
+  }, [])
+
+  // Visiting the PC: sometimes your partner has found something for you.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const p = getPartner()
+      if (p && !isResting(p) && maybePartnerFind(partnerName(p), 0.5)) playCry(p.id)
+    }, 3200)
     return () => clearTimeout(timer)
   }, [])
 
@@ -388,6 +407,7 @@ function PCBox({ partner }) {
           </div>
         </dl>
         <KnownMoves partner={partner} />
+        <BagSummary />
         <p className="partner-card__tip">
           Visit once a day and tap {name} to grow your bond. Miss 3 days in a row and it will feel let down.
         </p>
@@ -416,6 +436,31 @@ function PCBox({ partner }) {
         )}
       </section>
     </>
+  )
+}
+
+// Your Poké Dollars and Bag at a glance
+function BagSummary() {
+  const bag = useBag()
+  const owned = MART.filter((id) => bag.items[id])
+  return (
+    <div className="bag-summary">
+      <span className="partner-moves__title">Bag</span>
+      <div className="bag-summary__row">
+        <span className="bag-summary__money">
+          <span className="bag-money__coin" aria-hidden="true">
+            ₽
+          </span>
+          {formatMoney(bag.money)}
+        </span>
+        {owned.map((id) => (
+          <span key={id} className="bag-summary__item" title={ITEMS[id].name}>
+            <img src={itemSprite(id)} alt={ITEMS[id].name} width="30" height="30" />×{bag.items[id]}
+          </span>
+        ))}
+        {!owned.length && <span className="bag-summary__empty">No items yet</span>}
+      </div>
+    </div>
   )
 }
 

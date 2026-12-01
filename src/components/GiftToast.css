@@ -1,0 +1,84 @@
+/* "You got …!": slides down from the top of the phone's screen */
+.gift-toast {
+  position: fixed;
+  top: calc(var(--screen-top) + var(--status-h) + 8px);
+  left: calc(var(--screen-x) + 12px);
+  right: calc(var(--screen-x) + 12px);
+  z-index: 960;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 10px;
+  border: 3px solid #3b0a10;
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px #ffd23f,
+    0 8px 22px rgb(0 0 0 / 0.3);
+  text-align: left;
+  cursor: pointer;
+  animation: gift-in 3.6s ease both;
+}
+
+.gift-toast__icons {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gift-toast__icons img {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+  animation: gift-bob 0.9s ease-in-out infinite;
+}
+
+.gift-toast__coin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2.5px solid #b07a00;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #ffd23f 55%, #e0a800);
+  color: #7a4f00;
+  font-weight: 900;
+  font-size: 15px;
+  animation: gift-bob 0.9s ease-in-out infinite;
+}
+
+.gift-toast__text {
+  min-width: 0;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(13px, 4vw, 15.5px);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+@keyframes gift-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.9);
+  }
+  8%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes gift-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -3px;
+  }
+}
