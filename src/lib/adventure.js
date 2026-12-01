@@ -45,7 +45,8 @@ export function rarityOf(id, facts) {
 /** The Pokémon that can appear in `region` for this partner (by the rules above). */
 export function encounterPool(regionId, partner, items, dexStats) {
   const region = regionById(regionId)
-  const stage = partnerStage(partner)
+  // (a caught partner's stage comes from the species data; starters' from partner.js)
+  const stage = dexStats.species[partner.id]?.[1] ?? partnerStage(partner)
   return items.filter((item) => {
     const facts = dexStats.species[item.id]
     const inRegion =
@@ -73,6 +74,7 @@ export function scanForPokemon({ region, partner, items, dexStats, random = Math
     stats,
     total: sum(stats),
     rarity: rarityOf(item.id, dexStats.species[item.id]),
+    captureRate: dexStats.species[item.id]?.[4] ?? 45,
   }
 }
 

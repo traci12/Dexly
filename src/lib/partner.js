@@ -180,7 +180,79 @@ export function renamePartner(nickname) {
 }
 
 export function releasePartner() {
-  save(null)
+  // with other Pokémon in your PC, the first one becomes your partner
+  if (box.length) {
+    const [next, ...rest] = box
+    saveBox(rest)
+    save(arriving(next))
+  } else save(null)
+}
+
+// ---------- Your PC Box: the Pokémon you've caught ----------
+// Each is kept just like your partner (level, EXP, moves, bond…), so any of them can become
+// your partner — and your partner goes back into the Box. One of each species.
+
+let box = readPref('box', [])
+const boxListeners = new Set()
+
+function saveBox(next) {
+  box = next
+  writePref('box', next)
+  boxListeners.forEach((listener) => listener(next))
+}
+
+export const getBox = () => box
+
+export function subscribeBox(listener) {
+  boxListeners.add(listener)
+  return () => boxListeners.delete(listener)
+}
+
+/** Do you already have this species (as your partner or in the Box)? */
+export const ownsSpecies = (id) => state?.id === id || box.some((p) => p.id === id)
+
+/** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
+export function addCaught({ id, species, level, moves = [] }, now = new Date()) {
+  if (ownsSpecies(id)) return false
+  const today = dayOf(now)
+  saveBox([
+    ...box,
+    {
+      id,
+      species,
+      nickname: null,
+      chosenOn: today,
+      caughtOn: today,
+      level,
+      exp: 0,
+      affection: 0,
+      lastPet: null,
+      streak: 0,
+      penalties: 0,
+      upsetOn: null,
+      lastChange: null,
+      moves: moves.slice(0, 4),
+    },
+  ])
+  return true
+}
+
+// Back out of the Box: days spent in the PC don't count as missed visits.
+function arriving(p, now = new Date()) {
+  const today = dayOf(now)
+  const since = p.lastPet ?? p.chosenOn
+  const missed = Math.max(0, daysBetween(since, today) - 1)
+  return { ...withLevel(p), penalties: Math.floor(missed / 3), lastChange: null }
+}
+
+/** Make the Pokémon at `index` in the Box your partner; your partner goes into the Box. */
+export function switchPartner(index) {
+  const next = box[index]
+  if (!next) return null
+  const rest = box.filter((_, i) => i !== index)
+  saveBox(state ? [state, ...rest] : rest)
+  save(arriving(next))
+  return state
 }
 
 export const clearChange = () => state?.lastChange && save({ ...state, lastChange: null })

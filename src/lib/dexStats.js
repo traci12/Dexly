@@ -5,7 +5,7 @@ import { readCache, writeCache } from './cache.js'
 // data tables (3 small downloads, ≈170 KB) instead of 1025 API calls. Saved in localStorage and
 // refreshed monthly.
 const CSV = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv'
-const KEY = 'dexstats:2'
+const KEY = 'dexstats:3'
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
 
 // PokéAPI type ids → names
@@ -26,8 +26,9 @@ const rows = (text) =>
 
 /**
  * { types: { [id]: ['grass', 'poison'] }, stats: { [id]: [hp, atk, def, spa, spd, spe] },
- *   species: { [id]: [generation, stage, legendary 0/1, mythical 0/1] } } for each species (its
- * default form), or null if not saved yet. Stage: 1 = basic, 2 = first evolution, 3 = second.
+ *   species: { [id]: [generation, stage, legendary 0/1, mythical 0/1, capture rate] } } for each
+ * species (its default form), or null if not saved yet. Stage: 1 = basic, 2 = first evolution,
+ * 3 = second. Capture rate: 3 (hardest to catch) … 255 (easiest).
  */
 export function savedDexStats() {
   const saved = readCache(KEY)
@@ -65,13 +66,14 @@ export function loadDexStats() {
         ;(stats[id] ??= [0, 0, 0, 0, 0, 0])[index] = Number(value)
       }
       for (const id of Object.keys(types)) types[id] = types[id].filter(Boolean)
-      // id,identifier,generation_id,evolves_from_species_id,…,is_legendary (16),is_mythical (17)
+      // id,identifier,generation_id,evolves_from_species_id,…,capture_rate (9),…,is_legendary (16),
+      // is_mythical (17)
       const from = {}
       const facts = {}
       for (const cols of rows(speciesCsv)) {
         const id = Number(cols[0])
         from[id] = Number(cols[3]) || null
-        facts[id] = [Number(cols[2]), 1, Number(cols[16]) || 0, Number(cols[17]) || 0]
+        facts[id] = [Number(cols[2]), 1, Number(cols[16]) || 0, Number(cols[17]) || 0, Number(cols[9]) || 45]
       }
       const stageOf = (id) => (from[id] ? 1 + stageOf(from[id]) : 1)
       for (const id of Object.keys(facts)) facts[id][1] = stageOf(Number(id))

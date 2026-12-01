@@ -6,6 +6,7 @@ import Adventure from './Adventure.jsx'
 import PokeMart from './PokeMart.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import useBag from '../../hooks/useBag.js'
+import useBox from '../../hooks/useBox.js'
 import usePartner from '../../hooks/usePartner.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
@@ -33,6 +34,7 @@ import {
   releasePartner,
   renamePartner,
   STARTERS,
+  switchPartner,
   visitAction,
 } from '../../lib/partner.js'
 import { artworkUrl, loadDexList, SPRITES } from '../../lib/pokeapi.js'
@@ -97,7 +99,7 @@ export default function PartnerPC() {
             ) : view === 'mart' ? (
               <PokeMart />
             ) : (
-              <PCBox partner={partner} />
+              <PCBox key={partner.id} partner={partner} />
             )}
           </>
         ) : (
@@ -208,6 +210,7 @@ function StarterChoice() {
 // ---------- The PC box ----------
 
 function PCBox({ partner }) {
+  const box = useBox()
   const [now] = useState(() => new Date())
   const [event, setEvent] = useState(null) // { emoji, anim, text, key }
   const [heartsBurst, setHeartsBurst] = useState(0)
@@ -418,7 +421,11 @@ function PCBox({ partner }) {
           </button>
         ) : (
           <div className="partner-release-confirm">
-            <span>Release {name} and choose a new partner? Its affection will be lost.</span>
+            <span>
+              {box.length
+                ? `Release ${name}? ${partnerName(box[0])} from your Box will become your partner.`
+                : `Release ${name} and choose a new partner? Its affection will be lost.`}
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -435,7 +442,48 @@ function PCBox({ partner }) {
           </div>
         )}
       </section>
+      <CaughtList />
     </>
+  )
+}
+
+// ---------- The Pokémon you've caught ----------
+
+function CaughtList() {
+  const box = useBox()
+  const swap = (index) => {
+    const next = switchPartner(index)
+    if (!next) return
+    sfxFlash()
+    buzzPhone([40, 50, 40])
+    playCry(next.id)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  return (
+    <section className="caught" aria-label="Your Pokémon">
+      <h2 className="caught__title">
+        Your Pokémon <span>{box.length}</span>
+      </h2>
+      {box.length === 0 ? (
+        <p className="caught__empty">
+          Catch wild Pokémon in the Adventure: open the Bag in a battle and throw a Poké Ball (weaken it first!). One of each
+          Pokémon. They’ll wait for you here.
+        </p>
+      ) : (
+        <ul className="caught__list">
+          {box.map((p, i) => (
+            <li key={p.id} className="caught-card">
+              <img src={`${SPRITES}/${p.id}.png`} alt="" width="96" height="96" loading="lazy" />
+              <b>{partnerName(p)}</b>
+              <span>Lv. {p.level}</span>
+              <button type="button" onClick={() => swap(i)}>
+                Make partner
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

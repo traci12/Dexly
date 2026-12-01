@@ -318,6 +318,43 @@ export function sfxStat(up = true) {
   }
 }
 
+// ---------- Catching ----------
+
+/** A Poké Ball is thrown: a whoosh, then it pops open and draws the Pokémon in. */
+export function sfxThrow() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 0.35, from: 900, to: 4000, type: 'bandpass', q: 2, volume: 0.18 })
+  tone(ctx, { type: 'square', from: 1800, to: 2600, at: 0.42, length: 0.06, volume: 0.06 })
+  tone(ctx, { type: 'triangle', from: 300, to: 1600, at: 0.48, length: 0.35, volume: 0.1 })
+}
+
+/** The ball wobbles: a soft clunk. */
+export function sfxBallShake() {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'triangle', from: 260, to: 180, length: 0.09, volume: 0.16 })
+  noiseHit(ctx, { at: 0.01, length: 0.05, from: 1800, to: 600, volume: 0.1 })
+}
+
+/** Gotcha! The click, then a little victory jingle. */
+export function sfxCaught() {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'square', from: 2200, length: 0.03, volume: 0.08 })
+  tone(ctx, { type: 'square', from: 1500, at: 0.05, length: 0.03, volume: 0.06 })
+  tune(ctx, [[0, 3], [72, 1], [74, 1], [76, 1], [77, 1], [79, 2], [76, 1], [79, 1], [84, 4]], { beat: 0.1, type: 'square', volume: 0.06 })
+  tune(ctx, [[0, 3], [60, 2], [64, 2], [67, 2], [60, 1], [72, 4]], { beat: 0.1, type: 'triangle', volume: 0.07 })
+}
+
+/** It broke free: the ball bursts open. */
+export function sfxBreakFree() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 0.25, from: 5000, to: 400, volume: 0.2 })
+  tone(ctx, { type: 'sawtooth', from: 1400, to: 300, length: 0.25, volume: 0.07 })
+}
+
 /** You got an item or money: the classic little "item get" jingle (shorter for prize money). */
 export function sfxGift(short = false) {
   const ctx = out()

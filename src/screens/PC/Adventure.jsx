@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import useBag from '../../hooks/useBag.js'
+import useBox from '../../hooks/useBox.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
@@ -23,6 +24,8 @@ import {
   partnerName,
   restLeft,
   restSeconds,
+  addCaught,
+  ownsSpecies,
   setPartnerMoves,
   startRest,
 } from '../../lib/partner.js'
@@ -38,6 +41,10 @@ import {
   sfxGrumble,
   sfxHeal,
   sfxHit,
+  sfxBallShake,
+  sfxBreakFree,
+  sfxCaught,
+  sfxThrow,
   sfxLearn,
   sfxLevelUp,
   sfxLose,
@@ -69,6 +76,7 @@ const within = (promise, ms) => Promise.race([promise, new Promise((resolve) => 
 
 // the medicine you can use in battle
 const HEALS = ['potion', 'super-potion', 'hyper-potion']
+const BALLS = ['poke-ball', 'great-ball', 'ultra-ball']
 
 // a hint on each move button: how well it works on the wild Pokémon
 const EFFECT_HINT = (m) =>
@@ -104,6 +112,8 @@ export default function Adventure({ partner, items }) {
   const [acting, setActing] = useState(false) // a turn is playing out
   const [statFx, setStatFx] = useState(null) // { on: 'partner' | 'wild', up }
   const [bagOpen, setBagOpen] = useState(false)
+  const [ballFx, setBallFx] = useState(null) // { id, stage: 'throw' | 'shake' | 'caught' | 'break', shake }
+  useBox() // re-render when the Box changes (who you've caught)
   const bag = useBag()
   const wildMoves = useRef(null) // promise of the wild Pokémon's moves
   const timers = useRef([])
@@ -185,6 +195,7 @@ export default function Adventure({ partner, items }) {
 
   const scan = () => {
     if (!ready || busy || resting) return
+    setBallFx(null)
     // in a bad mood it sometimes won't go
     if (Math.random() < mods.refuse) {
       sfxGrumble()
@@ -277,6 +288,24 @@ export default function Adventure({ partner, items }) {
       case 'faint':
         sfxFaint()
         break
+      case 'throw':
+        sfxThrow()
+        setBallFx((fx) => ({ ...fx, stage: 'throw', shake: 0 }))
+        break
+      case 'shake':
+        sfxBallShake()
+        setBallFx((fx) => ({ ...fx, stage: 'shake', shake: event.shake }))
+        break
+      case 'caught':
+        sfxCaught()
+        buzzPhone([40, 60, 40])
+        setBallFx((fx) => ({ ...fx, stage: 'caught' }))
+        break
+      case 'escape':
+        sfxBreakFree()
+        setBallFx((fx) => ({ ...fx, stage: 'break' }))
+        later(() => setBallFx(null), 700)
+        break
       case 'move': {
         const on = event.recoilOn ?? (event.by === 'partner' ? 'wild' : 'partner')
         setHit(on)
@@ -296,6 +325,11 @@ export default function Adventure({ partner, items }) {
       if (!spendItem(action.itemId)) return
       action = { item: ITEMS[action.itemId] }
     }
+    if (action.ballId) {
+      if (ownsSpecies(wild.item.id) || !spendItem(action.ballId)) return
+      setBallFx({ id: action.ballId, stage: 'ready', shake: 0 })
+      action = { ball: ITEMS[action.ballId] }
+    }
     const { battle: next, events } = resolveTurn(fight, action)
     setFight(next)
     setActing(true)
@@ -312,7 +346,7 @@ export default function Adventure({ partner, items }) {
         setWild(null)
         setHp({ partner: 100, wild: 100 })
         say('Got away safely! Bzzt!')
-      } else if (next.over) finish(next.over === 'won')
+      } else if (next.over) finish(next.over !== 'lost', next.over === 'caught' ? next.foe : null)
       else {
         setActing(false)
         say(`What will ${name} do?`)
@@ -321,13 +355,19 @@ export default function Adventure({ partner, items }) {
   }
 
   // The battle is over: win / lose, EXP, level up, new moves, evolution.
-  const finish = (won) => {
+  // `caught`: the wild Pokémon's battle state, when it was caught.
+  const finish = (won, caught = null) => {
     const wildName = formatName(wild.item.name)
     const exp = battleExp(wild, won)
     setActing(false)
     setFight(null)
     battleEmotion(won)
-    if (won) {
+    if (caught) {
+      setPhase('won')
+      addCaught({ id: wild.item.id, species: wildName, level: wild.level, moves: caught.moves.map((m) => m.id) })
+      later(() => playCry(wild.item.id), 1700)
+      say(`Gotcha! ${wildName} was caught! It’s been sent to your PC Box. Bzzt-bzzt!`)
+    } else if (won) {
       setPhase('won')
       sfxWin()
       later(() => playCry(partner.id), 900)
@@ -454,9 +494,28 @@ export default function Adventure({ partner, items }) {
 
         {showWild && (
           <>
+            {ballFx && (
+              <img
+                key={`${ballFx.id}-${ballFx.stage}-${ballFx.shake}`}
+                className={`field__ball is-${ballFx.stage}`}
+                src={itemSprite(ballFx.id)}
+                alt=""
+                width="30"
+                height="30"
+                aria-hidden="true"
+              />
+            )}
+            {ballFx?.stage === 'caught' && (
+              <span className="field__stars" aria-hidden="true">
+                ✦✦✦
+              </span>
+            )}
             <div className="field__box field__box--wild">
               <span className="field__name">
                 {formatName(wild.item.name)}
+                {ownsSpecies(wild.item.id) && (
+                  <img className="field__owned" src={itemSprite('poke-ball')} alt="Caught" title="You have one" width="30" height="30" />
+                )}
                 {wild.rarity !== 'normal' && <span className="field__rare">{wild.rarity === 'legendary' ? '★ Legendary' : '★ Rare'}</span>}
               </span>
               <span className="field__lv">Lv. {wild.level}</span>
@@ -471,7 +530,7 @@ export default function Adventure({ partner, items }) {
             </div>
             <img
               key={wild.item.id}
-              className={`field__wild${hit === 'wild' ? ' is-hit' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+              className={`field__wild${hit === 'wild' ? ' is-hit' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
               src={front(wild.item.id)}
               alt={formatName(wild.item.name)}
               crossOrigin="anonymous"
@@ -585,6 +644,23 @@ export default function Adventure({ partner, items }) {
               )}
               {fight && fight.me.hp >= fight.me.maxHp && HEALS.some((id) => bag.items[id]) && (
                 <p className="battle-bag__empty">{name}’s HP is full.</p>
+              )}
+              <span className="battle-bag__title">Bag · Poké Balls</span>
+              {wild && ownsSpecies(wild.item.id) ? (
+                <p className="battle-bag__empty">You already have a {formatName(wild.item.name)} — one of each! Zzt.</p>
+              ) : (
+                BALLS.filter((id) => bag.items[id]).map((id) => (
+                  <button key={id} type="button" className="bag-item" onClick={() => choose({ ballId: id })} disabled={acting || !fight}>
+                    <img src={itemSprite(id)} alt="" width="30" height="30" />
+                    <span>
+                      {ITEMS[id].name} <small>{id === 'poke-ball' ? '' : `×${ITEMS[id].bonus} catch`}</small>
+                    </span>
+                    <small>×{bag.items[id]}</small>
+                  </button>
+                ))
+              )}
+              {wild && !ownsSpecies(wild.item.id) && !BALLS.some((id) => bag.items[id]) && (
+                <p className="battle-bag__empty">No Poké Balls! Get some at the Poké Mart. Zzt.</p>
               )}
             </div>
           )}

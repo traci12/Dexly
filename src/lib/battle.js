@@ -47,11 +47,13 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, level, types, stats, moves, speed = 1, crit = 0.04 }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45 }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
     lower: lower ?? name,
+    species: species ?? name,
+    captureRate,
     level,
     types,
     hp,
@@ -76,12 +78,12 @@ function fighter({ name, lower, level, types, stats, moves, speed = 1, crit = 0.
 export function createBattle({ partner, wild, chart, mods = {} }) {
   return {
     me: fighter({ ...partner, speed: mods.speed ?? 1, crit: mods.crit ?? 0.04 }),
-    foe: fighter({ ...wild, name: `The wild ${wild.name}`, lower: `the wild ${wild.name}` }),
+    foe: fighter({ ...wild, species: wild.name, name: `The wild ${wild.name}`, lower: `the wild ${wild.name}` }),
     chart,
     disobey: mods.disobey ?? 0,
     runs: 0,
     turn: 0,
-    over: null, // 'won' | 'lost' | 'ran'
+    over: null, // 'won' | 'lost' | 'ran' | 'caught'
   }
 }
 
@@ -138,7 +140,8 @@ export function chooseWildMove(battle, random = Math.random) {
 }
 
 /**
- * Play one turn. `action` is { move: index }, { item: { name, heal } } or { run: true }. Returns the next battle state and
+ * Play one turn. `action` is { move: index }, { item: { name, heal } }, { ball: { name, bonus } }
+ * or { run: true }. Returns the next battle state and
  * the events to show, in order: { by, kind, text, m, crit, moveType, hpPartner, hpWild, faint }.
  * kind: 'move' (a hit), 'miss', 'skip', 'stat-up', 'stat-down', 'heal', 'info', 'faint', 'ran'.
  */
@@ -160,6 +163,28 @@ export function resolveTurn(state, action, random = Math.random) {
       return { battle, events }
     }
     push({ by: 'partner', kind: 'info', text: 'Can’t escape!' })
+    act('wild', wildMove)
+    return { battle, events }
+  }
+
+  // Throw a Poké Ball (it takes your turn). The games' formula: the lower the wild Pokémon's HP,
+  // its species' capture rate and the ball decide the odds; each of 4 checks is a shake —
+  // pass all 4 and it's caught. Low-level Pokémon are easier (×3 at Lv. 3, fading out by Lv. 13).
+  if (action.ball) {
+    push({ by: 'partner', kind: 'throw', text: `You threw a ${action.ball.name}!` })
+    const lowLevel = foe.level < 13 ? (36 - 2 * foe.level) / 10 : 1
+    const a = ((3 * foe.maxHp - 2 * foe.hp) * foe.captureRate * action.ball.bonus * lowLevel) / (3 * foe.maxHp)
+    const shakeChance = Math.min(1, a / 255) ** 0.25
+    let checks = 0
+    while (checks < 4 && random() < shakeChance) checks += 1
+    for (let i = 1; i <= Math.min(3, checks); i++) push({ by: 'partner', kind: 'shake', shake: i, text: `${'…'.repeat(i)}` })
+    if (checks >= 4) {
+      battle.over = 'caught'
+      push({ by: 'partner', kind: 'caught', text: `Gotcha! ${foe.species} was caught!` })
+      return { battle, events }
+    }
+    const escapes = ['Oh no! The Pokémon broke free!', 'Aww! It appeared to be caught!', 'Aargh! Almost had it!', 'Gah! It was so close, too!']
+    push({ by: 'partner', kind: 'escape', text: escapes[checks] })
     act('wild', wildMove)
     return { battle, events }
   }

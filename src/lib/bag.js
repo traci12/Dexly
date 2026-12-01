@@ -8,9 +8,9 @@ import { readPref, writePref } from './prefs.js'
 const ITEM_SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items'
 
 export const ITEMS = {
-  'poke-ball': { name: 'Poké Ball', price: 200, kind: 'ball', about: 'A ball for catching wild Pokémon.' },
-  'great-ball': { name: 'Great Ball', price: 600, kind: 'ball', about: 'Catches Pokémon better than a Poké Ball.' },
-  'ultra-ball': { name: 'Ultra Ball', price: 800, kind: 'ball', about: 'Catches Pokémon better than a Great Ball.' },
+  'poke-ball': { name: 'Poké Ball', price: 200, kind: 'ball', bonus: 1, about: 'A ball for catching wild Pokémon.' },
+  'great-ball': { name: 'Great Ball', price: 600, kind: 'ball', bonus: 1.5, about: 'Catches Pokémon better than a Poké Ball.' },
+  'ultra-ball': { name: 'Ultra Ball', price: 800, kind: 'ball', bonus: 2, about: 'Catches Pokémon better than a Great Ball.' },
   potion: { name: 'Potion', price: 200, kind: 'heal', heal: 20, about: 'Restores 20 HP in battle.' },
   'super-potion': { name: 'Super Potion', price: 700, kind: 'heal', heal: 60, about: 'Restores 60 HP in battle.' },
   'hyper-potion': { name: 'Hyper Potion', price: 1500, kind: 'heal', heal: 120, about: 'Restores 120 HP in battle.' },

@@ -124,6 +124,19 @@ search by name or number and filter by generation. Each Pokémon's page has:
   no rare items (no Master Balls, Rare Candies…). In battle, **Bag** uses a Potion (it takes
   your turn); a **Revive** skips Chansey's rest. Poké Balls are kept for catching. The PC Box
   card shows your money and items.
+- **Catching:** in a battle, open the **Bag** and throw a Poké Ball (it takes your turn). The
+  games' formula decides it: the lower the wild Pokémon's HP, its species' capture rate (from
+  PokéAPI's species table: 255 for Pidgey… 3 for legendaries), the ball (Great ×1.5, Ultra ×2)
+  and a boost for low-level Pokémon (×3 at Lv. 3, fading by Lv. 13). The ball flies, draws the
+  Pokémon in and shakes up to 3 times — "Gotcha!" or it breaks free and the wild Pokémon
+  attacks. **One of each species:** a Poké Ball icon marks wild Pokémon you already have, and
+  you can't throw at them. A catch gives full EXP (no money) and goes to the PC Box, keeping
+  its level and the moves it battled with.
+- **Your Pokémon & switching partners:** the PC Box lists everyone you've caught; **Make
+  partner** swaps one in (your partner goes into the Box). Each keeps its own level, EXP, moves,
+  bond and rest timer; a caught Pokémon starts shy, so it may not always obey at first. Time
+  spent in the Box doesn't count as missed visits. Releasing your partner makes the first
+  Pokémon in the Box your partner. (Only the starters evolve for now.)
 - **Gifts:** once a day, tapping Rotom on the start screen gets you a present after it
   chatters — money, Poké Balls, Potions, now and then a Great/Ultra Ball or a Revive — and each
   Rotom form (Heat, Wash, Frost, Fan, Mow) gives its own daily present after its attack. Your
