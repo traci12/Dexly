@@ -195,6 +195,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
     own stone, a **Mega Evolve** button appears; turn it on and before your next move it Mega
     Evolves (sprite, types and stats from PokéAPI's Mega forms; HP stays) until the battle
     ends — once per battle. Regional forms can't Mega Evolve.
+- **Mystery Gift** (PC → Gifts, `lib/mysteryGift.js`): **Get via Internet** connects and fetches
+  the gift list fresh from Dexly's site (`public/mystery-gifts.json` — add a gift there and it
+  goes out without an app update; `from`/`until` dates optional). Each gift can be received
+  once: a Pokémon goes to the PC Box (marked 🎁, even if you already have one) and items to the
+  Bag, with a gift-opening animation. Out now: **Mewtwo (Lv. 70) with Mewtwonite X and
+  Mewtwonite Y** — give it either stone to Mega Evolve into Mega Mewtwo X or Y.
 - **Gifts:** once a day, tapping Rotom on the start screen gets you a present after it
   chatters — money, Poké Balls, Potions, now and then a Great/Ultra Ball or a Revive — and each
   Rotom form (Heat, Wash, Frost, Fan, Mow) gives its own daily present after its attack. Your

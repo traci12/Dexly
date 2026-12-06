@@ -1,0 +1,13 @@
+{
+  "gifts": [
+    {
+      "id": "mewtwo-mega-2026",
+      "title": "Mewtwo with Mewtwonite X & Y",
+      "message": "A special Mewtwo arrived via the internet — holding power for two Mega Evolutions! Give it Mewtwonite X or Mewtwonite Y in the PC Box and Mega Evolve in battle.",
+      "pokemon": { "id": 150, "species": "Mewtwo", "level": 70 },
+      "items": { "mewtwonite-x": 1, "mewtwonite-y": 1 },
+      "from": "2026-12-07",
+      "until": null
+    }
+  ]
+}

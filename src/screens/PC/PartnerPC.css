@@ -696,7 +696,7 @@
 /* ---------- PC views: Box / Adventure ---------- */
 .pc-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
@@ -2406,4 +2406,224 @@
 
 .mart__sections {
   margin: 0;
+}
+
+/* ---------- Mystery Gift ---------- */
+.mystery {
+  display: grid;
+  gap: 12px;
+}
+
+.mystery__banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #3d6bff, #8a4dff 55%, #ff5da2);
+  color: #fff;
+  box-shadow: 0 4px 0 #3b0a10;
+}
+
+.mystery__banner b {
+  display: block;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(20px, 6.4vw, 26px);
+  line-height: 1;
+}
+
+.mystery__banner small {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.mystery__icon {
+  font-size: 34px;
+  animation: gift-bob 1.2s ease-in-out infinite;
+}
+
+/* "connecting…": radio waves */
+.mystery__signal {
+  justify-self: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgb(138 77 255 / 0.6);
+  animation: mystery-signal 1s ease-out infinite;
+}
+
+@keyframes mystery-signal {
+  from {
+    box-shadow: 0 0 0 0 rgb(138 77 255 / 0.6), 0 0 0 0 rgb(61 107 255 / 0.5);
+  }
+  to {
+    box-shadow: 0 0 0 28px rgb(138 77 255 / 0), 0 0 0 46px rgb(61 107 255 / 0);
+  }
+}
+
+.mystery__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mystery-card {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 14px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 30%, #fff, #f3ecff);
+  text-align: center;
+  box-shadow: 0 4px 0 #3b0a10;
+}
+
+.mystery-card__art {
+  position: relative;
+}
+
+.mystery-card__art > img {
+  width: 140px;
+  height: 140px;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.25));
+}
+
+.mystery-card__items {
+  position: absolute;
+  right: -18px;
+  bottom: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.mystery-card__items img {
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #8a4dff;
+  image-rendering: pixelated;
+}
+
+.mystery-card b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(16px, 5vw, 19px);
+}
+
+.mystery-card__lv {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.mystery-card p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mystery-card.is-done {
+  opacity: 0.75;
+}
+
+.mystery__none {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* the gift opening */
+.mystery-open {
+  position: fixed;
+  inset: calc(var(--screen-top) + var(--status-h)) var(--screen-x) var(--screen-bottom);
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgb(138 77 255 / 0.85), rgb(20 10 40 / 0.95));
+  cursor: pointer;
+}
+
+.mystery-open__box {
+  grid-area: 1 / 1;
+  font-size: 110px;
+  animation: gift-open 1.3s ease-in forwards;
+}
+
+@keyframes gift-open {
+  0% {
+    transform: scale(0.4);
+  }
+  20%,
+  60% {
+    transform: scale(1) rotate(0);
+  }
+  30%,
+  50% {
+    transform: scale(1) rotate(-8deg);
+  }
+  40% {
+    transform: scale(1) rotate(8deg);
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.mystery-open__reveal {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: #fff;
+  text-align: center;
+  opacity: 0;
+  animation: gift-reveal 0.6s ease-out 1.2s forwards;
+}
+
+.mystery-open__reveal > img {
+  height: 140px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 18px #fff);
+}
+
+.mystery-open__reveal span img {
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+}
+
+.mystery-open__reveal b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+}
+
+.mystery-open__reveal small {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+@keyframes gift-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pc-tabs .tabs__tab {
+  padding-inline: 2px;
+  font-size: clamp(10.5px, 3.3vw, 13px);
 }

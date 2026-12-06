@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.jsx'
 import Adventure from './Adventure.jsx'
 import EvolveItems, { EvolveSceneHost } from './EvolveItems.jsx'
 import HeldItem from './HeldItem.jsx'
+import MysteryGift from './MysteryGift.jsx'
 import PokeMart from './PokeMart.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import useBag from '../../hooks/useBag.js'
@@ -80,6 +81,7 @@ export default function PartnerPC() {
                 ['box', 'PC Box'],
                 ['adventure', 'Adventure'],
                 ['mart', 'Poké Mart'],
+                ['gift', 'Gifts'],
               ].map(([id, label]) => (
                 <button
                   key={id}
@@ -100,6 +102,8 @@ export default function PartnerPC() {
               <Adventure partner={partner} items={items} />
             ) : view === 'mart' ? (
               <PokeMart />
+            ) : view === 'gift' ? (
+              <MysteryGift />
             ) : (
               <PCBox key={partner.id} partner={partner} />
             )}
@@ -484,7 +488,15 @@ function CaughtList() {
             <li key={`${p.id}-${i}`} className="caught-card">
               <img src={`${SPRITES}/${p.form ?? p.id}.png`} alt="" width="96" height="96" loading="lazy" />
               <b>{partnerName(p)}</b>
-              <span>Lv. {p.level}</span>
+              <span>
+                Lv. {p.level}
+                {p.gift && (
+                  <span className="caught-card__gift" title={`Mystery Gift: ${p.gift}`}>
+                    {' '}
+                    🎁
+                  </span>
+                )}
+              </span>
               <button type="button" onClick={() => swap(i)}>
                 Make partner
               </button>
