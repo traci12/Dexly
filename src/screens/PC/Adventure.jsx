@@ -85,6 +85,19 @@ const BALLS = ['poke-ball', 'great-ball', 'ultra-ball']
 const EFFECT_HINT = (m) =>
   m === 0 ? ['✕ No effect', 'is-none', 'No effect'] : m >= 2 ? ['▲ Super', 'is-super', 'Super effective'] : m < 1 ? ['▼ Weak', 'is-weak', 'Not very effective'] : null
 
+// A move at a glance: name, type, power / status, PP
+function MoveCard({ move, isNew = false }) {
+  return (
+    <span className={`move-card${isNew ? ' is-new' : ''}`} style={typeStyle(move.type)}>
+      <b>{move.name}</b>
+      <small>
+        {move.type} · {move.category === 'status' ? 'Status' : `${move.category === 'special' ? 'Special' : 'Physical'} · Pow ${move.power}`}
+        {move.accuracy ? ` · Acc ${move.accuracy}` : ''} · PP {move.pp}
+      </small>
+    </span>
+  )
+}
+
 function HpBar({ value }) {
   const tone = value > 50 ? 'is-good' : value > 20 ? 'is-mid' : 'is-low'
   return (
@@ -115,6 +128,8 @@ export default function Adventure({ partner, items }) {
   const [acting, setActing] = useState(false) // a turn is playing out
   const [statFx, setStatFx] = useState(null) // { on: 'partner' | 'wild', up }
   const [bagOpen, setBagOpen] = useState(false)
+  const [learning, setLearning] = useState(null) // new moves waiting for you to pick what to forget
+  const [newMoves, setNewMoves] = useState([]) // just learned (highlighted)
   const [ballFx, setBallFx] = useState(null) // { id, stage: 'throw' | 'shake' | 'caught' | 'break', shake }
   useBox() // re-render when the Box changes (who you've caught)
   const dexProgress = useDexProgress()
@@ -185,7 +200,7 @@ export default function Adventure({ partner, items }) {
   const ready = Boolean(dexStats && items)
   const partnerTypes = dexStats?.types[partner.id] ?? ['normal']
   const partnerStats = dexStats?.stats[partner.id] ?? [45, 49, 49, 65, 65, 45]
-  const busy = phase === 'scanning' || phase === 'battle' || phase === 'evolving'
+  const busy = phase === 'scanning' || phase === 'battle' || phase === 'evolving' || Boolean(learning)
   const mods = battleMods(partner)
   const mood = MOODS[mods.mood] ?? MOODS.content
 
@@ -200,6 +215,7 @@ export default function Adventure({ partner, items }) {
   const scan = () => {
     if (!ready || busy || resting) return
     setBallFx(null)
+    setNewMoves([])
     // in a bad mood it sometimes won't go
     if (Math.random() < mods.refuse) {
       sfxGrumble()
@@ -406,14 +422,16 @@ export default function Adventure({ partner, items }) {
         : null
       const announceMoves = async () => {
         const result = await within(learning ?? Promise.resolve(null), 5000)
-        if (!result?.changes.length) return
-        setPartnerMoves(result.moves)
+        if (!result || (!result.learned.length && !result.waiting.length)) return
         const who = partnerName(getPartner())
-        const lines = result.changes.map((c) =>
-          c.forgot ? `1, 2 and… poof! ${who} forgot ${c.forgot} and learned ${c.learned}!` : `${who} learned ${c.learned}!`,
-        )
-        sfxLearn()
-        say(`${lines.join(' ')} Bzzt!`)
+        if (result.learned.length) {
+          setPartnerMoves(result.moves)
+          sfxLearn()
+          setNewMoves(result.learned)
+          say(`${result.learned.map((m) => `${who} learned ${m.name}!`).join(' ')} Bzzt!`)
+        }
+        // all 4 slots full: you pick what to forget, one new move at a time
+        if (result.waiting.length) later(() => askToLearn(result.waiting), result.learned.length ? 2600 : 0)
       }
 
       if (gained.evolved) {
@@ -440,6 +458,33 @@ export default function Adventure({ partner, items }) {
       // after a win, your partner sometimes picks up something it spotted
       if (won) later(() => maybePartnerFind(partnerName(getPartner()), 0.2), 5600)
     }, 2300)
+  }
+
+  // A new move with all 4 slots full: ask which to forget.
+  const askToLearn = (queue) => {
+    if (!queue.length) return setLearning(null)
+    setLearning(queue)
+    later(() => document.querySelector('.learn')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100)
+    sfxLearn()
+    const who = partnerName(getPartner())
+    say(`${who} wants to learn ${queue[0].name}! But ${who} already knows 4 moves. Pick a move to forget — or keep them all. Zzt?`)
+  }
+  const forget = (forgottenId) => {
+    const [incoming, ...rest] = learning
+    const who = partnerName(getPartner())
+    if (forgottenId) {
+      const old = myMoves?.find((m) => m.id === forgottenId)
+      const ids = (getPartner().moves ?? myMoves.map((m) => m.id)).map((id) => (id === forgottenId ? incoming.id : id))
+      setPartnerMoves(ids)
+      sfxLearn()
+      setNewMoves([incoming])
+      say(`1, 2 and… poof! ${who} forgot ${old?.name ?? 'a move'}… and learned ${incoming.name}! Bzzt!`)
+    } else {
+      sfxRun()
+      say(`${who} did not learn ${incoming.name}. Zzt.`)
+    }
+    setLearning(null)
+    if (rest.length) later(() => askToLearn(rest), 2400)
   }
 
   const expNeed = expToNext(partner.level)
@@ -603,7 +648,33 @@ export default function Adventure({ partner, items }) {
         {narration.shown}
       </p>
 
-      {phase === 'battle' ? (
+      {newMoves.length > 0 && !learning && phase !== 'battle' && (
+        <button type="button" className="new-moves" onClick={() => setNewMoves([])} aria-label="New moves learned — tap to close">
+          <span className="new-moves__title">New move{newMoves.length > 1 ? 's' : ''}!</span>
+          {newMoves.map((m) => (
+            <MoveCard key={m.id} move={m} />
+          ))}
+        </button>
+      )}
+
+      {learning ? (
+        <div className="learn" role="group" aria-label={`Learn ${learning[0].name}`}>
+          <span className="learn__title">New move</span>
+          <MoveCard move={learning[0]} isNew />
+          <span className="learn__title">Forget one of these?</span>
+          <div className="learn__known">
+            {(myMoves ?? []).map((m) => (
+              <button key={m.id} type="button" className="learn__forget" onClick={() => forget(m.id)}>
+                <MoveCard move={m} />
+                <span className="learn__x">Forget</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="adventure__run learn__skip" onClick={() => forget(null)}>
+            Don’t learn {learning[0].name}
+          </button>
+        </div>
+      ) : phase === 'battle' ? (
         <div className="battle-moves" role="group" aria-label={`${name}’s moves`}>
           {(fight?.me.moves ?? []).map((move, i) => {
             const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []))

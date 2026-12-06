@@ -1,15 +1,13 @@
 import { learnset, loadBattleMove } from './pokeapi.js'
 
-// Which moves a Pokémon knows: like the games, its 4 most recent level-up moves. When a new one
-// comes along and all 4 slots are full, the weakest is forgotten (a status move first, then the
-// lowest power). Only moves the battle engine can play are learned: attacks, moves that change
-// stats (Growl, Tail Whip, Growth…) and healing moves.
+// Which moves a Pokémon knows: like the games, up to 4 of its level-up moves. When a new one
+// comes along and all 4 slots are full, you choose which to forget (or not to learn it). Only
+// moves the battle engine can play are learned: attacks, moves that change stats (Growl, Tail
+// Whip, Growth…) and healing moves.
 
 /** Can a battle in Dexly use this move? */
 export const usable = (move) =>
   Boolean(move) && ((move.category !== 'status' && move.power > 0) || move.statChanges?.length > 0 || move.healing > 0)
-
-const strength = (move) => (move.category === 'status' || !move.power ? 0 : move.power)
 
 async function usableMoves(names) {
   const details = await Promise.all(names.map((name) => loadBattleMove(name).catch(() => null)))
@@ -27,29 +25,25 @@ export async function movesAt(id, level) {
 
 /**
  * Moves learned between `fromLevel` (exclusive) and `toLevel` (inclusive) by species `id`, which
- * knows `known` (move ids). Returns { moves: [ids], changes: [{ learned, forgot }] } (names; forgot
- * is null when a free slot was used).
+ * knows `known` (move ids). New moves fill free slots right away; once all 4 slots are full, the
+ * rest wait for you to choose what to forget (like the games).
+ * Returns { moves: [ids], learned: [move details], waiting: [move details] }.
  */
 export async function learnOnLevelUp(id, known, fromLevel, toLevel) {
   const moves = await learnset(id)
-  let current = [...known]
-  const changes = []
+  const current = [...known]
+  const learned = []
+  const waiting = []
   for (const m of moves) {
-    if (m.level <= fromLevel || m.level > toLevel || current.includes(m.name)) continue
+    if (m.level <= fromLevel || m.level > toLevel || current.includes(m.name) || waiting.some((w) => w.id === m.name)) continue
     const incoming = await loadBattleMove(m.name).catch(() => null)
     if (!usable(incoming)) continue
     if (current.length < 4) {
       current.push(m.name)
-      changes.push({ learned: incoming.name, forgot: null })
-      continue
-    }
-    const details = await Promise.all(current.map((name) => loadBattleMove(name)))
-    const weakest = details.reduce((low, move) => (strength(move) < strength(low) ? move : low), details[0])
-    if (strength(incoming) < strength(weakest)) continue // keep stronger moves (and attacks over status moves)
-    current = current.map((name) => (name === weakest.id ? m.name : name))
-    changes.push({ learned: incoming.name, forgot: weakest.name })
+      learned.push(incoming)
+    } else waiting.push(incoming)
   }
-  return { moves: current, changes }
+  return { moves: current, learned, waiting }
 }
 
 // When PokéAPI can't be reached: one simple move of each of the Pokémon's types, plus Tackle.

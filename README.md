@@ -111,9 +111,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   out); Growl, Tail Whip, Growth, Smokescreen and the like change stats by stages; healing,
   draining, recoil, multi-hit and high-crit moves work too; Fake Out only works on the first turn.
 - **Learning moves:** your partner knows its real level-up moves from PokéAPI (Scarlet/Violet
-  learnsets first, then the newest other games), the latest 4 it can use. Levelling up teaches
-  new ones — Rotom announces them ("Charmander forgot Growl and learned Dragon Breath!"); a full
-  set forgets its weakest move, never an attack for a status move. The PC Box card lists them
+  learnsets first, then the newest other games), up to 4. Levelling up teaches new ones: with a
+  free slot it learns it right away and a **"New move!"** card shows it (type, physical/special,
+  power, accuracy, PP). With 4 moves already, Rotom asks: the new move is shown next to the 4 it
+  knows — tap one to **Forget** it ("1, 2 and… poof!"), or **Don't learn** it. Several new moves
+  are asked one at a time. The PC Box card lists the moves
   (`lib/moves.js`, `loadBattleMove`/`learnset` in `lib/pokeapi.js`, saved in IndexedDB).
 - **Rest with Chansey:** if your partner loses, Chansey heals it before the next adventure —
   1 minute at Lv. 3, longer the stronger it gets (≈1.5 min at Lv. 16, ≈5 min at Lv. 100).
