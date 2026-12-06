@@ -183,7 +183,14 @@ search by name or number and filter by generation. Each Pokémon's page has:
   - **Z-Crystals** (Normalium Z … Fairium Z, ₽5,000): a **Z-Move** button appears in battle when
     your partner knows a damaging move of the crystal's type; turn it on and that move becomes
     its Z-Move (Inferno Overdrive, Hydro Vortex…) with the games' Z power (100–200 from the
-    move's power), never missing — once per battle.
+    move's power), never missing — once per battle. Each type has its own Z-Move animation
+    (`components/ZMoveEffect.jsx`, canvas): a white-hot charge (Normal), a giant fireball
+    (Fire), a whirlpool (Water), blooming flowers and a beam (Grass), lightning strikes
+    (Electric), ice shards and crystal spikes (Ice), a flurry of punches (Fighting), acid rain
+    and bubbles (Poison), split ground and flying rocks (Ground), a sky dive (Flying), psychic
+    waves (Psychic), spinning silk (Bug), a falling boulder (Rock), ghostly hands in the dark
+    (Ghost), a soaring dragon aura (Dragon), a black hole (Dark), a steel drill and sparks
+    (Steel), pink sparkles (Fairy); Ground, Rock and Fighting also shake the field.
   - **Mega Stones** (92, from Venusaurite to Baxcalibrite, ₽8,000): when your partner holds its
     own stone, a **Mega Evolve** button appears; turn it on and before your next move it Mega
     Evolves (sprite, types and stats from PokéAPI's Mega forms; HP stays) until the battle

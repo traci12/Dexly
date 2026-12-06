@@ -61,6 +61,7 @@ import {
 } from '../../lib/sfx.js'
 import { loadTypeChart } from '../../lib/teamAnalysis.js'
 import { typeStyle } from '../../lib/types.js'
+import ZMoveEffect from '../../components/ZMoveEffect.jsx'
 import RegionScene from './RegionScene.jsx'
 
 const front = (id) => `${SPRITES}/other/showdown/${id}.gif`
@@ -159,6 +160,7 @@ export default function Adventure({ partner, items }) {
   const [zArmed, setZArmed] = useState(false)
   const [megaLook, setMegaLook] = useState(null)
   const [zFlash, setZFlash] = useState(null)
+  const [zEffect, setZEffect] = useState(null) // { type, key }: the Z-Move's own animation
   const [learning, setLearning] = useState(null) // new moves waiting for you to pick what to forget
   const [newMoves, setNewMoves] = useState([]) // just learned (highlighted)
   const [ballFx, setBallFx] = useState(null) // { id, stage: 'throw' | 'shake' | 'caught' | 'break', shake }
@@ -393,6 +395,11 @@ export default function Adventure({ partner, items }) {
         later(() => setBallFx(null), 700)
         break
       case 'move': {
+        // a Z-Move lands with its type's own animation
+        if (event.zMove) {
+          setZEffect({ type: event.moveType, key: roll() })
+          later(() => setZEffect(null), 2300)
+        }
         const on = event.recoilOn ?? (event.by === 'partner' ? 'wild' : 'partner')
         setHit(on)
         sfxHit(event.crit ? Math.max(2, event.m) : event.m)
@@ -425,7 +432,7 @@ export default function Adventure({ partner, items }) {
     let at = 0
     for (const event of events) {
       later(() => showEvent(event), at)
-      at += eventMs(event.text)
+      at += event.zMove ? Math.max(2400, eventMs(event.text)) : eventMs(event.text)
     }
     later(() => {
       // a berry or Focus Sash it used up is gone
@@ -584,7 +591,7 @@ export default function Adventure({ partner, items }) {
       </div>
 
       {/* The field: wild Pokémon top-right, your partner (from behind) bottom-left */}
-      <div className={`field is-${phase}`}>
+      <div className={`field is-${phase}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}`}>
         <span className="field__region">
           {regionName}
           {/* your device's clock: some Pokémon only evolve by day or at night */}
@@ -595,6 +602,7 @@ export default function Adventure({ partner, items }) {
 
         <RegionScene region={region} time={daytime} />
         {zFlash && <span className="field__zflash" style={{ '--type-color': typeStyle(zFlash).background }} aria-hidden="true" />}
+        {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
 
         {resting && !busy && (
           <div className="rest" aria-live="polite">
