@@ -1,80 +1,67 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
-import useBag from "../../hooks/useBag.js";
-import useBox from "../../hooks/useBox.js";
-import useTypewriter from "../../hooks/useTypewriter.js";
-import {
-  EVOLUTION_KINDS,
-  ITEMS,
-  itemSprite,
-  MART,
-  spendItem,
-} from "../../lib/bag.js";
-import { buzzPhone } from "../../lib/buzz.js";
-import { playCry } from "../../lib/cry.js";
-import { loadDexStats, savedDexStats } from "../../lib/dexStats.js";
-import { itemEvolution, tradeEvolution } from "../../lib/evolution.js";
-import { evolveOwned, partnerName } from "../../lib/partner.js";
-import { SPRITES } from "../../lib/pokeapi.js";
-import { sfxEvolveCharge, sfxEvolveDone } from "../../lib/sfx.js";
+import useBag from '../../hooks/useBag.js'
+import useBox from '../../hooks/useBox.js'
+import useTypewriter from '../../hooks/useTypewriter.js'
+import { EVOLUTION_KINDS, ITEMS, itemSprite, MART, spendItem } from '../../lib/bag.js'
+import { buzzPhone } from '../../lib/buzz.js'
+import { playCry } from '../../lib/cry.js'
+import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
+import { itemEvolution, tradeEvolution } from '../../lib/evolution.js'
+import { evolveOwned, partnerName } from '../../lib/partner.js'
+import { SPRITES } from '../../lib/pokeapi.js'
+import { sfxEvolveCharge, sfxEvolveDone } from '../../lib/sfx.js'
 
-const front = (id) => `${SPRITES}/${id}.png`;
+const front = (id) => `${SPRITES}/${id}.png`
 
 // The evolution playing now. Kept outside the components: evolving your partner changes it,
 // and the PC Box redraws for the new Pokémon while the scene plays on.
-let scene = null; // { fromId, toId, from, to, item, done }
-const sceneListeners = new Set();
+let scene = null // { fromId, toId, from, to, item, done }
+const sceneListeners = new Set()
 function setScene(next) {
-  scene = typeof next === "function" ? next(scene) : next;
-  sceneListeners.forEach((listener) => listener());
+  scene = typeof next === 'function' ? next(scene) : next
+  sceneListeners.forEach((listener) => listener())
 }
 const useScene = () =>
   useSyncExternalStore(
     (listener) => {
-      sceneListeners.add(listener);
-      return () => sceneListeners.delete(listener);
+      sceneListeners.add(listener)
+      return () => sceneListeners.delete(listener)
     },
     () => scene,
-  );
+  )
 
 /**
  * Evolution stones, evolution items and Link Cables from your Bag: pick one of your Pokémon
  * (partner or Box) that it works on, and watch it evolve.
  */
 export default function EvolveItems({ partner }) {
-  const bag = useBag();
-  const box = useBox();
-  const [dexStats, setDexStats] = useState(savedDexStats);
-  const playing = useScene();
+  const bag = useBag()
+  const box = useBox()
+  const [dexStats, setDexStats] = useState(savedDexStats)
+  const playing = useScene()
 
   useEffect(() => {
-    let alive = true;
+    let alive = true
     loadDexStats()
       .then((data) => alive && setDexStats(data))
-      .catch(() => {});
+      .catch(() => {})
     return () => {
-      alive = false;
-    };
-  }, []);
+      alive = false
+    }
+  }, [])
 
-  const items = MART.filter(
-    (id) => EVOLUTION_KINDS.has(ITEMS[id].kind) && bag.items[id],
-  );
-  if (!items.length) return null;
+  const items = MART.filter((id) => EVOLUTION_KINDS.has(ITEMS[id].kind) && bag.items[id])
+  if (!items.length) return null
 
-  const yours = [
-    { where: "partner", p: partner },
-    ...box.map((p, i) => ({ where: i, p })),
-  ];
+  const yours = [{ where: 'partner', p: partner }, ...box.map((p, i) => ({ where: i, p }))]
   const evolutionWith = (item, p) =>
-    ITEMS[item].kind === "cable"
-      ? tradeEvolution(dexStats, p.id)
-      : itemEvolution(dexStats, p.id, item);
+    ITEMS[item].kind === 'cable' ? tradeEvolution(dexStats, p.id) : itemEvolution(dexStats, p.id, item)
 
   const use = (item, where, p, evo) => {
-    if (!spendItem(item)) return;
-    const from = partnerName(p);
-    evolveOwned(where, evo.to, evo.name);
+    if (!spendItem(item)) return
+    const from = partnerName(p)
+    evolveOwned(where, evo.to, evo.name)
     setScene({
       fromId: p.id,
       toId: evo.to,
@@ -82,23 +69,21 @@ export default function EvolveItems({ partner }) {
       to: evo.name,
       item: ITEMS[item].name,
       done: false,
-    });
-    buzzPhone([60, 60, 60, 60, 200]);
-    sfxEvolveCharge(3.4);
+    })
+    buzzPhone([60, 60, 60, 60, 200])
+    sfxEvolveCharge(3.4)
     setTimeout(() => {
-      sfxEvolveDone();
-      setScene((s) => s && { ...s, done: true });
-      setTimeout(() => playCry(evo.to), 1200);
-    }, 3600);
-  };
+      sfxEvolveDone()
+      setScene((s) => s && { ...s, done: true })
+      setTimeout(() => playCry(evo.to), 1200)
+    }, 3600)
+  }
 
   return (
     <div className="evo-items">
       <span className="partner-moves__title">Use an evolution item</span>
       {items.map((item) => {
-        const able = yours
-          .map((y) => ({ ...y, evo: evolutionWith(item, y.p) }))
-          .filter((y) => y.evo);
+        const able = yours.map((y) => ({ ...y, evo: evolutionWith(item, y.p) })).filter((y) => y.evo)
         return (
           <div key={item} className="evo-item">
             <span className="evo-item__head">
@@ -117,56 +102,40 @@ export default function EvolveItems({ partner }) {
                 >
                   <img src={front(p.id)} alt="" width="40" height="40" />
                   {partnerName(p)} → {evo.name}
-                  {where === "partner" && <small>Partner</small>}
+                  {where === 'partner' && <small>Partner</small>}
                 </button>
               ))
             ) : (
-              <p className="evo-item__none">
-                None of your Pokémon can use it right now.
-              </p>
+              <p className="evo-item__none">None of your Pokémon can use it right now.</p>
             )}
           </div>
-        );
+        )
       })}
     </div>
-  );
+  )
 }
 
 /** The evolution scene, over the whole phone screen (render once, outside the PC Box). */
 export function EvolveSceneHost() {
-  const playing = useScene();
-  if (!playing) return null;
-  return (
-    <EvolveScene
-      scene={playing}
-      onClose={() => playing.done && setScene(null)}
-    />
-  );
+  const playing = useScene()
+  if (!playing) return null
+  return <EvolveScene scene={playing} onClose={() => playing.done && setScene(null)} />
 }
 
 function EvolveScene({ scene, onClose }) {
   const line = scene.done
     ? `Congratulations! Your ${scene.from} evolved into ${scene.to}! KZZZT!`
-    : `You used the ${scene.item}! What? ${scene.from} is evolving! Bzzt-bzzt!`;
-  const rotom = useTypewriter(line, { voice: true });
+    : `You used the ${scene.item}! What? ${scene.from} is evolving! Bzzt-bzzt!`
+  const rotom = useTypewriter(line, { voice: true })
   return (
-    <div
-      className="evo-scene"
-      role="dialog"
-      aria-label="Evolution"
-      onClick={onClose}
-    >
-      <div className={`evolve${scene.done ? " is-done" : ""}`}>
-        <img
-          src={front(scene.done ? scene.toId : scene.fromId)}
-          alt=""
-          crossOrigin="anonymous"
-        />
+    <div className="evo-scene" role="dialog" aria-label="Evolution" onClick={onClose}>
+      <div className={`evolve${scene.done ? ' is-done' : ''}`}>
+        <img src={front(scene.done ? scene.toId : scene.fromId)} alt="" crossOrigin="anonymous" />
       </div>
       <p className="adventure__line evo-scene__line" aria-live="polite">
         {rotom.shown}
       </p>
       {scene.done && <span className="evo-scene__tap">Tap to continue</span>}
     </div>
-  );
+  )
 }
