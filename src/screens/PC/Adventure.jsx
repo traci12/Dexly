@@ -128,6 +128,8 @@ export default function Adventure({ partner, items }) {
   const [acting, setActing] = useState(false) // a turn is playing out
   const [statFx, setStatFx] = useState(null) // { on: 'partner' | 'wild', up }
   const [bagOpen, setBagOpen] = useState(false)
+  // who's shown on the field while an evolution hasn't been revealed yet (no spoilers)
+  const [shown, setShown] = useState(null) // { id, name }
   const [learning, setLearning] = useState(null) // new moves waiting for you to pick what to forget
   const [newMoves, setNewMoves] = useState([]) // just learned (highlighted)
   const [ballFx, setBallFx] = useState(null) // { id, stage: 'throw' | 'shake' | 'caught' | 'break', shake }
@@ -407,6 +409,8 @@ export default function Adventure({ partner, items }) {
       const gained = gainExp(exp, {
         evolve: (id, level, affection) => nextEvolution(dexStats, id, level, { affection, moveTypes, time: timeOfDay() }),
       })
+      // keep showing the old Pokémon until the evolution scene reveals the new one
+      if (gained.evolved) setShown({ id: before.id, name })
       sfxExp(0.9)
       const grew = gained.levelsGained ? ` ${name} grew to Lv. ${gained.level}!` : ''
       if (!won) {
@@ -445,6 +449,7 @@ export default function Adventure({ partner, items }) {
         later(() => {
           sfxEvolveDone()
           setEvolution((e) => e && { ...e, done: true })
+          setShown(null)
           later(() => playCry(getPartner()?.id ?? before.id), 1300)
           say(`Congratulations! ${name} evolved into ${gained.evolved.to}! KZZZT!`)
         }, 6100)
@@ -607,21 +612,21 @@ export default function Adventure({ partner, items }) {
           </div>
         ) : (
           <img
-            key={partner.id}
+            key={shown?.id ?? partner.id}
             className={`field__partner${hit === 'partner' ? ' is-hit' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
-            src={back(partner.id)}
-            alt={name}
+            src={back(shown?.id ?? partner.id)}
+            alt={shown?.name ?? name}
             crossOrigin="anonymous"
             onError={(event) => {
               // no back sprite: use the front one
-              if (event.currentTarget.src.includes('/back/')) event.currentTarget.src = front(partner.id)
+              if (event.currentTarget.src.includes('/back/')) event.currentTarget.src = front(shown?.id ?? partner.id)
             }}
           />
         )}
 
         <div className="field__box field__box--partner">
           <span className="field__name">
-            {name} <span title={mood.label}>{mood.emoji}</span>
+            {shown?.name ?? name} <span title={mood.label}>{mood.emoji}</span>
           </span>
           <span className="field__lv">Lv. {partner.level}</span>
           <HpBar value={hp.partner} />

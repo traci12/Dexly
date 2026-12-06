@@ -165,6 +165,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Rotom form (Heat, Wash, Frost, Fan, Mow) gives its own daily present after its attack. Your
   partner also finds things now and then (money, a Poké Ball, a Potion…): while the app is
   open, when you visit the PC, or after a win — up to 5 a day, at least 40 minutes apart.
+  **Who's That Pokémon?** also pays out now and then: 30% of right answers win a prize (₽100–400,
+  Poké/Great/Ultra Balls, Potions, now and then a Revive), and every 5th in a row always does,
+  with ₽500–1,000 on top. Evolution items stay shop-only.
   A "You got …!" toast with the item's sprite pops up at the top of the phone.
 - **Hisui in the Pokédex:** the Pokémon first found in Hisui (Wyrdeer, Kleavor, Ursaluna,
   Basculegion, Sneasler, Overqwil, Enamorus) are their own "Gen VIII · Hisui" group in the list,

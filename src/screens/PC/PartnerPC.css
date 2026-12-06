@@ -2030,8 +2030,8 @@
   grid-template-rows: 1fr auto auto;
   gap: 10px;
   padding: 16px 16px 24px;
-  background: rgb(29 27 32 / 0.55);
-  backdrop-filter: blur(3px);
+  background: rgb(29 27 32 / 0.9); /* no peeking at the evolved Pokémon behind it */
+  backdrop-filter: blur(6px);
 }
 
 .evo-scene .evolve {

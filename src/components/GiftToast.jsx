@@ -12,6 +12,7 @@ function message(gift) {
   const what = describeGift(gift)
   if (gift.kind === 'find') return `${gift.from} found ${what}!`
   if (gift.kind === 'prize') return `You got ${what} for winning!`
+  if (gift.kind === 'quiz') return `Quiz prize! You got ${what}!`
   return gift.from ? `${gift.from} gave you ${what}!` : `You got ${what}!`
 }
 

@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.jsx'
 import MovingGrid from '../../components/MovingGrid.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import useTypewriter from '../../hooks/useTypewriter.js'
+import { describeGift, quizPrize } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { canListen, listenOnce, matchAnswer } from '../../lib/listen.js'
@@ -116,8 +117,11 @@ export default function WhosThat() {
     playCry(round.answer.id)
     const said = heard ? `I heard “${heard}”. ` : ''
     const praise = updated.streak >= 3 ? ` That’s ${updated.streak} in a row! Zzt-zzt!` : ''
+    // now and then a prize for a right answer (always on every 5th in a row)
+    const prize = right ? quizPrize(updated.streak) : null
+    const prizeLine = prize ? ` Here’s a prize: ${describeGift(prize)}!` : ''
     setTimeout(
-      () => setLine(right ? `${said}Bzzt! Correct! It’s ${name}!${praise}` : `${said}Zzt… nope! It’s ${name}!`),
+      () => setLine(right ? `${said}Bzzt! Correct! It’s ${name}!${praise}${prizeLine}` : `${said}Zzt… nope! It’s ${name}!`),
       900,
     )
   }

@@ -142,6 +142,33 @@ const PARTNER_FINDS = [
   [2, () => ({ items: { revive: 1 } })],
 ]
 
+// Who's That Pokémon? prizes: now and then for a right answer, and a bigger one every 5 in a row
+const QUIZ_PRIZES = [
+  [36, (r) => ({ money: roundTo(between(r, 100, 400), 50) })],
+  [20, (r) => ({ items: { 'poke-ball': between(r, 1, 3) } })],
+  [8, () => ({ items: { 'great-ball': 1 } })],
+  [3, () => ({ items: { 'ultra-ball': 1 } })],
+  [20, (r) => ({ items: { potion: between(r, 1, 2) } })],
+  [8, () => ({ items: { 'super-potion': 1 } })],
+  [2, () => ({ items: { 'hyper-potion': 1 } })],
+  [3, () => ({ items: { revive: 1 } })],
+]
+export const QUIZ_PRIZE_CHANCE = 0.3
+
+/**
+ * Maybe a prize for a right answer in Who's That Pokémon? (`streak` = right answers in a row,
+ * counting this one): 30% of the time, and always on every 5th in a row — with ₽500–1,000 extra.
+ * Returns the gift (already in your Bag) or null.
+ */
+export function quizPrize(streak, random = Math.random) {
+  const milestone = streak > 0 && streak % 5 === 0
+  if (!milestone && random() >= QUIZ_PRIZE_CHANCE) return null
+  const gift = pick(QUIZ_PRIZES, random)
+  if (milestone) gift.money = (gift.money ?? 0) + roundTo(between(random, 500, 1000), 50)
+  receive(gift, 'Rotom', 'quiz')
+  return gift
+}
+
 /** Describe a gift: "3 Poké Balls", "₽250", "a Potion". */
 export function describeGift(gift) {
   const parts = []
