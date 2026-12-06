@@ -6,6 +6,7 @@ import Adventure from './Adventure.jsx'
 import EvolveItems, { EvolveSceneHost } from './EvolveItems.jsx'
 import HeldItem from './HeldItem.jsx'
 import MysteryGift from './MysteryGift.jsx'
+import PartnerStats from './PartnerStats.jsx'
 import PokeMart from './PokeMart.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import useBag from '../../hooks/useBag.js'
@@ -420,6 +421,7 @@ function PCBox({ partner }) {
             </dd>
           </div>
         </dl>
+        <PartnerStats partner={partner} />
         <KnownMoves partner={partner} />
         <HeldItem partner={partner} />
         <BagSummary />

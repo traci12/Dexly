@@ -12,8 +12,8 @@ import { multiplier } from './teamAnalysis.js'
 // changes its critical-hit rate and Speed, and in a bad mood it may not obey.
 
 // Stats at a level, from base stats (simplified game formulas, no IVs/EVs/natures).
-const statAt = (base, level) => Math.floor((2 * base * level) / 100) + 5
-const hpAt = (base, level) => Math.floor((2 * base * level) / 100) + level + 10
+export const statAt = (base, level) => Math.floor((2 * base * level) / 100) + 5
+export const hpAt = (base, level) => Math.floor((2 * base * level) / 100) + level + 10
 
 export const STAT_NAMES = {
   attack: 'Attack',

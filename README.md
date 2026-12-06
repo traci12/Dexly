@@ -171,6 +171,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   *seen* (eye mark), ones you've had — your starter, catches, evolutions — are *caught* (Poké
   Ball mark), on the list cards and on each entry, with totals under the Pokédex title and a
   filter (All / Caught / Seen / Not seen). It never goes back, even after a release.
+- **Partner stats** (PC Box card): HP, Attack, Defense, Sp. Atk, Sp. Def and Speed at its level —
+  the same numbers battles use — with bars, base stats, base stat total and its types; holding
+  its own Mega Stone, **Preview Mega Evolution** shows the Mega's types and stat gains.
 - **Held items** (`lib/held.js`): give your partner one item to hold from the PC Box card
   ("Held item": Give / Swap / Take; it keeps it, also in the Box). Poké Mart only (sections:
   Everyday, Evolution, Held items, Z-Crystals, Mega Stones); wild Pokémon hold nothing.
