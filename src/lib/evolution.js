@@ -1,3 +1,4 @@
+import { REGION_ADJECTIVE, regionalFormOf } from './dexStats.js'
 import { formatName } from './pokeapi.js'
 
 // When a Pokémon evolves in Dexly (rules from PokéAPI's evolution table, see dexStats.js):
@@ -43,4 +44,16 @@ export function itemEvolution(dexStats, id, item) {
 /** What species `id` becomes with a Link Cable (a trade evolution), or null: { to, name }. */
 export function tradeEvolution(dexStats, id) {
   return result((dexStats?.evolutions?.[id] ?? []).find(([, , rule]) => rule.k === 'trade'))
+}
+
+/**
+ * A regional form evolves into the same region's form when there is one (Alolan Rattata →
+ * Alolan Raticate; Hisuian Growlithe → Hisuian Arcanine); otherwise into the usual Pokémon.
+ * `evolution` = { to, name } (or null), `form` = the Pokémon's current form id (or null).
+ */
+export function withForm(dexStats, evolution, form) {
+  if (!evolution || !form) return evolution
+  const region = dexStats?.forms?.[form]?.[1]
+  const next = region ? regionalFormOf(dexStats, evolution.to, region) : null
+  return next ? { ...evolution, form: next, name: `${REGION_ADJECTIVE[region]} ${evolution.name}` } : evolution
 }

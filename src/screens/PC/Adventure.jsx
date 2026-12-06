@@ -10,7 +10,7 @@ import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
 import { dexStatus, markSeen } from '../../lib/dexProgress.js'
-import { nextEvolution, timeOfDay } from '../../lib/evolution.js'
+import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
@@ -33,7 +33,7 @@ import {
   setPartnerMoves,
   startRest,
 } from '../../lib/partner.js'
-import { artworkUrl, formatName, SPRITES } from '../../lib/pokeapi.js'
+import { artworkUrl, SPRITES } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
 import {
   sfxBattleStart,
@@ -202,8 +202,10 @@ export default function Adventure({ partner, items }) {
   )
 
   const ready = Boolean(dexStats && items)
-  const partnerTypes = dexStats?.types[partner.id] ?? ['normal']
-  const partnerStats = dexStats?.stats[partner.id] ?? [45, 49, 49, 65, 65, 45]
+  // a regional form looks and fights as that form (Alolan Rattata is Dark/Normal…)
+  const look = partner.form ?? partner.id
+  const partnerTypes = dexStats?.types[look] ?? dexStats?.types[partner.id] ?? ['normal']
+  const partnerStats = dexStats?.stats[look] ?? dexStats?.stats[partner.id] ?? [45, 49, 49, 65, 65, 45]
   const busy = phase === 'scanning' || phase === 'battle' || phase === 'evolving' || Boolean(learning)
   const mods = battleMods(partner)
   const mood = MOODS[mods.mood] ?? MOODS.content
@@ -236,7 +238,7 @@ export default function Adventure({ partner, items }) {
     // radar pings while scanning
     for (let i = 0; i < 4; i++) later(sfxRadar, i * 600)
     later(() => {
-      const found = scanForPokemon({ region, partner, items, dexStats, chart })
+      const found = scanForPokemon({ region, partner, items, dexStats, chart, time: daytime })
       if (!found) {
         setPhase('nothing')
         say('Zzt… nothing nearby. Let’s scan again!')
@@ -244,18 +246,24 @@ export default function Adventure({ partner, items }) {
       }
       setWild(found)
       setPhase('found')
-      wildMoves.current = movesAt(found.item.id, found.level).catch(() => null)
+      wildMoves.current = movesAt(found.shape, found.level).catch(() => null)
       markSeen(found.item.id)
       sfxEncounter(found.rarity)
       later(() => playCry(found.item.id), found.rarity === 'legendary' ? 1900 : 650)
-      const wildName = formatName(found.item.name)
+      const wildName = found.name
+      const when =
+        found.activeTime === 'night'
+          ? ' It only comes out at night!'
+          : found.activeTime === 'day'
+            ? ' It only comes out during the day!'
+            : ''
       if (found.rarity === 'legendary') {
         buzzPhone([80, 60, 80, 60, 160])
         say(`KZZZT! My radar is going wild! A legendary ${wildName}, Lv. ${found.level}, appeared!`)
       } else if (found.rarity === 'pseudo') {
         buzzPhone([60, 50, 60])
         say(`Bzzt! A rare ${wildName}, Lv. ${found.level}! Those hardly ever show up!`)
-      } else say(`A wild ${wildName}, Lv. ${found.level}, is nearby! Battle it? Zzt!`)
+      } else say(`A wild ${wildName}, Lv. ${found.level}, is nearby!${when} Battle it? Zzt!`)
     }, 2400)
   }
 
@@ -269,7 +277,7 @@ export default function Adventure({ partner, items }) {
 
   const battle = async () => {
     if (phase !== 'found' || !wild) return
-    const wildName = formatName(wild.item.name)
+    const wildName = wild.name
     setPhase('battle')
     setActing(true)
     sfxBattleStart()
@@ -351,7 +359,7 @@ export default function Adventure({ partner, items }) {
       action = { item: ITEMS[action.itemId] }
     }
     if (action.ballId) {
-      if (ownsSpecies(wild.item.id) || !spendItem(action.ballId)) return
+      if (ownsSpecies(wild.item.id, wild.form) || !spendItem(action.ballId)) return
       setBallFx({ id: action.ballId, stage: 'ready', shake: 0 })
       action = { ball: ITEMS[action.ballId] }
     }
@@ -382,14 +390,14 @@ export default function Adventure({ partner, items }) {
   // The battle is over: win / lose, EXP, level up, new moves, evolution.
   // `caught`: the wild Pokémon's battle state, when it was caught.
   const finish = (won, caught = null) => {
-    const wildName = formatName(wild.item.name)
+    const wildName = wild.name
     const exp = battleExp(wild, won)
     setActing(false)
     setFight(null)
     battleEmotion(won)
     if (caught) {
       setPhase('won')
-      addCaught({ id: wild.item.id, species: wildName, level: wild.level, moves: caught.moves.map((m) => m.id) })
+      addCaught({ id: wild.item.id, form: wild.form, species: wildName, level: wild.level, moves: caught.moves.map((m) => m.id) })
       later(() => playCry(wild.item.id), 1700)
       say(`Gotcha! ${wildName} was caught! It’s been sent to your PC Box. Bzzt-bzzt!`)
     } else if (won) {
@@ -409,10 +417,11 @@ export default function Adventure({ partner, items }) {
       // evolving on a level-up: by level, bond, day or night, or a Fairy-type move (Sylveon)
       const moveTypes = (myMoves ?? []).map((m) => m.type)
       const gained = gainExp(exp, {
-        evolve: (id, level, affection) => nextEvolution(dexStats, id, level, { affection, moveTypes, time: timeOfDay() }),
+        evolve: (id, level, affection, form) =>
+          withForm(dexStats, nextEvolution(dexStats, id, level, { affection, moveTypes, time: timeOfDay() }), form),
       })
       // keep showing the old Pokémon until the evolution scene reveals the new one
-      if (gained.evolved) setShown({ id: before.id, name })
+      if (gained.evolved) setShown({ id: before.form ?? before.id, name })
       sfxExp(0.9)
       const grew = gained.levelsGained ? ` ${name} grew to Lv. ${gained.level}!` : ''
       if (!won) {
@@ -424,7 +433,7 @@ export default function Adventure({ partner, items }) {
       // new moves from the levels it just reached (as its new species, if it evolved)
       const now = getPartner()
       const learning = gained.levelsGained
-        ? learnOnLevelUp(now.id, now.moves ?? myMoves?.map((m) => m.id) ?? [], before.level, gained.level).catch(() => null)
+        ? learnOnLevelUp(now.form ?? now.id, now.moves ?? myMoves?.map((m) => m.id) ?? [], before.level, gained.level).catch(() => null)
         : null
       const announceMoves = async () => {
         const result = await within(learning ?? Promise.resolve(null), 5000)
@@ -443,7 +452,7 @@ export default function Adventure({ partner, items }) {
       if (gained.evolved) {
         later(() => {
           setPhase('evolving')
-          setEvolution({ fromId: before.id, from: gained.evolved.from, to: gained.evolved.to })
+          setEvolution({ fromId: before.form ?? before.id, from: gained.evolved.from, to: gained.evolved.to })
           say(`What? ${name} is evolving! Bzzt-bzzt!`)
           buzzPhone([60, 60, 60, 60, 200])
           sfxEvolveCharge(3.4)
@@ -530,7 +539,7 @@ export default function Adventure({ partner, items }) {
         {resting && !busy && (
           <div className="rest" aria-live="polite">
             <img className="rest__chansey" src={front(CHANSEY)} alt="Chansey" crossOrigin="anonymous" />
-            <img className="rest__partner" src={front(partner.id)} alt="" crossOrigin="anonymous" />
+            <img className="rest__partner" src={front(look)} alt="" crossOrigin="anonymous" />
             <span className="rest__hearts" aria-hidden="true">
               <span>💗</span>
               <span>💗</span>
@@ -579,7 +588,12 @@ export default function Adventure({ partner, items }) {
             )}
             <div className="field__box field__box--wild">
               <span className="field__name">
-                {formatName(wild.item.name)}
+                {wild.name}
+                {wild.activeTime && (
+                  <span className="field__when" title={wild.activeTime === 'night' ? 'Comes out at night' : 'Comes out by day'}>
+                    {wild.activeTime === 'night' ? '☾' : '☀'}
+                  </span>
+                )}
                 {dexStatus(dexProgress, wild.item.id) === 'caught' && (
                   <img className="field__owned" src={itemSprite('poke-ball')} alt="Caught before" title="Caught (in your Pokédex)" width="30" height="30" />
                 )}
@@ -596,13 +610,13 @@ export default function Adventure({ partner, items }) {
               <HpBar value={hp.wild} />
             </div>
             <img
-              key={wild.item.id}
+              key={wild.shape}
               className={`field__wild${hit === 'wild' ? ' is-hit' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
-              src={front(wild.item.id)}
-              alt={formatName(wild.item.name)}
+              src={front(wild.shape)}
+              alt={wild.name}
               crossOrigin="anonymous"
               onError={(event) => {
-                if (!event.currentTarget.src.endsWith('.png')) event.currentTarget.src = artworkUrl(wild.item.id)
+                if (!event.currentTarget.src.endsWith('.png')) event.currentTarget.src = artworkUrl(wild.shape)
               }}
             />
           </>
@@ -610,18 +624,18 @@ export default function Adventure({ partner, items }) {
 
         {phase === 'evolving' && evolution ? (
           <div className={`evolve${evolution.done ? ' is-done' : ''}`} aria-live="polite">
-            <img src={front(evolution.done ? partner.id : evolution.fromId)} alt="" crossOrigin="anonymous" />
+            <img src={front(evolution.done ? look : evolution.fromId)} alt="" crossOrigin="anonymous" />
           </div>
         ) : (
           <img
-            key={shown?.id ?? partner.id}
+            key={shown?.id ?? look}
             className={`field__partner${hit === 'partner' ? ' is-hit' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
-            src={back(shown?.id ?? partner.id)}
+            src={back(shown?.id ?? look)}
             alt={shown?.name ?? name}
             crossOrigin="anonymous"
             onError={(event) => {
               // no back sprite: use the front one
-              if (event.currentTarget.src.includes('/back/')) event.currentTarget.src = front(shown?.id ?? partner.id)
+              if (event.currentTarget.src.includes('/back/')) event.currentTarget.src = front(shown?.id ?? look)
             }}
           />
         )}
@@ -739,8 +753,8 @@ export default function Adventure({ partner, items }) {
                 <p className="battle-bag__empty">{name}’s HP is full.</p>
               )}
               <span className="battle-bag__title">Bag · Poké Balls</span>
-              {wild && ownsSpecies(wild.item.id) ? (
-                <p className="battle-bag__empty">{formatName(wild.item.name)} is already in your PC Box — one of each! Zzt.</p>
+              {wild && ownsSpecies(wild.item.id, wild.form) ? (
+                <p className="battle-bag__empty">{wild.name} is already in your PC Box — one of each! Zzt.</p>
               ) : (
                 BALLS.filter((id) => bag.items[id]).map((id) => (
                   <button key={id} type="button" className="bag-item" onClick={() => choose({ ballId: id })} disabled={acting || !fight}>
@@ -752,7 +766,7 @@ export default function Adventure({ partner, items }) {
                   </button>
                 ))
               )}
-              {wild && !ownsSpecies(wild.item.id) && !BALLS.some((id) => bag.items[id]) && (
+              {wild && !ownsSpecies(wild.item.id, wild.form) && !BALLS.some((id) => bag.items[id]) && (
                 <p className="battle-bag__empty">No Poké Balls! Get some at the Poké Mart. Zzt.</p>
               )}
             </div>

@@ -331,7 +331,11 @@ function PCBox({ partner }) {
             </span>
             <img
               className="partner__sprite"
-              src={gif(partner.id)}
+              src={gif(partner.form ?? partner.id)}
+              onError={(event) => {
+                // no animated sprite for this form: the still one
+                if (event.currentTarget.src.endsWith('.gif')) event.currentTarget.src = `${SPRITES}/${partner.form ?? partner.id}.png`
+              }}
               alt={name}
               crossOrigin="anonymous"
               draggable="false"
@@ -476,7 +480,7 @@ function CaughtList() {
         <ul className="caught__list">
           {box.map((p, i) => (
             <li key={`${p.id}-${i}`} className="caught-card">
-              <img src={`${SPRITES}/${p.id}.png`} alt="" width="96" height="96" loading="lazy" />
+              <img src={`${SPRITES}/${p.form ?? p.id}.png`} alt="" width="96" height="96" loading="lazy" />
               <b>{partnerName(p)}</b>
               <span>Lv. {p.level}</span>
               <button type="button" onClick={() => swap(i)}>

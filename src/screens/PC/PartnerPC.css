@@ -2219,3 +2219,9 @@
     opacity: 1;
   }
 }
+
+.field__when {
+  margin-left: 3px;
+  font-size: 0.85em;
+  opacity: 0.8;
+}

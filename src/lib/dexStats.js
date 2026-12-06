@@ -5,7 +5,7 @@ import { readCache, writeCache } from './cache.js'
 // data tables (3 small downloads, ≈170 KB) instead of 1025 API calls. Saved in localStorage and
 // refreshed monthly.
 const CSV = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv'
-const KEY = 'dexstats:5'
+const KEY = 'dexstats:6'
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
 
 // PokéAPI type ids → names
@@ -32,7 +32,7 @@ const rows = (text) =>
  */
 export function savedDexStats() {
   const saved = readCache(KEY)
-  return saved?.types && saved?.species && saved?.evolutions ? saved : null
+  return saved?.types && saved?.species && saved?.evolutions && saved?.forms ? saved : null
 }
 
 // Evolution items Dexly sells (PokéAPI item id → our item id): the stones and other evolution
@@ -116,26 +116,50 @@ function evolutionTable(csv, from, names) {
   return table
 }
 
+// Regional forms (Alolan Rattata, Galarian Ponyta, Hisuian Growlithe, Paldean Wooper…), from
+// PokéAPI's pokemon table: { [formId]: [speciesId, region] }. Totem and other special forms
+// aren't included. cols: id, identifier, species_id, …
+const REGIONAL = /^[a-z-]+?-(alola|galar|hisui|paldea)(-standard|-combat-breed|-blaze-breed|-aqua-breed)?$/
+function regionalForms(csv) {
+  const forms = {}
+  for (const [id, identifier, speciesId] of rows(csv)) {
+    const match = identifier.match(REGIONAL)
+    if (match && !identifier.includes('totem')) forms[Number(id)] = [Number(speciesId), match[1]]
+  }
+  return forms
+}
+
+/** The regional form of species `id` in `region` (a form id), or null. */
+export function regionalFormOf(dexStats, id, region) {
+  const found = Object.entries(dexStats?.forms ?? {}).filter(([, [species, r]]) => species === id && r === region)
+  return found.length ? Number(found[Math.floor(Math.random() * found.length)][0]) : null
+}
+
+export const REGION_ADJECTIVE = { alola: 'Alolan', galar: 'Galarian', hisui: 'Hisuian', paldea: 'Paldean' }
+
 let pending = null
 
 export function loadDexStats() {
   const saved = readCache(KEY)
   if (saved?.types && saved?.species && Date.now() - saved.at < MAX_AGE) return Promise.resolve(saved)
   pending ??= Promise.all(
-    ['pokemon_types', 'pokemon_stats', 'pokemon_species', 'pokemon_evolution'].map((name) =>
+    ['pokemon_types', 'pokemon_stats', 'pokemon_species', 'pokemon_evolution', 'pokemon'].map((name) =>
       fetch(`${CSV}/${name}.csv`).then((response) => {
         if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`)
         return response.text()
       }),
     ),
   )
-    .then(([typesCsv, statsCsv, speciesCsv, evolutionCsv]) => {
+    .then(([typesCsv, statsCsv, speciesCsv, evolutionCsv, pokemonCsv]) => {
+      const forms = regionalForms(pokemonCsv)
+      // a species' default form has the species' id (< 10000); regional forms are kept too
+      const wanted = (id) => id < 10000 || Boolean(forms[id])
       const types = {}
       // pokemon_id,type_id,slot — the species' default form has the species' id (≤ 10000)
       for (const [pokemonId, typeId, slot] of rows(typesCsv)) {
         const id = Number(pokemonId)
         const type = TYPE_IDS[Number(typeId)]
-        if (id >= 10000 || !type) continue
+        if (!wanted(id) || !type) continue
         ;(types[id] ??= [])[Number(slot) - 1] = type
       }
       const stats = {}
@@ -143,7 +167,7 @@ export function loadDexStats() {
       for (const [pokemonId, statId, value] of rows(statsCsv)) {
         const id = Number(pokemonId)
         const index = Number(statId) - 1
-        if (id >= 10000 || index < 0 || index > 5) continue
+        if (!wanted(id) || index < 0 || index > 5) continue
         ;(stats[id] ??= [0, 0, 0, 0, 0, 0])[index] = Number(value)
       }
       for (const id of Object.keys(types)) types[id] = types[id].filter(Boolean)
@@ -160,7 +184,7 @@ export function loadDexStats() {
       }
       const stageOf = (id) => (from[id] ? 1 + stageOf(from[id]) : 1)
       for (const id of Object.keys(facts)) facts[id][1] = stageOf(Number(id))
-      const data = { at: Date.now(), types, stats, species: facts, evolutions: evolutionTable(evolutionCsv, from, names) }
+      const data = { at: Date.now(), types, stats, species: facts, evolutions: evolutionTable(evolutionCsv, from, names), forms }
       writeCache(KEY, data)
       return data
     })

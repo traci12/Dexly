@@ -7,7 +7,7 @@ import { EVOLUTION_KINDS, ITEMS, itemSprite, MART, spendItem } from '../../lib/b
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
-import { itemEvolution, tradeEvolution } from '../../lib/evolution.js'
+import { itemEvolution, tradeEvolution, withForm } from '../../lib/evolution.js'
 import { evolveOwned, partnerName } from '../../lib/partner.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { sfxEvolveCharge, sfxEvolveDone } from '../../lib/sfx.js'
@@ -55,16 +55,21 @@ export default function EvolveItems({ partner }) {
   if (!items.length) return null
 
   const yours = [{ where: 'partner', p: partner }, ...box.map((p, i) => ({ where: i, p }))]
+  // (a regional form evolves into its region's form when there is one)
   const evolutionWith = (item, p) =>
-    ITEMS[item].kind === 'cable' ? tradeEvolution(dexStats, p.id) : itemEvolution(dexStats, p.id, item)
+    withForm(
+      dexStats,
+      ITEMS[item].kind === 'cable' ? tradeEvolution(dexStats, p.id) : itemEvolution(dexStats, p.id, item),
+      p.form,
+    )
 
   const use = (item, where, p, evo) => {
     if (!spendItem(item)) return
     const from = partnerName(p)
-    evolveOwned(where, evo.to, evo.name)
+    evolveOwned(where, evo.to, evo.name, evo.form ?? null)
     setScene({
-      fromId: p.id,
-      toId: evo.to,
+      fromId: p.form ?? p.id,
+      toId: evo.form ?? evo.to,
       from,
       to: evo.name,
       item: ITEMS[item].name,
@@ -100,7 +105,7 @@ export default function EvolveItems({ partner }) {
                   onClick={() => use(item, where, p, evo)}
                   disabled={Boolean(playing)}
                 >
-                  <img src={front(p.id)} alt="" width="40" height="40" />
+                  <img src={front(p.form ?? p.id)} alt="" width="40" height="40" />
                   {partnerName(p)} → {evo.name}
                   {where === 'partner' && <small>Partner</small>}
                 </button>

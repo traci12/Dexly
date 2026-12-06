@@ -1,4 +1,6 @@
 import { multiplier } from './teamAnalysis.js'
+import { REGION_ADJECTIVE, regionalFormOf } from './dexStats.js'
+import { formatName } from './pokeapi.js'
 import { partnerStage } from './partner.js'
 
 // PC Adventure: scan the surroundings in a region, meet a wild Pokémon, battle it for EXP.
@@ -9,6 +11,12 @@ import { partnerStage } from './partner.js'
 // - Evolution stage: the same as your partner's or lower (a basic partner meets basic Pokémon).
 // - Mythical Pokémon never appear. Pseudo-legendary lines are very rare (×0.03) and legendary
 //   Pokémon extremely rare (×0.003).
+// - Regional forms only in their region: in Alola, Rattata is Alolan Rattata (and Alola's pool
+//   gains the Pokémon that have Alolan forms); elsewhere it's the usual Rattata. Same for Galar,
+//   Hisui and Paldea.
+// - Day or night: some Pokémon only come out at night (Ghost and Dark types, Hoothoot, Zubat,
+//   Oddish, Spinarak…) and some only by day (Ledyba, Sunkern, Caterpie, Yungoos…), by your
+//   device's clock. Legendary and pseudo-legendary Pokémon come out any time.
 
 export const REGIONS = [
   { id: 'kanto', name: 'Kanto', gens: [1] },
@@ -43,16 +51,39 @@ export function rarityOf(id, facts) {
   return 'normal'
 }
 
-/** The Pokémon that can appear in `region` for this partner (by the rules above). */
-export function encounterPool(regionId, partner, items, dexStats) {
+// Night owls and early birds (besides Ghost and Dark types, which only come out at night)
+const NIGHT_ONLY = new Set([41, 42, 43, 44, 48, 49, 163, 164, 167, 168, 337, 402, 755, 756])
+const DAY_ONLY = new Set([10, 11, 13, 14, 165, 166, 191, 192, 338, 734, 735])
+
+/** 'night', 'day' or null: when species `id` (with these types) comes out. */
+export function activeTime(id, types = [], facts = null) {
+  if (facts?.[2] || PSEUDO.has(id)) return null
+  if (NIGHT_ONLY.has(id) || types.includes('ghost') || types.includes('dark')) return 'night'
+  if (DAY_ONLY.has(id)) return 'day'
+  return null
+}
+
+/** The species that have a regional form in `regionId` (Alola, Galar, Hisui, Paldea). */
+const regionalSpecies = (dexStats, regionId) =>
+  new Set(Object.values(dexStats.forms ?? {}).filter(([, r]) => r === regionId).map(([species]) => species))
+
+/** The Pokémon that can appear in `region` for this partner (by the rules above), at `time`. */
+export function encounterPool(regionId, partner, items, dexStats, time = null) {
   const region = regionById(regionId)
+  const regional = regionalSpecies(dexStats, regionId)
   // (a caught partner's stage comes from the species data; starters' from partner.js)
   const stage = dexStats.species[partner.id]?.[1] ?? partnerStage(partner)
   return items.filter((item) => {
     const facts = dexStats.species[item.id]
     const inRegion =
-      facts && (region.gens.includes(facts[0]) || region.extra?.includes(item.id)) && !region.exclude?.includes(item.id)
-    return inRegion && !facts[3] && facts[1] <= stage && dexStats.types[item.id]
+      facts &&
+      (region.gens.includes(facts[0]) || region.extra?.includes(item.id) || regional.has(item.id)) &&
+      !region.exclude?.includes(item.id)
+    if (!inRegion || facts[3] || facts[1] > stage || !dexStats.types[item.id]) return false
+    if (!time) return true
+    const form = regional.has(item.id) ? regionalFormOf(dexStats, item.id, regionId) : null
+    const when = activeTime(item.id, dexStats.types[form ?? item.id], facts)
+    return !when || when === time
   })
 }
 
@@ -69,20 +100,27 @@ function hasTypeAdvantage(chart, attackerTypes = [], defenderTypes = []) {
  * level ±2 — but always 1–2 levels lower when its type is strong against your partner's (so a
  * bad matchup is still a fair fight). `chart` is the type chart (teamAnalysis.js).
  */
-export function scanForPokemon({ region, partner, items, dexStats, chart = null, random = Math.random }) {
+export function scanForPokemon({ region, partner, items, dexStats, chart = null, time = null, random = Math.random }) {
   if (random() < NOTHING_CHANCE) return null
-  const pool = encounterPool(region, partner, items, dexStats)
+  const pool = encounterPool(region, partner, items, dexStats, time)
   if (pool.length === 0) return null
   const weights = pool.map((item) => RARITY_WEIGHT[rarityOf(item.id, dexStats.species[item.id])])
   let roll = random() * sum(weights)
   const item = pool.find((_, i) => (roll -= weights[i]) < 0) ?? pool[pool.length - 1]
-  const types = dexStats.types[item.id]
-  const strongAgainstYou = hasTypeAdvantage(chart, types, dexStats.types[partner.id])
+  // its regional form here, if it has one (Alolan Rattata in Alola…)
+  const form = regionalFormOf(dexStats, item.id, region)
+  const shape = form ?? item.id
+  const types = dexStats.types[shape] ?? dexStats.types[item.id]
+  const strongAgainstYou = hasTypeAdvantage(chart, types, dexStats.types[partner.form ?? partner.id])
   const offset = strongAgainstYou ? -1 - Math.floor(random() * 2) : Math.floor(random() * 5) - 2
   const level = Math.max(1, Math.min(100, partner.level + offset))
-  const stats = dexStats.stats[item.id]
+  const stats = dexStats.stats[shape] ?? dexStats.stats[item.id]
   return {
     item,
+    form, // the regional form's Pokémon id (sprites, types, stats, moves), or null
+    shape, // the Pokémon id to draw and use: the form, or the species
+    name: form ? `${REGION_ADJECTIVE[region]} ${formatName(item.name)}` : formatName(item.name),
+    activeTime: activeTime(item.id, types, dexStats.species[item.id]),
     level,
     types,
     stats,

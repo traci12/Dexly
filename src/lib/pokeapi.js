@@ -766,8 +766,11 @@ const gameRank = (vg, i) => {
  * [{ name, level }] (level 1 for moves it starts with or learns on evolving).
  */
 export async function learnset(id) {
-  const data = await loadPokemon(id)
-  const { versionGroups, list } = data.forms[0].moves
+  // a regional form (an id over 10000) has no species page of its own: just its moves
+  const { versionGroups, list } =
+    id > 10000
+      ? await cached(`formmoves:1:${id}`, async () => compactMoves(await getJson(`${API}/pokemon/${id}`)))
+      : (await loadPokemon(id)).forms[0].moves
   const games = versionGroups.map((vg, i) => [vg, gameRank(vg, i)]).sort((a, b) => a[1] - b[1]).map(([vg]) => vg)
   for (const vg of games) {
     const moves = []

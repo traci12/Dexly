@@ -11,7 +11,7 @@ import { setPartnerMoves } from '../lib/partner.js'
 export default function usePartnerMoves(partner) {
   const [moves, setMoves] = useState(null)
   const key = (partner?.moves ?? []).join(',')
-  const id = partner?.id
+  const id = partner?.form ?? partner?.id // a regional form has its own moves
   const level = partner?.level
   useEffect(() => {
     if (!id) return undefined

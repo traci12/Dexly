@@ -89,7 +89,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
   Paldea, Hisui) and scan with Rotom's radar: a wild Pokémon from that region appears — its level
   within 2 of your partner's (but always 1–2 levels *lower* when its type is super effective
-  against your partner, e.g. a Water-type facing Charmander), the same evolution stage or lower, never mythical; pseudo-legendary
+  against your partner, e.g. a Water-type facing Charmander), the same evolution stage or lower, never mythical; **regional forms only in their own
+  region** (in Alola it's Alolan Rattata, Alolan Vulpix, Alolan Geodude…, and Alola's Pokémon
+  include them; Galar, Hisui and Paldea likewise; elsewhere you meet the usual forms) — a caught
+  regional form keeps its look, types, stats and moves, and evolves into its region's form
+  (Alolan Rattata → Alolan Raticate, Hisuian Growlithe + Fire Stone → Hisuian Arcanine);
+  **day or night** by your device's clock: Ghost and Dark types (so Alolan Rattata too), Zubat,
+  Oddish, Venonat, Hoothoot, Spinarak, Lunatone, Kricketune, Morelull only come out at night (☾ by
+  the name), Caterpie, Weedle, Ledyba, Sunkern, Solrock, Yungoos only by day (☀) — legendary
+  and pseudo-legendary Pokémon any time; pseudo-legendary
   lines are very rare (×0.03) and legendaries extremely rare (×0.003). Battle it for EXP, or run. Species facts come from PokéAPI's `pokemon_species` table
   (`lib/adventure.js`, `screens/PC/Adventure.jsx`). Each region (Kanto … Paldea, plus Hisui —
   ancient Sinnoh with its own species) has its own drawn battle background

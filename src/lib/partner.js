@@ -156,6 +156,7 @@ export function petPartner(now = new Date()) {
 export function gainExp(amount, { evolve } = {}) {
   if (!state || amount <= 0) return { levelsGained: 0, level: state?.level ?? START_LEVEL, evolved: null }
   let { level, exp, id, species } = state
+  let form = state.form ?? null
   const startLevel = level
   exp += Math.round(amount)
   while (level < MAX_LEVEL && exp >= expToNext(level)) {
@@ -166,7 +167,7 @@ export function gainExp(amount, { evolve } = {}) {
   let evolved = null
   const evolutionOf = (speciesId) =>
     evolve
-      ? evolve(speciesId, level, state.affection ?? 0)
+      ? evolve(speciesId, level, state.affection ?? 0, form)
       : EVOLUTIONS[speciesId] && level >= EVOLUTIONS[speciesId].at
         ? { to: EVOLUTIONS[speciesId].to, name: EVOLUTIONS[speciesId].name }
         : null
@@ -178,8 +179,9 @@ export function gainExp(amount, { evolve } = {}) {
     // a nickname stays; the species name changes
     species = next.name
     id = next.to
+    form = next.form ?? null
   }
-  save({ ...state, level, exp, id, species })
+  save({ ...state, level, exp, id, species, form })
   return { levelsGained: level - startLevel, level, evolved }
 }
 
@@ -221,17 +223,22 @@ export function subscribeBox(listener) {
   return () => boxListeners.delete(listener)
 }
 
-/** Do you already have this species (as your partner or in the Box)? */
-export const ownsSpecies = (id) => state?.id === id || box.some((p) => p.id === id)
+/**
+ * Do you have this Pokémon right now (as your partner or in the Box)? A regional form counts
+ * on its own: an Alolan Rattata (form) isn't a Rattata. `form` = the form's Pokémon id or null.
+ */
+const same = (p, id, form) => p?.id === id && (p.form ?? null) === (form ?? null)
+export const ownsSpecies = (id, form = null) => same(state, id, form) || box.some((p) => same(p, id, form))
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
-export function addCaught({ id, species, level, moves = [] }, now = new Date()) {
-  if (ownsSpecies(id)) return false
+export function addCaught({ id, form = null, species, level, moves = [] }, now = new Date()) {
+  if (ownsSpecies(id, form)) return false
   const today = dayOf(now)
   saveBox([
     ...box,
     {
       id,
+      form, // a regional form's Pokémon id (Alolan Rattata…), or null
       species,
       nickname: null,
       chosenOn: today,
@@ -259,11 +266,11 @@ function arriving(p, now = new Date()) {
 }
 
 /** Evolve one of your Pokémon (an evolution item or Link Cable): 'partner' or a Box index. */
-export function evolveOwned(which, to, name) {
+export function evolveOwned(which, to, name, form = null) {
   if (which === 'partner') {
-    if (state) save({ ...state, id: to, species: name })
+    if (state) save({ ...state, id: to, species: name, form })
   } else if (box[which]) {
-    saveBox(box.map((p, i) => (i === which ? { ...p, id: to, species: name } : p)))
+    saveBox(box.map((p, i) => (i === which ? { ...p, id: to, species: name, form } : p)))
   }
 }
 
