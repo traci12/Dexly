@@ -2165,3 +2165,37 @@
   width: 100%;
   height: 42px;
 }
+
+/* ---------- Battle background parallax (RegionScene) ---------- */
+.scene-layer {
+  animation: scene-sway 12s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* farther = moves more around the battle in the middle */
+.scene-layer--far {
+  --sway: 16px;
+  --rise: -3px;
+}
+
+.scene-layer--mid {
+  --sway: 9px;
+  --rise: -1.5px;
+}
+
+.scene-layer--near {
+  --sway: 4px;
+  --rise: 0px;
+}
+
+@keyframes scene-sway {
+  0% {
+    transform: translate(calc(var(--sway) * -1), 0);
+  }
+  50% {
+    transform: translate(0, var(--rise));
+  }
+  100% {
+    transform: translate(var(--sway), 0);
+  }
+}

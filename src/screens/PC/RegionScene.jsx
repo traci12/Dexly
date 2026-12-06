@@ -2,7 +2,23 @@
 // Each has a sky, distant landmarks in the region's style, ground, and the two battle
 // platforms: the wild Pokémon's (top right) and your partner's (bottom left).
 
-const Platforms = ({ color = '#000', opacity = 0.18 }) => (
+import { createContext, useContext } from 'react'
+
+// Parallax: the scene is drawn in bands — sky, horizon, ground — that sway at different
+// speeds, like a camera slowly circling the battle. The battle platforms (and the ground right
+// under them) stay put, so the Pokémon stay on them; the farther away, the more it moves.
+const Moving = createContext(false)
+
+const PLATFORM_SPOTS = (
+  <>
+    <ellipse cx="290" cy="156" rx="80" ry="20" />
+    <ellipse cx="110" cy="270" rx="110" ry="28" />
+  </>
+)
+
+const Platforms = ({ color, opacity }) => (useContext(Moving) ? null : <PlatformShapes color={color} opacity={opacity} />)
+
+const PlatformShapes = ({ color = '#000', opacity = 0.18 }) => (
   <>
     <ellipse cx="290" cy="158" rx="72" ry="15" fill={color} opacity={opacity} />
     <ellipse cx="290" cy="155" rx="62" ry="11" fill="#fff" opacity="0.18" />
@@ -357,11 +373,40 @@ const SCENES = {
   paldea: Paldea,
 }
 
+// the bands: [name, top, bottom] in scene units (the horizon is around y 100–120)
+const BANDS = [
+  ['far', 0, 102],
+  ['mid', 102, 140],
+  ['near', 140, 300],
+]
+
 export default function RegionScene({ region }) {
   const Scene = SCENES[region] ?? Kanto
   return (
     <svg className="field__scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <Scene />
+      <defs>
+        {BANDS.map(([name, top, bottom]) => (
+          <clipPath key={name} id={`band-${name}`}>
+            {/* a little overlap so no gap shows between bands */}
+            <rect x="-40" y={top - 1} width="480" height={bottom - top + 2} />
+          </clipPath>
+        ))}
+        <clipPath id="band-platforms">{PLATFORM_SPOTS}</clipPath>
+      </defs>
+      <Moving.Provider value>
+        {BANDS.map(([name]) => (
+          <g key={name} clipPath={`url(#band-${name})`}>
+            {/* (the field crops the 400-wide scene to about 340, so the sway never shows an edge) */}
+            <g className={`scene-layer scene-layer--${name}`}>
+              <Scene />
+            </g>
+          </g>
+        ))}
+      </Moving.Provider>
+      {/* the platforms and the ground under them don't move */}
+      <g clipPath="url(#band-platforms)">
+        <Scene />
+      </g>
     </svg>
   )
 }
