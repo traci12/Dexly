@@ -88,7 +88,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Partner levels & Adventure** (PC → Adventure): your partner starts at Lv. 3 (EXP to the next
   level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
   Paldea, Hisui) and scan with Rotom's radar: a wild Pokémon from that region appears — its level
-  within 2 of your partner's, the same evolution stage or lower, never mythical; pseudo-legendary
+  within 2 of your partner's (but always 1–2 levels *lower* when its type is super effective
+  against your partner, e.g. a Water-type facing Charmander), the same evolution stage or lower, never mythical; pseudo-legendary
   lines are very rare (×0.03) and legendaries extremely rare (×0.003). Battle it for EXP, or run. Species facts come from PokéAPI's `pokemon_species` table
   (`lib/adventure.js`, `screens/PC/Adventure.jsx`). Each region (Kanto … Paldea, plus Hisui —
   ancient Sinnoh with its own species) has its own drawn battle background

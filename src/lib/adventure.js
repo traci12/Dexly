@@ -1,3 +1,4 @@
+import { multiplier } from './teamAnalysis.js'
 import { partnerStage } from './partner.js'
 
 // PC Adventure: scan the surroundings in a region, meet a wild Pokémon, battle it for EXP.
@@ -58,19 +59,32 @@ export function encounterPool(regionId, partner, items, dexStats) {
 const sum = (list) => list.reduce((a, b) => a + b, 0)
 
 /** Scan: a wild Pokémon nearby ({ item, level, types, stats, total, rarity }) or null. */
-export function scanForPokemon({ region, partner, items, dexStats, random = Math.random }) {
+// Does a Pokémon of `attackerTypes` hit `defenderTypes` super effectively with its own types?
+function hasTypeAdvantage(chart, attackerTypes = [], defenderTypes = []) {
+  return Boolean(chart) && attackerTypes.some((type) => multiplier(chart, type, defenderTypes) >= 2)
+}
+
+/**
+ * Scan for a wild Pokémon: one from the region's pool (rare ones rarely), at your partner's
+ * level ±2 — but always 1–2 levels lower when its type is strong against your partner's (so a
+ * bad matchup is still a fair fight). `chart` is the type chart (teamAnalysis.js).
+ */
+export function scanForPokemon({ region, partner, items, dexStats, chart = null, random = Math.random }) {
   if (random() < NOTHING_CHANCE) return null
   const pool = encounterPool(region, partner, items, dexStats)
   if (pool.length === 0) return null
   const weights = pool.map((item) => RARITY_WEIGHT[rarityOf(item.id, dexStats.species[item.id])])
   let roll = random() * sum(weights)
   const item = pool.find((_, i) => (roll -= weights[i]) < 0) ?? pool[pool.length - 1]
-  const level = Math.max(1, Math.min(100, partner.level + Math.floor(random() * 5) - 2))
+  const types = dexStats.types[item.id]
+  const strongAgainstYou = hasTypeAdvantage(chart, types, dexStats.types[partner.id])
+  const offset = strongAgainstYou ? -1 - Math.floor(random() * 2) : Math.floor(random() * 5) - 2
+  const level = Math.max(1, Math.min(100, partner.level + offset))
   const stats = dexStats.stats[item.id]
   return {
     item,
     level,
-    types: dexStats.types[item.id],
+    types,
     stats,
     total: sum(stats),
     rarity: rarityOf(item.id, dexStats.species[item.id]),

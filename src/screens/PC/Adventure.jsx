@@ -234,7 +234,7 @@ export default function Adventure({ partner, items }) {
     // radar pings while scanning
     for (let i = 0; i < 4; i++) later(sfxRadar, i * 600)
     later(() => {
-      const found = scanForPokemon({ region, partner, items, dexStats })
+      const found = scanForPokemon({ region, partner, items, dexStats, chart })
       if (!found) {
         setPhase('nothing')
         say('Zzt… nothing nearby. Let’s scan again!')
