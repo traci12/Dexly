@@ -2199,3 +2199,23 @@
     transform: translate(var(--sway), 0);
   }
 }
+
+/* Night: the scene dims to a deep blue; stars twinkle */
+.scene-night {
+  fill: #0b1640;
+  opacity: 0.55;
+  mix-blend-mode: multiply;
+}
+
+.scene-star {
+  animation: star-twinkle 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes star-twinkle {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}

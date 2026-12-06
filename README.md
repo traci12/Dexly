@@ -94,7 +94,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (`lib/adventure.js`, `screens/PC/Adventure.jsx`). Each region (Kanto … Paldea, plus Hisui —
   ancient Sinnoh with its own species) has its own drawn battle background
   (`screens/PC/RegionScene.jsx`) with a parallax sway — sky, horizon and ground drift at
-  different speeds like a camera circling the battle, while the platforms stay put — and every moment has a synthesised sound: radar pings,
+  different speeds like a camera circling the battle, while the platforms stay put — and **day and night** from your device's clock (night: the
+  scene dims to deep blue, stars twinkle and a moon rises where the sun was; 6:00–17:59 is day) — and every moment has a synthesised sound: radar pings,
   encounter jingles (bigger for rare and legendary), battle start, hits (super effective / not
   very effective), fainting, win and lose jingles, EXP fill, level up, evolution charge and
   fanfare, running away.

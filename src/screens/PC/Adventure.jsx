@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import useBag from '../../hooks/useBag.js'
 import useBox from '../../hooks/useBox.js'
 import useDexProgress from '../../hooks/useDexProgress.js'
+import useTimeOfDay from '../../hooks/useTimeOfDay.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
@@ -135,6 +136,7 @@ export default function Adventure({ partner, items }) {
   const [ballFx, setBallFx] = useState(null) // { id, stage: 'throw' | 'shake' | 'caught' | 'break', shake }
   useBox() // re-render when the Box changes (who you've caught)
   const dexProgress = useDexProgress()
+  const daytime = useTimeOfDay()
   const bag = useBag()
   const wildMoves = useRef(null) // promise of the wild Pokémon's moves
   const timers = useRef([])
@@ -519,11 +521,11 @@ export default function Adventure({ partner, items }) {
           {regionName}
           {/* your device's clock: some Pokémon only evolve by day or at night */}
           <span className="field__daytime" title="Some Pokémon evolve only by day or at night">
-            {timeOfDay() === 'day' ? '☀ Day' : '☾ Night'}
+            {daytime === 'day' ? '☀ Day' : '☾ Night'}
           </span>
         </span>
 
-        <RegionScene region={region} />
+        <RegionScene region={region} time={daytime} />
 
         {resting && !busy && (
           <div className="rest" aria-live="polite">
