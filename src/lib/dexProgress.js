@@ -9,7 +9,12 @@ let state = normalize(readPref('dexprogress', null))
 const listeners = new Set()
 
 function normalize(saved) {
-  return { seen: [...new Set(saved?.seen ?? [])], caught: [...new Set(saved?.caught ?? [])] }
+  return {
+    seen: [...new Set(saved?.seen ?? [])],
+    caught: [...new Set(saved?.caught ?? [])],
+    // regional forms you've had (Alolan Rattata…), by form id
+    caughtForms: [...new Set(saved?.caughtForms ?? [])],
+  }
 }
 
 function save(next) {
@@ -35,10 +40,21 @@ export function markSeen(id) {
 export function markCaught(id) {
   if (!id || (state.caught.includes(id) && state.seen.includes(id))) return
   save({
+    ...state,
     seen: state.seen.includes(id) ? state.seen : [...state.seen, id],
     caught: state.caught.includes(id) ? state.caught : [...state.caught, id],
   })
 }
+
+/** You got a regional form (`form` = its Pokémon id) of species `id`. */
+export function markCaughtForm(id, form) {
+  markCaught(id)
+  if (form && !state.caughtForms.includes(form)) save({ ...state, caughtForms: [...state.caughtForms, form] })
+}
+
+/** Have you had this exact Pokémon — the regional form if there is one? */
+export const caughtExactly = (progress, id, form) =>
+  form ? progress.caughtForms.includes(form) : progress.caught.includes(id)
 
 /** 'caught', 'seen' or null for species `id`. */
 export const dexStatus = (progress, id) =>
@@ -47,8 +63,8 @@ export const dexStatus = (progress, id) =>
 // Whoever you have now counts as caught (also for partners and catches from before this existed).
 function registerOwned() {
   const partner = getPartner()
-  if (partner) markCaught(partner.id)
-  for (const p of getBox()) markCaught(p.id)
+  if (partner) markCaughtForm(partner.id, partner.form)
+  for (const p of getBox()) markCaughtForm(p.id, p.form)
 }
 registerOwned()
 subscribePartner(registerOwned)

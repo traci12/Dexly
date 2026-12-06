@@ -4,6 +4,7 @@ import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import Adventure from './Adventure.jsx'
 import EvolveItems, { EvolveSceneHost } from './EvolveItems.jsx'
+import HeldItem from './HeldItem.jsx'
 import PokeMart from './PokeMart.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import useBag from '../../hooks/useBag.js'
@@ -416,6 +417,7 @@ function PCBox({ partner }) {
           </div>
         </dl>
         <KnownMoves partner={partner} />
+        <HeldItem partner={partner} />
         <BagSummary />
         <EvolveItems partner={partner} />
         <p className="partner-card__tip">

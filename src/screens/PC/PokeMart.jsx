@@ -5,7 +5,19 @@ import useTypewriter from '../../hooks/useTypewriter.js'
 import { buy, formatMoney, ITEMS, itemSprite, MART } from '../../lib/bag.js'
 import { sfxGift, sfxGrumble } from '../../lib/sfx.js'
 
+// the Mart's sections
+const SECTIONS = [
+  ['everyday', 'Everyday', ['ball', 'heal', 'revive']],
+  ['evolution', 'Evolution', ['stone', 'evo', 'cable']],
+  ['held', 'Held items', ['held']],
+  ['z', 'Z-Crystals', ['zcrystal']],
+  ['mega', 'Mega Stones', ['mega']],
+]
+
 const KIND_LABEL = {
+  held: 'Held items',
+  zcrystal: 'Z-Crystals',
+  mega: 'Mega Stones',
   ball: 'Poké Balls',
   heal: 'Medicine',
   revive: 'Medicine',
@@ -19,6 +31,8 @@ export default function PokeMart() {
   const bag = useBag()
   const [line, setLine] = useState('Bzzt! Welcome to the Poké Mart! Win battles in the Adventure to earn Poké Dollars. Zzt!')
   const rotom = useTypewriter(line, { speed: 24 })
+  const [section, setSection] = useState('everyday')
+  const shown = MART.filter((id) => SECTIONS.find(([key]) => key === section)[2].includes(ITEMS[id].kind))
 
   const purchase = (id, count) => {
     const item = ITEMS[id]
@@ -47,10 +61,24 @@ export default function PokeMart() {
         {rotom.shown}
       </p>
 
+      <div className="gen-filter mart__sections" role="group" aria-label="Poké Mart sections">
+        {SECTIONS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={section === key}
+            className="gen-chip"
+            onClick={() => setSection(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <ul className="mart__list">
-        {MART.map((id, i) => {
+        {shown.map((id, i) => {
           const item = ITEMS[id]
-          const prev = i > 0 ? KIND_LABEL[ITEMS[MART[i - 1]].kind] : null
+          const prev = i > 0 ? KIND_LABEL[ITEMS[shown[i - 1]].kind] : null
           const heading = KIND_LABEL[item.kind] !== prev ? KIND_LABEL[item.kind] : null
           const have = bag.items[id] ?? 0
           return [
@@ -71,7 +99,7 @@ export default function PokeMart() {
                 <button type="button" onClick={() => purchase(id, 1)} disabled={bag.money < item.price} data-sfx="off">
                   Buy
                 </button>
-                {(item.kind === 'ball' || item.kind === 'heal') && (
+                {(item.kind === 'ball' || item.kind === 'heal' || id.endsWith('-berry')) && (
                   <button
                     type="button"
                     className="is-five"
@@ -88,8 +116,8 @@ export default function PokeMart() {
         })}
       </ul>
       <p className="mart__note">
-        Evolution stones, items and the Link Cable are sold only here — use them from the PC Box. No rare items like
-        Master Balls.
+        Evolution items, held items, Z-Crystals and Mega Stones are sold only here — use or give them from the PC Box. No
+        rare items like Master Balls.
       </p>
     </section>
   )

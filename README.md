@@ -142,7 +142,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   PokéAPI's species table: 255 for Pidgey… 3 for legendaries), the ball (Great ×1.5, Ultra ×2)
   and a boost for low-level Pokémon (×3 at Lv. 3, fading by Lv. 13). The ball flies, draws the
   Pokémon in and shakes up to 3 times — "Gotcha!" or it breaks free and the wild Pokémon
-  attacks. A Poké Ball icon marks wild Pokémon already caught in your Pokédex. A catch gives full EXP (no money) and goes to the PC Box, keeping
+  attacks. A Poké Ball icon marks wild Pokémon you've had before — for a regional form, that form. A catch gives full EXP (no money) and goes to the PC Box, keeping
   its level and the moves it battled with.
 - **Your Pokémon & switching partners:** the PC Box lists everyone you've caught; **Make
   partner** swaps one in (your partner goes into the Box). Each keeps its own level, EXP, moves,
@@ -171,6 +171,23 @@ search by name or number and filter by generation. Each Pokémon's page has:
   *seen* (eye mark), ones you've had — your starter, catches, evolutions — are *caught* (Poké
   Ball mark), on the list cards and on each entry, with totals under the Pokédex title and a
   filter (All / Caught / Seen / Not seen). It never goes back, even after a release.
+- **Held items** (`lib/held.js`): give your partner one item to hold from the PC Box card
+  ("Held item": Give / Swap / Take; it keeps it, also in the Box). Poké Mart only (sections:
+  Everyday, Evolution, Held items, Z-Crystals, Mega Stones); wild Pokémon hold nothing.
+  - **Battle items:** type boosters (Charcoal, Mystic Water, Miracle Seed… ×1.2 for their type),
+    Leftovers (1/16 HP a turn), Life Orb (×1.3, loses 1/10 HP per attack), Expert Belt (super
+    effective ×1.2), Muscle Band / Wise Glasses (physical / special ×1.1), Quick Claw (20%
+    first), Scope Lens (crits ×2), Focus Sash (survives a knockout at full HP), Shell Bell (heals
+    1/8 of damage dealt), Oran / Sitrus Berry (heal at half HP), Lucky Egg (EXP ×1.5), Amulet
+    Coin (prize money ×2). Berries and the Focus Sash are used up.
+  - **Z-Crystals** (Normalium Z … Fairium Z, ₽5,000): a **Z-Move** button appears in battle when
+    your partner knows a damaging move of the crystal's type; turn it on and that move becomes
+    its Z-Move (Inferno Overdrive, Hydro Vortex…) with the games' Z power (100–200 from the
+    move's power), never missing — once per battle.
+  - **Mega Stones** (92, from Venusaurite to Baxcalibrite, ₽8,000): when your partner holds its
+    own stone, a **Mega Evolve** button appears; turn it on and before your next move it Mega
+    Evolves (sprite, types and stats from PokéAPI's Mega forms; HP stays) until the battle
+    ends — once per battle. Regional forms can't Mega Evolve.
 - **Gifts:** once a day, tapping Rotom on the start screen gets you a present after it
   chatters — money, Poké Balls, Potions, now and then a Great/Ultra Ball or a Revive — and each
   Rotom form (Heat, Wash, Frost, Fan, Mow) gives its own daily present after its attack. Your

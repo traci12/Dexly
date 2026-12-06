@@ -265,6 +265,11 @@ function arriving(p, now = new Date()) {
   return { ...withLevel(p), penalties: Math.floor(missed / 3), lastChange: null }
 }
 
+/** What your partner holds (an item id, see lib/held.js), or null. Use giveHeld/takeHeld in bag.js. */
+export function setPartnerHeld(item) {
+  if (state) save({ ...state, held: item ?? null })
+}
+
 /** Evolve one of your Pokémon (an evolution item or Link Cable): 'partner' or a Box index. */
 export function evolveOwned(which, to, name, form = null) {
   if (which === 'partner') {

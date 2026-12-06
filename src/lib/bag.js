@@ -1,4 +1,5 @@
-import { dayOf } from './partner.js'
+import { HELD_ITEMS, MEGA_ITEMS, Z_CRYSTALS } from './held.js'
+import { dayOf, getPartner, setPartnerHeld } from './partner.js'
 import { readPref, writePref } from './prefs.js'
 
 // Your Bag and Poké Dollars (₽): money from winning battles, items from the Poké Mart (everyday
@@ -45,7 +46,10 @@ export const ITEMS = {
     about: 'Triggers a trade evolution: Kadabra, Machoke, Graveler, Haunter, Onix, Scyther…',
   },
 }
+// held items, Z-Crystals and Mega Stones (lib/held.js): Poké Mart only too
+Object.assign(ITEMS, HELD_ITEMS, Z_CRYSTALS, MEGA_ITEMS)
 export const EVOLUTION_KINDS = new Set(['stone', 'evo', 'cable'])
+export const HOLDABLE_KINDS = new Set(['held', 'zcrystal', 'mega'])
 export const MART = Object.keys(ITEMS)
 
 export const itemSprite = (id) => `${ITEM_SPRITES}/${ITEMS[id]?.sprite ?? id}.png`
@@ -90,6 +94,25 @@ export function spendItem(id) {
   if (!countOf(id)) return false
   save({ ...state, items: { ...state.items, [id]: countOf(id) - 1 } })
   return true
+}
+
+const stash = (id) => save({ ...state, items: { ...state.items, [id]: countOf(id) + 1 } })
+
+/** Give your partner an item from the Bag to hold (what it held goes back in the Bag). */
+export function giveHeld(id) {
+  const partner = getPartner()
+  if (!partner || !HOLDABLE_KINDS.has(ITEMS[id]?.kind) || !spendItem(id)) return false
+  if (partner.held) stash(partner.held)
+  setPartnerHeld(id)
+  return true
+}
+
+/** Take your partner's held item back into the Bag. */
+export function takeHeld() {
+  const partner = getPartner()
+  if (!partner?.held) return
+  stash(partner.held)
+  setPartnerHeld(null)
 }
 
 /** Buy `count` of an item at the Poké Mart. Returns false if you can't afford it. */

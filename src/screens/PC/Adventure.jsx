@@ -9,7 +9,8 @@ import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
-import { dexStatus, markSeen } from '../../lib/dexProgress.js'
+import { zMoveOf } from '../../lib/held.js'
+import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
 import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
@@ -30,6 +31,7 @@ import {
   restSeconds,
   addCaught,
   ownsSpecies,
+  setPartnerHeld,
   setPartnerMoves,
   startRest,
 } from '../../lib/partner.js'
@@ -73,6 +75,27 @@ function savedRegion() {
   const saved = readPref('adventureRegion', 'kanto')
   if (typeof saved === 'number') return REGIONS.find((r) => r.gens[0] === saved && !r.extra)?.id ?? 'kanto'
   return regionById(saved).id
+}
+
+// a random roll (kept out of render)
+const roll = () => Math.random()
+
+// Can your partner use a Z-Move with this move / at all, or Mega Evolve, right now?
+const canZ = (fight, move) =>
+  Boolean(fight?.me.item?.zType) && !fight.me.zUsed && move.type === fight.me.item.zType && move.category !== 'status' && move.power > 0 && move.ppLeft > 0
+const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
+const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed
+
+// The Mega Evolution your partner can do in battle: when it holds its own Mega Stone (and isn't
+// a regional form). { id, name, types, stats } or null.
+function megaOf(partner, item, dexStats) {
+  if (item?.kind !== 'mega' || item.species !== partner.id || partner.form) return null
+  const types = dexStats?.types[item.megaForm]
+  const stats = dexStats?.stats[item.megaForm]
+  if (!types || !stats) return null
+  const variant = item.name.match(/ ([XYZ])$/)?.[1]
+  const base = partner.species.replace(/^Mega /, '')
+  return { id: item.megaForm, name: `Mega ${base}${variant ? ` ${variant}` : ''}`, types, stats }
 }
 
 // A promise's value, or null if it takes longer than `ms`.
@@ -131,6 +154,11 @@ export default function Adventure({ partner, items }) {
   const [bagOpen, setBagOpen] = useState(false)
   // who's shown on the field while an evolution hasn't been revealed yet (no spoilers)
   const [shown, setShown] = useState(null) // { id, name }
+  // Mega Evolution / Z-Move: armed for your next move; the Mega's sprite once it happens
+  const [megaArmed, setMegaArmed] = useState(false)
+  const [zArmed, setZArmed] = useState(false)
+  const [megaLook, setMegaLook] = useState(null)
+  const [zFlash, setZFlash] = useState(null)
   const [learning, setLearning] = useState(null) // new moves waiting for you to pick what to forget
   const [newMoves, setNewMoves] = useState([]) // just learned (highlighted)
   const [ballFx, setBallFx] = useState(null) // { id, stage: 'throw' | 'shake' | 'caught' | 'break', shake }
@@ -204,6 +232,7 @@ export default function Adventure({ partner, items }) {
   const ready = Boolean(dexStats && items)
   // a regional form looks and fights as that form (Alolan Rattata is Dark/Normal…)
   const look = partner.form ?? partner.id
+  const heldItem = partner.held ? { id: partner.held, ...ITEMS[partner.held] } : null
   const partnerTypes = dexStats?.types[look] ?? dexStats?.types[partner.id] ?? ['normal']
   const partnerStats = dexStats?.stats[look] ?? dexStats?.stats[partner.id] ?? [45, 49, 49, 65, 65, 45]
   const busy = phase === 'scanning' || phase === 'battle' || phase === 'evolving' || Boolean(learning)
@@ -223,7 +252,7 @@ export default function Adventure({ partner, items }) {
     setBallFx(null)
     setNewMoves([])
     // in a bad mood it sometimes won't go
-    if (Math.random() < mods.refuse) {
+    if (roll() < mods.refuse) {
       sfxGrumble()
       buzzPhone([70])
       setPhase('idle')
@@ -284,12 +313,23 @@ export default function Adventure({ partner, items }) {
     say(`Go, ${name}!`)
     const foeMoves = await within(wildMoves.current ?? Promise.resolve(null), 4000)
     const start = createBattle({
-      partner: { name, level: partner.level, types: partnerTypes, stats: partnerStats, moves: myMoves?.length ? myMoves : basicMoves(partnerTypes) },
+      partner: {
+        name,
+        level: partner.level,
+        types: partnerTypes,
+        stats: partnerStats,
+        moves: myMoves?.length ? myMoves : basicMoves(partnerTypes),
+        item: heldItem,
+        mega: megaOf(partner, heldItem, dexStats),
+      },
       wild: { name: wildName, level: wild.level, types: wild.types, stats: wild.stats, moves: foeMoves?.length ? foeMoves : basicMoves(wild.types) },
       chart,
       mods,
     })
     setFight(start)
+    setMegaArmed(false)
+    setZArmed(false)
+    setMegaLook(null)
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     later(() => {
       setActing(false)
@@ -320,6 +360,19 @@ export default function Adventure({ partner, items }) {
         break
       case 'faint':
         sfxFaint()
+        break
+      case 'mega':
+        sfxEvolveDone()
+        buzzPhone([60, 40, 60, 40, 160])
+        setMegaLook(event.megaId)
+        setStatFx({ on: 'partner', up: true })
+        later(() => setStatFx(null), 900)
+        break
+      case 'zmove':
+        sfxEvolveCharge(1)
+        buzzPhone([40, 30, 40, 30, 200])
+        setZFlash(event.moveType)
+        later(() => setZFlash(null), 1300)
         break
       case 'throw':
         sfxThrow()
@@ -363,6 +416,9 @@ export default function Adventure({ partner, items }) {
       setBallFx({ id: action.ballId, stage: 'ready', shake: 0 })
       action = { ball: ITEMS[action.ballId] }
     }
+    if (action.move !== undefined) action = { ...action, mega: megaArmed, z: zArmed }
+    setMegaArmed(false)
+    setZArmed(false)
     const { battle: next, events } = resolveTurn(fight, action)
     setFight(next)
     setActing(true)
@@ -372,6 +428,9 @@ export default function Adventure({ partner, items }) {
       at += eventMs(event.text)
     }
     later(() => {
+      // a berry or Focus Sash it used up is gone
+      if (next.over && next.me.itemUsed) setPartnerHeld(null)
+      if (next.over) setMegaLook(null)
       if (next.over === 'ran') {
         setFight(null)
         setActing(false)
@@ -391,7 +450,7 @@ export default function Adventure({ partner, items }) {
   // `caught`: the wild Pokémon's battle state, when it was caught.
   const finish = (won, caught = null) => {
     const wildName = wild.name
-    const exp = battleExp(wild, won)
+    const exp = Math.round(battleExp(wild, won) * (heldItem?.effect === 'lucky-egg' ? 1.5 : 1))
     setActing(false)
     setFight(null)
     battleEmotion(won)
@@ -404,7 +463,7 @@ export default function Adventure({ partner, items }) {
       setPhase('won')
       sfxWin()
       later(() => playCry(partner.id), 900)
-      const prize = battlePrize(wild)
+      const prize = battlePrize(wild) * (heldItem?.effect === 'amulet-coin' ? 2 : 1)
       receive({ money: prize }, null, 'prize')
       say(`${name} defeated the wild ${wildName}! You got ${formatMoney(prize)}! Bzzt!`)
     } else {
@@ -535,6 +594,7 @@ export default function Adventure({ partner, items }) {
         </span>
 
         <RegionScene region={region} time={daytime} />
+        {zFlash && <span className="field__zflash" style={{ '--type-color': typeStyle(zFlash).background }} aria-hidden="true" />}
 
         {resting && !busy && (
           <div className="rest" aria-live="polite">
@@ -594,7 +654,7 @@ export default function Adventure({ partner, items }) {
                     {wild.activeTime === 'night' ? '☾' : '☀'}
                   </span>
                 )}
-                {dexStatus(dexProgress, wild.item.id) === 'caught' && (
+                {caughtExactly(dexProgress, wild.item.id, wild.form) && (
                   <img className="field__owned" src={itemSprite('poke-ball')} alt="Caught before" title="Caught (in your Pokédex)" width="30" height="30" />
                 )}
                 {wild.rarity !== 'normal' && <span className="field__rare">{wild.rarity === 'legendary' ? '★ Legendary' : '★ Rare'}</span>}
@@ -628,14 +688,14 @@ export default function Adventure({ partner, items }) {
           </div>
         ) : (
           <img
-            key={shown?.id ?? look}
+            key={shown?.id ?? megaLook ?? look}
             className={`field__partner${hit === 'partner' ? ' is-hit' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
-            src={back(shown?.id ?? look)}
+            src={back(shown?.id ?? megaLook ?? look)}
             alt={shown?.name ?? name}
             crossOrigin="anonymous"
             onError={(event) => {
               // no back sprite: use the front one
-              if (event.currentTarget.src.includes('/back/')) event.currentTarget.src = front(shown?.id ?? look)
+              if (event.currentTarget.src.includes('/back/')) event.currentTarget.src = front(shown?.id ?? megaLook ?? look)
             }}
           />
         )}
@@ -697,18 +757,21 @@ export default function Adventure({ partner, items }) {
         </div>
       ) : phase === 'battle' ? (
         <div className="battle-moves" role="group" aria-label={`${name}’s moves`}>
-          {(fight?.me.moves ?? []).map((move, i) => {
+          {(fight?.me.moves ?? []).map((base, i) => {
+            // in Z mode, moves of the Z-Crystal's type show their Z-Move; the others wait
+            const zReady = zArmed && canZ(fight, base)
+            const move = zReady ? { ...zMoveOf(base), ppLeft: base.ppLeft, pp: base.pp } : base
             const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []))
             const outOfPp = move.ppLeft === 0
             return (
               <button
                 key={move.id}
                 type="button"
-                className="move"
+                className={`move${zReady ? ' is-z' : ''}`}
                 style={typeStyle(move.type)}
                 aria-label={`${move.name}, ${move.type}, ${move.category === 'status' ? 'status move' : `power ${move.power}`}, PP ${move.ppLeft} of ${move.pp}${hint ? `, ${hint[2]}` : ''}`}
                 onClick={() => choose({ move: i })}
-                disabled={acting || (outOfPp && !struggling)}
+                disabled={acting || (outOfPp && !struggling) || (zArmed && !zReady)}
               >
                 <span className="move__name">{move.name}</span>
                 <span className="move__meta">
@@ -768,6 +831,34 @@ export default function Adventure({ partner, items }) {
               )}
               {wild && !ownsSpecies(wild.item.id, wild.form) && !BALLS.some((id) => bag.items[id]) && (
                 <p className="battle-bag__empty">No Poké Balls! Get some at the Poké Mart. Zzt.</p>
+              )}
+            </div>
+          )}
+          {fight && !fight.over && (canMega(fight) || hasZ(fight)) && (
+            <div className="battle-moves__power">
+              {canMega(fight) && (
+                <button
+                  type="button"
+                  className={`power-btn power-btn--mega${megaArmed ? ' is-on' : ''}`}
+                  onClick={() => setMegaArmed((on) => !on)}
+                  disabled={acting}
+                  aria-pressed={megaArmed}
+                >
+                  <img src={itemSprite(heldItem.id)} alt="" width="30" height="30" />
+                  {megaArmed ? 'Mega Evolve: on — pick a move' : 'Mega Evolve'}
+                </button>
+              )}
+              {hasZ(fight) && (
+                <button
+                  type="button"
+                  className={`power-btn power-btn--z${zArmed ? ' is-on' : ''}`}
+                  onClick={() => setZArmed((on) => !on)}
+                  disabled={acting}
+                  aria-pressed={zArmed}
+                >
+                  <img src={itemSprite(heldItem.id)} alt="" width="30" height="30" />
+                  {zArmed ? 'Z-Move: on — pick a move' : 'Z-Move'}
+                </button>
               )}
             </div>
           )}

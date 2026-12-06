@@ -1,3 +1,4 @@
+import { zMoveOf } from './held.js'
 import { multiplier } from './teamAnalysis.js'
 
 // Turn-by-turn battles in the Adventure.
@@ -47,7 +48,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45 }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -68,12 +69,21 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     },
     stages: { attack: 0, defense: 0, 'special-attack': 0, 'special-defense': 0, speed: 0, accuracy: 0, evasion: 0 },
     moves: moves.map((m) => ({ ...m, ppLeft: m.pp })),
+    speedMod: speed,
+    item, // the held item's details (lib/held.js), or null
+    itemUsed: false, // a berry or Focus Sash was used up
+    mega, // { id, name, types, stats } when it holds its Mega Stone
+    megaUsed: false,
+    zUsed: false,
   }
 }
 
+const effect = (f) => f.item?.effect ?? null
+
 /**
  * Start a battle. `partner` and `wild` are { name, level, types, stats: [6 base stats], moves }
- * (moves from lib/moves.js). `mods` from battleMods() in partner.js.
+ * (moves from lib/moves.js); the partner may also have `item` (its held item) and `mega` (its
+ * Mega Evolution, when it holds the right Mega Stone). `mods` from battleMods() in partner.js.
  */
 export function createBattle({ partner, wild, chart, mods = {} }) {
   return {
@@ -198,21 +208,66 @@ export function resolveTurn(state, action, random = Math.random) {
     return { battle, events }
   }
 
-  const myMove = me.moves[action.move]?.ppLeft > 0 ? me.moves[action.move] : me.moves.some((m) => m.ppLeft > 0) ? me.moves.find((m) => m.ppLeft > 0) : { ...STRUGGLE }
+  let myMove = me.moves[action.move]?.ppLeft > 0 ? me.moves[action.move] : me.moves.some((m) => m.ppLeft > 0) ? me.moves.find((m) => m.ppLeft > 0) : { ...STRUGGLE }
   if (myMove.id === 'struggle') push({ by: 'partner', kind: 'info', text: `${me.name} has no moves left!` })
 
+  // Mega Evolution (once per battle, before anyone moves): new types and stats (HP stays)
+  if (action.mega && me.mega && !me.megaUsed) {
+    me.megaUsed = true
+    const stats = me.mega.stats
+    me.types = me.mega.types
+    me.stats = {
+      attack: statAt(stats[1], me.level),
+      defense: statAt(stats[2], me.level),
+      'special-attack': statAt(stats[3], me.level),
+      'special-defense': statAt(stats[4], me.level),
+      speed: statAt(stats[5], me.level) * me.speedMod,
+    }
+    push({
+      by: 'partner',
+      kind: 'mega',
+      megaId: me.mega.id,
+      text: `${me.name}’s ${me.item?.name ?? 'Mega Stone'} is reacting to your Key Stone! ${me.name} has Mega Evolved into ${me.mega.name}!`,
+    })
+  }
+
+  // a Z-Move (once per battle): the move's Z version, with its Z-Crystal's type
+  if (action.z && !me.zUsed && me.item?.zType && myMove.type === me.item.zType && myMove.category !== 'status' && myMove.power) {
+    me.zUsed = true
+    if (myMove.ppLeft > 0) myMove.ppLeft -= 1
+    myMove = { ...zMoveOf(myMove), ppLeft: 1 }
+  }
+
+  // Quick Claw: now and then it goes first (among moves of the same priority)
+  const quick = myMove.priority === wildMove.priority && effect(me) === 'quick-claw' && random() < 0.2
+  if (quick) push({ by: 'partner', kind: 'info', text: `${me.name}’s Quick Claw let it move first!` })
   const myFirst =
     myMove.priority !== wildMove.priority
       ? myMove.priority > wildMove.priority
-      : speedOf(me) !== speedOf(foe)
-        ? speedOf(me) > speedOf(foe)
+      : quick || speedOf(me) !== speedOf(foe)
+        ? quick || speedOf(me) > speedOf(foe)
         : random() < 0.5
   const order = myFirst ? [['partner', myMove], ['wild', wildMove]] : [['wild', wildMove], ['partner', myMove]]
   for (const [by, move] of order) {
     if (battle.over) break
     act(by, move)
   }
+  endOfTurn()
   return { battle, events }
+
+  // Leftovers at the end of the turn
+  function endOfTurn() {
+    if (battle.over) return
+    for (const [f, by] of [
+      [me, 'partner'],
+      [foe, 'wild'],
+    ]) {
+      if (effect(f) === 'leftovers' && f.hp > 0 && f.hp < f.maxHp) {
+        f.hp = Math.min(f.maxHp, f.hp + Math.max(1, Math.floor(f.maxHp / 16)))
+        push({ by, kind: 'heal', text: `${f.name} restored a little HP using its Leftovers!` })
+      }
+    }
+  }
 
   function act(by, move) {
     const user = by === 'partner' ? me : foe
@@ -222,7 +277,9 @@ export function resolveTurn(state, action, random = Math.random) {
       push({ by, kind: 'skip', text: `${me.name} ${excuses[Math.floor(random() * excuses.length)]}!` })
       return
     }
-    if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
+    if (move.zMove)
+      push({ by, kind: 'zmove', moveType: move.type, text: `${user.name} surrounded itself with its Z-Power! ${user.name} unleashes its full-force Z-Move!` })
+    else if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
     const used = `${user.name} used ${move.name}!`
     const firstTurn = !user.acted
     user.acted = true
@@ -267,15 +324,29 @@ export function resolveTurn(state, action, random = Math.random) {
     const attack = user.stats[physical ? 'attack' : 'special-attack'] * stageMult(user.stages[physical ? 'attack' : 'special-attack'])
     const defense = target.stats[physical ? 'defense' : 'special-defense'] * stageMult(target.stages[physical ? 'defense' : 'special-defense'])
     const stab = move.type && user.types.includes(move.type) ? 1.5 : 1
-    const critChance = Math.min(0.5, user.crit * (move.critRate ? 3 : 1))
+    const critChance = Math.min(0.5, user.crit * (move.critRate ? 3 : 1) * (effect(user) === 'scope-lens' ? 2 : 1))
+    // held items that power up moves
+    const itemBoost =
+      (user.item?.boost && user.item.boost === move.type ? 1.2 : 1) *
+      (effect(user) === 'muscle-band' && physical ? 1.1 : 1) *
+      (effect(user) === 'wise-glasses' && !physical ? 1.1 : 1) *
+      (effect(user) === 'expert-belt' && m >= 2 ? 1.2 : 1) *
+      (effect(user) === 'life-orb' ? 1.3 : 1)
     let dealt = 0
+    let sash = false
     let crits = 0
     let landed = 0
     for (let i = 0; i < hits && target.hp > 0; i++) {
       const crit = random() < critChance
       const base = Math.floor(Math.floor((Math.floor((2 * user.level) / 5 + 2) * move.power * attack) / defense) / 50) + 2
       const spread = 0.85 + random() * 0.15
-      const damage = Math.max(1, Math.floor(base * stab * m * spread * (crit ? 1.5 : 1) * (by === 'partner' ? 1.1 : 1)))
+      let damage = Math.max(1, Math.floor(base * stab * m * spread * (crit ? 1.5 : 1) * itemBoost * (by === 'partner' ? 1.1 : 1)))
+      // Focus Sash: at full HP, it hangs on with 1 HP (used up)
+      if (effect(target) === 'focus-sash' && !target.itemUsed && target.hp === target.maxHp && damage >= target.hp) {
+        damage = target.hp - 1
+        target.itemUsed = true
+        sash = true
+      }
       target.hp = Math.max(0, target.hp - damage)
       dealt += damage
       if (crit) crits += 1
@@ -286,7 +357,24 @@ export function resolveTurn(state, action, random = Math.random) {
       m >= 2 ? 'It’s super effective!' : m < 1 ? 'It’s not very effective…' : '',
       landed > 1 ? `It hit ${landed} times!` : '',
     ].filter(Boolean)
-    push({ by, kind: 'move', m, crit: crits > 0, moveType: move.type, text: `${used} ${notes.join(' ')}`.trim() })
+    push({ by, kind: 'move', m, crit: crits > 0, moveType: move.type, zMove: Boolean(move.zMove), text: `${used} ${notes.join(' ')}`.trim() })
+    if (sash) push({ by, kind: 'info', text: `${target.name} hung on using its Focus Sash!` })
+    // a berry when HP falls to half (used up)
+    if (effect(target) === 'berry' && !target.itemUsed && target.hp > 0 && target.hp <= target.maxHp / 2) {
+      target.itemUsed = true
+      const heal = target.item.heal ?? Math.floor((target.maxHp * (target.item.healPct ?? 25)) / 100)
+      target.hp = Math.min(target.maxHp, target.hp + heal)
+      push({ by: by === 'partner' ? 'wild' : 'partner', kind: 'heal', text: `${target.name} restored its health using its ${target.item.name}!` })
+    }
+    // Shell Bell heals a little; Life Orb costs a little HP
+    if (effect(user) === 'shell-bell' && dealt > 0 && user.hp > 0 && user.hp < user.maxHp) {
+      user.hp = Math.min(user.maxHp, user.hp + Math.max(1, Math.floor(dealt / 8)))
+      push({ by, kind: 'heal', text: `${user.name} restored a little HP using its Shell Bell!` })
+    }
+    if (effect(user) === 'life-orb' && dealt > 0 && user.hp > 0) {
+      user.hp = Math.max(0, user.hp - Math.max(1, Math.floor(user.maxHp / 10)))
+      push({ by, kind: 'move', m: 1, text: `${user.name} lost some of its HP!`, recoilOn: by })
+    }
 
     // drain heals the user; recoil hurts it (Struggle: a quarter of its max HP)
     if (move.drain > 0 && user.hp < user.maxHp) {

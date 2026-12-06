@@ -1,3 +1,4 @@
+import { MEGA_FORM_IDS } from './held.js'
 import { readCache, writeCache } from './cache.js'
 
 // Every species' types, base stats and species facts (generation, evolution stage, legendary /
@@ -5,7 +6,7 @@ import { readCache, writeCache } from './cache.js'
 // data tables (3 small downloads, ≈170 KB) instead of 1025 API calls. Saved in localStorage and
 // refreshed monthly.
 const CSV = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv'
-const KEY = 'dexstats:6'
+const KEY = 'dexstats:7'
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
 
 // PokéAPI type ids → names
@@ -153,7 +154,8 @@ export function loadDexStats() {
     .then(([typesCsv, statsCsv, speciesCsv, evolutionCsv, pokemonCsv]) => {
       const forms = regionalForms(pokemonCsv)
       // a species' default form has the species' id (< 10000); regional forms are kept too
-      const wanted = (id) => id < 10000 || Boolean(forms[id])
+      // (and Mega Evolutions' types and stats)
+      const wanted = (id) => id < 10000 || Boolean(forms[id]) || MEGA_FORM_IDS.has(id)
       const types = {}
       // pokemon_id,type_id,slot — the species' default form has the species' id (≤ 10000)
       for (const [pokemonId, typeId, slot] of rows(typesCsv)) {

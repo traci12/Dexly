@@ -2225,3 +2225,185 @@
   font-size: 0.85em;
   opacity: 0.8;
 }
+
+/* ---------- Mega Evolution & Z-Moves ---------- */
+.battle-moves__power {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+.power-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 4px 12px 4px 6px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 999px;
+  color: #fff;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(12.5px, 3.9vw, 15px);
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 0 #3b0a10;
+  cursor: pointer;
+}
+
+.power-btn img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+
+.power-btn--mega {
+  background: conic-gradient(from 0deg, #ff5d8f, #ffd23f, #4cd2ff, #b56bff, #ff5d8f);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.power-btn--z {
+  background: linear-gradient(135deg, #ffcf3f, #ff8a00);
+  color: #3b0a10;
+}
+
+.power-btn.is-on {
+  box-shadow: 0 0 0 3px #fff, 0 0 18px 4px #ffd23f;
+  animation: power-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes power-pulse {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.25);
+  }
+}
+
+/* a move ready to become its Z-Move */
+.move.is-z {
+  box-shadow: 0 4px 0 #3b0a10, 0 0 0 3px #ffd23f, 0 0 16px 2px #ffb300;
+}
+
+.move.is-z .move__name::before {
+  content: 'Z ';
+  color: #ffd23f;
+  text-shadow: 0 1px 0 #3b0a10;
+}
+
+/* the Z-Move: a burst of its type's color over the field */
+.field__zflash {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: radial-gradient(circle at 35% 70%, #fff 0%, var(--type-color, #ffd23f) 35%, transparent 75%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: zflash 1.3s ease-out forwards;
+}
+
+@keyframes zflash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Held item (PC Box card) ---------- */
+.held {
+  display: grid;
+  gap: 6px;
+}
+
+.held__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.held__item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.held__item img {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+}
+
+.held__item span {
+  display: grid;
+  min-width: 0;
+}
+
+.held__item b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+}
+
+.held__item small,
+.held__note {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.held__none {
+  flex: 1;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.held__btn {
+  flex: none;
+  padding: 5px 12px;
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  background: var(--white);
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.held__btn.is-give {
+  background: #ffd23f;
+  box-shadow: 0 2px 0 #3b0a10;
+}
+
+.held__pick {
+  display: grid;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.held__kind {
+  margin-left: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.held__empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.mart__sections {
+  margin: 0;
+}
