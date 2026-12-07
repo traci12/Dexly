@@ -3153,103 +3153,263 @@
   color: #0b5fa0;
 }
 
-/* the banner (like Legends: Arceus): a brush stroke sweeps across the field with the style's name */
-.style-banner {
+/* the style cut-in (like Legends: Arceus), in an old-film look */
+.style-cutin {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 42%;
-  z-index: 7;
-  display: grid;
-  place-items: center;
-  height: 54px;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
   pointer-events: none;
-  animation: style-sweep 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  background: rgb(20 12 6 / 0.55);
+  filter: sepia(0.55) contrast(1.15) saturate(1.25) brightness(1.02);
+  animation: cutin-fade 1.7s ease both;
 }
 
-.style-banner::before {
-  content: '';
+.style-cutin__band {
   position: absolute;
-  inset: 4px -10%;
-  transform: skewX(-18deg);
-  clip-path: polygon(0 18%, 6% 0, 100% 8%, 96% 100%, 3% 88%);
+  left: -12%;
+  right: -12%;
+  top: 22%;
+  height: 56%;
+  display: flex;
+  align-items: center;
+  transform: skewY(-7deg);
+  clip-path: polygon(0 10%, 4% 0, 100% 6%, 97% 100%, 2% 92%);
 }
 
-.style-banner.is-strong::before {
-  background: linear-gradient(90deg, rgb(122 14 10 / 0), #c8231a 18%, #ff7a3d 50%, #c8231a 82%, rgb(122 14 10 / 0));
+.style-cutin.is-strong .style-cutin__band {
+  background: linear-gradient(100deg, #5a0805, #c8231a 30%, #ff7a3d 55%, #c8231a 80%, #5a0805);
+  animation: cutin-slam 1.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
 }
 
-.style-banner.is-agile::before {
-  background: linear-gradient(90deg, rgb(11 74 138 / 0), #1f8fd6 18%, #5fe3ff 50%, #1f8fd6 82%, rgb(11 74 138 / 0));
+.style-cutin.is-agile .style-cutin__band {
+  background: linear-gradient(100deg, #062c52, #1f8fd6 30%, #5fe3ff 55%, #1f8fd6 80%, #062c52);
+  animation: cutin-whip 1.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
 }
 
-.style-banner span {
+/* impact lines (Strong) / speed lines (Agile) */
+.style-cutin__lines {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+}
+
+.style-cutin.is-strong .style-cutin__lines {
+  background: repeating-conic-gradient(from 0deg at 26% 50%, rgb(255 255 255 / 0.9) 0deg 2deg, transparent 2deg 14deg);
+  animation: cutin-pulse 0.25s steps(2) infinite;
+}
+
+.style-cutin.is-agile .style-cutin__lines {
+  background: repeating-linear-gradient(180deg, transparent 0 9px, rgb(255 255 255 / 0.85) 9px 11px, transparent 11px 23px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 70px, transparent 70px 110px);
+  mask-size: 110px 100%;
+  animation: cutin-speed 0.3s linear infinite;
+}
+
+/* your partner, facing you (a close-up of its face) */
+.style-cutin__face {
   position: relative;
-  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 30px;
-  letter-spacing: 0.04em;
+  flex: none;
+  width: 44%;
+  height: 100%;
+  margin-left: 12%;
+  overflow: hidden;
+  transform: skewY(7deg);
+}
+
+.style-cutin__face img {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 170%;
+  max-width: none;
+  translate: -50% -42%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(4px 4px 0 rgb(0 0 0 / 0.5));
+  animation: cutin-face 1.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+.style-cutin.is-agile .style-cutin__face img {
+  animation-name: cutin-face-dash;
+}
+
+.style-cutin__ghost {
+  opacity: 0.35;
+  animation-delay: 0.08s !important;
+  filter: blur(1px) !important;
+}
+
+.style-cutin__text {
+  position: relative;
+  display: grid;
+  gap: 0;
+  transform: skewY(7deg);
   color: #fff;
-  -webkit-text-stroke: 1.5px #3b0a10;
-  text-shadow: 0 3px 0 #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
   font-style: italic;
+  line-height: 1;
+  -webkit-text-stroke: 1.5px #2a0a04;
+  text-shadow: 0 3px 0 #2a0a04;
+  animation: cutin-text 1.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
 }
 
-.style-banner.is-strong span {
-  animation: style-slam 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.style-cutin__text small {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  -webkit-text-stroke: 0.6px #2a0a04;
 }
 
-.style-banner.is-agile span {
-  animation: style-dash 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.style-cutin__text b {
+  font-size: clamp(30px, 10.5vw, 42px);
+  font-weight: 400;
+  white-space: nowrap;
 }
 
-@keyframes style-sweep {
+/* the old film: grain, flicker, scratches and a vignette */
+.style-cutin__film {
+  position: absolute;
+  inset: -20px;
+  background:
+    radial-gradient(ellipse at center, transparent 45%, rgb(20 10 0 / 0.7) 100%),
+    linear-gradient(90deg, transparent 23%, rgb(255 245 220 / 0.35) 23.3%, transparent 23.6%),
+    linear-gradient(90deg, transparent 71%, rgb(30 20 10 / 0.35) 71.2%, transparent 71.4%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  animation: cutin-grain 0.24s steps(3) infinite, cutin-flicker 0.18s steps(2) infinite;
+}
+
+@keyframes cutin-fade {
   0% {
     opacity: 0;
-    clip-path: inset(0 100% 0 0);
   }
-  18% {
+  8%,
+  86% {
     opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
-  80% {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
   }
   100% {
     opacity: 0;
-    clip-path: inset(0 0 0 100%);
   }
 }
 
-@keyframes style-slam {
-  0%,
-  10% {
-    transform: scale(2.4);
-    opacity: 0;
+@keyframes cutin-slam {
+  0% {
+    transform: skewY(-7deg) translateY(-160%) scaleY(1.4);
+  }
+  16% {
+    transform: skewY(-7deg) translateY(4%) scaleY(0.9);
+  }
+  20% {
+    transform: skewY(-7deg) translate(-6px, -3px);
   }
   24% {
-    transform: scale(0.92);
-    opacity: 1;
+    transform: skewY(-7deg) translate(5px, 2px);
   }
-  32%,
+  28%,
+  86% {
+    transform: skewY(-7deg);
+  }
   100% {
-    transform: scale(1);
+    transform: skewY(-7deg) translateY(130%);
   }
 }
 
-@keyframes style-dash {
+@keyframes cutin-whip {
+  0% {
+    transform: skewY(-7deg) translateX(110%);
+  }
+  14% {
+    transform: skewY(-7deg) translateX(-4%);
+  }
+  20%,
+  86% {
+    transform: skewY(-7deg) translateX(0);
+  }
+  100% {
+    transform: skewY(-7deg) translateX(-120%);
+  }
+}
+
+@keyframes cutin-face {
   0%,
-  8% {
-    transform: translateX(-140%) skewX(-20deg);
+  10% {
+    scale: 1.5;
     opacity: 0;
   }
-  26% {
-    transform: translateX(6%) skewX(-12deg);
+  22% {
+    scale: 0.96;
     opacity: 1;
   }
-  34%,
+  30% {
+    scale: 1;
+  }
+  86% {
+    scale: 1.06;
+  }
   100% {
-    transform: translateX(0) skewX(-8deg);
+    scale: 1.06;
+  }
+}
+
+@keyframes cutin-face-dash {
+  0%,
+  8% {
+    translate: 60% -42%;
+    opacity: 0;
+  }
+  20% {
+    translate: -54% -42%;
+    opacity: 1;
+  }
+  28%,
+  100% {
+    translate: -50% -42%;
+  }
+}
+
+@keyframes cutin-text {
+  0%,
+  16% {
+    opacity: 0;
+    transform: skewY(7deg) translateX(40px) scale(1.4);
+  }
+  30%,
+  86% {
+    opacity: 1;
+    transform: skewY(7deg) translateX(0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: skewY(7deg);
+  }
+}
+
+@keyframes cutin-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes cutin-speed {
+  to {
+    mask-position: -110px 0;
+  }
+}
+
+@keyframes cutin-grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(-8px, 6px);
+  }
+  66% {
+    transform: translate(6px, -5px);
+  }
+}
+
+@keyframes cutin-flicker {
+  50% {
+    opacity: 0.85;
   }
 }
 

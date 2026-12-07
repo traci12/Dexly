@@ -306,12 +306,16 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Hisuian form or one first found in Hisui (Wyrdeer, Kleavor, Ursaluna, Basculegion, Sneasler,
   Overqwil, Enamorus) — holding the **Seed of Mastery** (Mystery Gift only; never sold) gets
   **Strong Style** and **Agile Style** buttons in battle, for any move, every turn. **Strong
-  Style**: the move hits ×1.5. **Agile Style**: the move hits ×0.75, but it goes first and moves
-  twice that turn (the same move again; each use costs PP). Rotom says "Enamorus used Moonblast in
-  Strong Style!", a brush-stroke banner sweeps across the field with the style's name (Strong:
-  slams in, red; Agile: dashes in, blue), with its sound (`sfxStyle`: a taiko hit and low swell /
-  quick whooshes and a bright flick), and your partner glows red or leaves blue afterimages that
-  turn; the move buttons show ×1.5 or ×0.75 ×2.
+  Style**: the move hits ×1.5, but it leaves an opening — the wild Pokémon then attacks twice in a
+  row. **Agile Style**: the move hits ×0.75, but your partner moves twice in a row (the same move;
+  each use costs PP) before the wild Pokémon acts. Choosing one plays a cut-in like Legends:
+  Arceus: the field goes dark and an ink-brush band sweeps across with your partner's face turned to
+  you (its official artwork) and "Strong Style" / "Agile Style", in an old-film look — sepia,
+  grain, flicker, scratches and a vignette. Strong slams down in red with impact lines and a shake;
+  Agile whips in from the side in blue with speed lines and an afterimage. Then Rotom says
+  "Enamorus used Moonblast in Strong Style!", with its sound (`sfxStyle`: a taiko hit and low swell
+  / quick whooshes and a bright flick); your partner glows red or leaves blue afterimages that turn,
+  and the move buttons show ×1.5 or ×0.75 ×2.
 - **Battle Bond** (Greninja's ability): the gift is a regular shiny Greninja; the first time it
   takes damage in a battle (and stays standing), it "became fully charged due to its bond with its
   Trainer" and turns into **Ash-Greninja**, changing back to normal when the battle ends —

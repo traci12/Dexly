@@ -346,8 +346,9 @@ export function resolveTurn(state, action, random = Math.random) {
       : quick || speedOf(me) !== speedOf(foe)
         ? quick || speedOf(me) > speedOf(foe)
         : random() < 0.5
-  // Strong / Agile Style (Seed of Mastery, like Legends: Arceus): Strong hits harder; Agile hits
-  // softer but goes first and moves twice this turn
+  // Strong / Agile Style (Seed of Mastery, like Legends: Arceus): Strong hits harder, but leaves
+  // an opening — the foe then attacks twice in a row; Agile hits softer, but it moves twice in a
+  // row before the foe can act
   me.style = me.mastery && action.move !== undefined && !me.dynamax && !myMove.zMove ? (action.style ?? null) : null
   if (me.style) {
     push({
@@ -359,16 +360,26 @@ export function resolveTurn(state, action, random = Math.random) {
   }
   const order =
     me.style === 'agile'
-      ? [['partner', myMove], ['wild', wildMove], ['partner', myMove, 'again']]
-      : myFirst
+      ? [['partner', myMove], ['partner', myMove, 'again'], ['wild', wildMove]]
+      : me.style === 'strong'
+        ? [['partner', myMove], ['wild', wildMove], ['wild', null, 'again']]
+        : myFirst
         ? [['partner', myMove], ['wild', wildMove]]
         : [['wild', wildMove], ['partner', myMove]]
-  for (const [by, move, again] of order) {
+  for (const [by, chosen, again] of order) {
     if (battle.over) break
-    if (again) {
-      // Agile Style: a second move this turn (if it has the PP)
-      if (me.hp <= 0 || (move.ppLeft <= 0 && move.id !== 'struggle' && !move.maxMove)) break
+    let move = chosen
+    if (again && by === 'partner') {
+      // Agile Style: its second move in a row (if it has the PP)
+      if (me.hp <= 0 || (move.ppLeft <= 0 && move.id !== 'struggle' && !move.maxMove)) continue
       push({ by: 'partner', kind: 'info', text: `${me.name} is quick on its feet — it moves again!` })
+    }
+    if (again && by === 'wild') {
+      // after a Strong Style move: the foe takes the opening and attacks again
+      if (foe.hp <= 0) continue
+      const next = chooseWildMove(battle, random)
+      move = next >= 0 ? foe.moves[next] : { ...STRUGGLE }
+      push({ by: 'wild', kind: 'info', text: `${foe.name} takes the opening after the Strong Style move — it attacks again!` })
     }
     act(by, move)
   }

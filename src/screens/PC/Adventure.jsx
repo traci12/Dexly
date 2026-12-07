@@ -147,6 +147,42 @@ const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.dynamax
 const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.me.dynamax
 const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && !fight.me.megaUsed
 
+// official artwork (facing you), for the style cut-in
+const artwork = (id, shiny = false) => `${SPRITES}/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`
+const STYLE_CUT_IN = 1700
+
+/**
+ * The Strong / Agile Style cut-in (like Legends: Arceus): the field goes dark, an ink-brush band
+ * sweeps across with your partner's face turned to you and the style's name — all in an old-film
+ * look (sepia, grain, flicker, scratches, vignette). Strong slams down in red with impact lines;
+ * Agile whips in from the side in blue with speed lines and afterimages.
+ */
+function StyleCutIn({ style, art, fallback, name }) {
+  return (
+    <div className={`style-cutin is-${style}`} aria-hidden="true">
+      <div className="style-cutin__band">
+        <div className="style-cutin__lines" />
+        <div className="style-cutin__face">
+          {style === 'agile' && <img className="style-cutin__ghost" src={art} alt="" />}
+          <img
+            src={art}
+            alt=""
+            onError={(event) => {
+              if (event.currentTarget.src !== fallback) event.currentTarget.src = fallback
+            }}
+          />
+        </div>
+        <div className="style-cutin__text">
+          <small>{name}</small>
+          <b>{style === 'strong' ? 'Strong' : 'Agile'}</b>
+          <b>Style</b>
+        </div>
+      </div>
+      <div className="style-cutin__film" />
+    </div>
+  )
+}
+
 // Strong Style: a fist with impact lines; Agile Style: a swift wing with speed lines
 function StyleIcon({ style }) {
   return style === 'strong' ? (
@@ -591,7 +627,8 @@ export default function Adventure({ partner, items }) {
         break
       case 'style':
         // Strong / Agile Style: its banner sweeps across, with its sound
-        setStyleFx({ style: event.style, key: roll() })
+        setStyleFx({ style: event.style, key: roll(), cutIn: true })
+        later(() => setStyleFx((fx) => (fx ? { ...fx, cutIn: false } : fx)), STYLE_CUT_IN)
         sfxStyle(event.style)
         buzzPhone(event.style === 'strong' ? [120] : [30, 40, 30])
         break
@@ -743,7 +780,7 @@ export default function Adventure({ partner, items }) {
           : event.kind === 'gmax'
           ? Math.max(GMAX_DURATION + 400, eventMs(event.text))
           : event.kind === 'style'
-          ? Math.max(1400, eventMs(event.text))
+          ? Math.max(STYLE_CUT_IN + 150, eventMs(event.text))
           : event.kind === 'tera'
           ? Math.max(TERA_DURATION + 300, eventMs(event.text))
           : event.kind === 'bond'
@@ -946,10 +983,14 @@ export default function Adventure({ partner, items }) {
         {moveFx && <MoveEffect anim={moveFx.anim} by={moveFx.by} playKey={moveFx.key} />}
         {maxFx && <GMaxMoveEffect anim={maxFx.anim} by={maxFx.by} playKey={maxFx.key} />}
         {teraOn && <TeraAura type={teraOn} />}
-        {styleFx && (
-          <div key={styleFx.key} className={`style-banner is-${styleFx.style}`} aria-hidden="true">
-            <span>{styleFx.style === 'strong' ? 'Strong Style' : 'Agile Style'}</span>
-          </div>
+        {styleFx?.cutIn && (
+          <StyleCutIn
+            key={styleFx.key}
+            style={styleFx.style}
+            art={artwork(megaLook ?? look, partner.shiny)}
+            fallback={artwork(partner.id, partner.shiny)}
+            name={name}
+          />
         )}
         {teraFx && <TeraEffect playKey={teraFx.key} type={teraFx.type} />}
         {gmaxFx && <GigantamaxEffect playKey={gmaxFx.key} ending={gmaxFx.ending} />}
