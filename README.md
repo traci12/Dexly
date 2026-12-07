@@ -244,7 +244,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   items and the day you got it. **Get with Code**: type a Mystery Gift code (case, spaces and dashes don't matter) to receive a
   gift that's only for code holders — a gift with a `code` in the JSON isn't listed otherwise.
   Gift Pokémon can be shiny (`pokemon.shiny`) and have a set ability (`pokemon.ability: "hidden"`
-  or `pokemon.abilitySlot`). Out now: **Terapagos (Lv. 50) holding a Stellar Tera Shard** (Tera
+  or `pokemon.abilitySlot`). Out now: **Enamorus (Lv. 50) holding the Seed of Mastery** (Springtide Storm, Moonblast,
+  Extrasensory, Crunch), **Terapagos (Lv. 50) holding a Stellar Tera Shard** (Tera
   Starstorm, Tera Blast, Earth Power, Ancient Power), **Partner Pikachu (Lv. 50) holding Pikashunium Z**
   (Thunderbolt, Quick Attack, Iron Tail, Electro Ball). Only the original Pikachu and Eevee
   evolve: Pikachu in a Cap, Cosplay Pikachu, Partner Pikachu / Eevee and other special forms don't,
@@ -301,6 +302,16 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Still sprites move too:** a Pokémon with no animated sprite (Terapagos, some forms) shows its
   still picture with a gentle idle motion — breathing, bobbing and swaying — in battle and as your
   partner in the PC Box.
+- **Strong Style & Agile Style** (`lib/mastery.js`, like Legends: Arceus): a Hisuian Pokémon — a
+  Hisuian form or one first found in Hisui (Wyrdeer, Kleavor, Ursaluna, Basculegion, Sneasler,
+  Overqwil, Enamorus) — holding the **Seed of Mastery** (Mystery Gift only; never sold) gets
+  **Strong Style** and **Agile Style** buttons in battle, for any move, every turn. **Strong
+  Style**: the move hits ×1.5. **Agile Style**: the move hits ×0.75, but it goes first and moves
+  twice that turn (the same move again; each use costs PP). Rotom says "Enamorus used Moonblast in
+  Strong Style!", a brush-stroke banner sweeps across the field with the style's name (Strong:
+  slams in, red; Agile: dashes in, blue), with its sound (`sfxStyle`: a taiko hit and low swell /
+  quick whooshes and a bright flick), and your partner glows red or leaves blue afterimages that
+  turn; the move buttons show ×1.5 or ×0.75 ×2.
 - **Battle Bond** (Greninja's ability): the gift is a regular shiny Greninja; the first time it
   takes damage in a battle (and stays standing), it "became fully charged due to its bond with its
   Trainer" and turns into **Ash-Greninja**, changing back to normal when the battle ends —
