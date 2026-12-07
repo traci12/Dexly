@@ -4,8 +4,9 @@ import { canPetToday } from '../lib/partner.js'
 import Icon from './Icon.jsx'
 
 /**
- * The Pokédex app's tab bar: Pokédex (list), Quiz (Who's That Pokémon?), Team, PC (your partner),
- * Gifts (Mystery Gift) and Rotom (Ask Rotom). `active`: 'dex' | 'quiz' | 'team' | 'pc' | 'gifts'.
+ * The Pokédex app's tab bar: Pokédex (list), Quiz (Who's That Pokémon?), PC (your partner, your
+ * team and Mystery Gift), Adventure, Poké Mart and Rotom (Ask Rotom).
+ * `active`: 'dex' | 'quiz' | 'pc' | 'adventure' | 'mart'.
  */
 export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisabled = false }) {
   const partner = usePartner()
@@ -36,14 +37,6 @@ export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisa
         Quiz
       </a>
       <a
-        className={`tab-bar__item${active === 'team' ? ' is-active' : ''}`}
-        href="#/team"
-        aria-current={active === 'team' ? 'page' : undefined}
-      >
-        <Icon name="team" size={22} />
-        Team
-      </a>
-      <a
         className={`tab-bar__item${active === 'pc' ? ' is-active' : ''}`}
         href="#/pc"
         aria-current={active === 'pc' ? 'page' : undefined}
@@ -55,12 +48,20 @@ export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisa
         PC
       </a>
       <a
-        className={`tab-bar__item${active === 'gifts' ? ' is-active' : ''}`}
-        href="#/gifts"
-        aria-current={active === 'gifts' ? 'page' : undefined}
+        className={`tab-bar__item${active === 'adventure' ? ' is-active' : ''}`}
+        href="#/adventure"
+        aria-current={active === 'adventure' ? 'page' : undefined}
       >
-        <Icon name="gift" size={22} />
-        Gifts
+        <Icon name="radar" size={22} />
+        Adventure
+      </a>
+      <a
+        className={`tab-bar__item${active === 'mart' ? ' is-active' : ''}`}
+        href="#/mart"
+        aria-current={active === 'mart' ? 'page' : undefined}
+      >
+        <Icon name="shop" size={22} />
+        Mart
       </a>
       <button
         type="button"

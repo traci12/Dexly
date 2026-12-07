@@ -591,3 +591,9 @@ button.team-slot__link {
   justify-self: start;
   text-decoration: none;
 }
+
+/* (My Team is a PC tab now: its title sits under the PC's tabs) */
+.team-title {
+  margin: 0;
+  font: 400 24px/1.1 'Lilita One', system-ui, sans-serif;
+}

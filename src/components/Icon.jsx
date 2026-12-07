@@ -48,6 +48,23 @@ const paths = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  // Adventure: Rotom's radar
+  radar: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 12 18.4 5.6" />
+      <path d="M16.5 15.5h.1" />
+    </>
+  ),
+  // the Poké Mart: a shopfront with an awning
+  shop: (
+    <>
+      <path d="M4 10v10h16V10" />
+      <path d="M3 10l2-6h14l2 6c0 1.4-1.3 2-2.5 2S16 11.4 16 10c0 1.4-1.6 2-2.5 2S12 11.4 12 10c0 1.4-1.3 2-2.5 2S8 11.4 8 10c0 1.4-1.3 2-2.5 2S3 11.4 3 10z" />
+      <path d="M10 20v-5h4v5" />
+    </>
+  ),
   // a door with an arrow leaving through it
   exit: (
     <>

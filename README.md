@@ -50,9 +50,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Pokédex app:** the list looks like an app running on the Rotom Phone — light app bar
   (‹ Home, small DEXLY logo, Rotom Phone icon), large "Pokédex" title with a count, frosted
   search + generation bar that sticks under the status bar, app tiles, and a tab bar (Pokédex —
-  tap again to jump to the top — Quiz, Team, PC, Gifts and Rotom). Opens with an
+  tap again to jump to the top — Quiz, PC, Adventure, Mart and Rotom). Opens with an
   app-launch zoom.
-- **My Team** (`#/team`): up to 6 of **the Pokémon you've caught** — your partner and your PC Box
+- **My Team** (`#/team`, the PC's **Team** tab): up to 6 of **the Pokémon you've caught** — your partner and your PC Box
   (add from the empty slots, which list only your own Pokémon, or with **Add to team** on a
   Pokémon's Pokédex page, which shows "Catch it to add to your team" until you own it in that form).
   Each slot shows its **level**, types, **held items** and what they let it do — Mega X / Y,
@@ -91,7 +91,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   closer you are, the more often it does something when you visit (peeks, waves, hums, brings a
   berry, dances, nuzzles). Rotom narrates; a dot on the PC tab means today's visit is waiting
   (`lib/partner.js`, `screens/PC/`).
-- **Partner levels & Adventure** (PC → Adventure): your partner starts at Lv. 3 (EXP to the next
+- **Partner levels & Adventure** (the **Adventure** tab, `#/adventure`): your partner starts at Lv. 3 (EXP to the next
   level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
   Paldea, Hisui) and scan with the **DexNav** (`screens/PC/DexNavScan.jsx`, like Omega Ruby /
   Alpha Sapphire): the whole field turns into a top-down map of the region — its battle scene's
@@ -166,15 +166,16 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Rest with Chansey:** if your partner loses, Chansey heals it before the next adventure —
   1 minute at Lv. 3, longer the stronger it gets (≈1.5 min at Lv. 16, ≈5 min at Lv. 100).
 - **Poké Dollars, Bag & Poké Mart** (`lib/bag.js`): winning a battle earns ₽ (30 + 15 × the wild
-  Pokémon's level; ×2 for pseudo-legendary lines, ×3 for legendaries). Spend it in the PC's
-  **Poké Mart** tab on everyday items only — Poké Ball ₽200, Great Ball ₽600, Ultra Ball ₽800,
+  Pokémon's level; ×2 for pseudo-legendary lines, ×3 for legendaries). Spend it in the
+  **Mart** tab (`#/mart`) on everyday items only — Poké Ball ₽200, Great Ball ₽600, Ultra Ball ₽800,
   Potion ₽200 (+20 HP), Super Potion ₽700 (+60), Hyper Potion ₽1,500 (+120), Revive ₽2,000;
   no rare items (no Master Balls, Rare Candies…). Buying rings the till — a clunk, coins
   dropping in and a "ka-ching!" bell (`sfxBuy`) — the item hops with "+1" and a spray of coins, and
   the wallet's coin spins with what you spent ("−₽200"); a buy you can't afford shakes. The PC's
-  **tabs** (PC Box, Adventure, Poké Mart) are a chunky game-style switch: each has its own icon (a
-  PC with a Poké Ball, Rotom's sweeping radar, the Mart's shopfront), and a red tab slides under
-  the one you pick with a bounce, a shine and a blip (`sfxTab`). In battle, **Bag** uses a Potion (it takes
+  **tabs** (`screens/PC/PCTabs.jsx`: PC Box `#/pc`, Team `#/team`, Gifts `#/gifts`) are a chunky
+  game-style switch: each has its own icon (a PC with a Poké Ball, three Poké Balls, a gift box), and
+  a red tab slides over to the one you pick with a bounce, a shine and a blip (`sfxTab`). The
+  **Adventure** (`#/adventure`) and the **Mart** (`#/mart`) are bottom tabs of their own. In battle, **Bag** uses a Potion (it takes
   your turn); a **Revive** skips Chansey's rest. Poké Balls are kept for catching. The PC Box
   card shows your money and items.
 - **Catching:** in a battle, open the **Bag** and throw a Poké Ball (it takes your turn). The
@@ -317,7 +318,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   chirps, a rumble — with its type's flavour (roaring fire, splashing water, buzzing bugs, chiming
   ice…) and how it lands (a punch thud, claw swishes, a crunch, a quake). The damage, HP and stat
   changes show when it lands.
-- **Mystery Gift** (the **Gifts** tab, beside PC: `screens/PC/GiftsScreen.jsx`, `lib/mysteryGift.js`): **Get via Internet** connects and fetches
+- **Mystery Gift** (the PC's **Gifts** tab: `screens/PC/GiftsScreen.jsx`, `lib/mysteryGift.js`): **Get via Internet** connects and fetches
   the gift list fresh from Dexly's site (`public/mystery-gifts.json` — add a gift there and it
   goes out without an app update; `from`/`until` dates optional). Each gift can be received
   once: a Pokémon goes to the PC Box (marked 🎁, even if you already have one) and items to the

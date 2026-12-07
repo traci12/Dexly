@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react'
 
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
-import Adventure from './Adventure.jsx'
 import EvolveItems, { EvolveSceneHost } from './EvolveItems.jsx'
 import BoxPortrait from './BoxPortrait.jsx'
 import HeldItem from './HeldItem.jsx'
 import PartnerAbility from './PartnerAbility.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
 import PartnerStats from './PartnerStats.jsx'
-import PokeMart from './PokeMart.jsx'
+import PCTabs from './PCTabs.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import CategoryIcon from '../../components/CategoryIcon.jsx'
 import useBag from '../../hooks/useBag.js'
@@ -45,7 +44,7 @@ import {
   visitAction,
 } from '../../lib/partner.js'
 import { artworkUrl, loadDexList, SPRITES } from '../../lib/pokeapi.js'
-import { sfxFlash, sfxGrumble, sfxStart, sfxTab, sfxZap } from '../../lib/sfx.js'
+import { sfxFlash, sfxGrumble, sfxStart, sfxZap } from '../../lib/sfx.js'
 import { typeStyle } from '../../lib/types.js'
 import '../Dex/Dex.css'
 import './PartnerPC.css'
@@ -53,56 +52,11 @@ import './PartnerPC.css'
 const gif = (id, shiny = false) => `${SPRITES}/other/showdown/${shiny ? 'shiny/' : ''}${id}.gif`
 const still = (id, shiny = false) => `${SPRITES}/${shiny ? 'shiny/' : ''}${id}.png`
 
-// The PC's three views
-const PC_TABS = [
-  ['box', 'PC Box'],
-  ['adventure', 'Adventure'],
-  ['mart', 'Poké Mart'],
-]
-
-// Each view's icon: a PC with a Poké Ball on screen, Rotom's radar, the Poké Mart's shopfront
-function PCTabIcon({ name }) {
-  const ink = '#3b0a10'
-  if (name === 'box')
-    return (
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="3" y="4" width="26" height="18" rx="3" fill="#dff3ff" stroke={ink} strokeWidth="2.2" />
-        <path d="M11 13a5 5 0 0 1 10 0z" fill="#e3350d" stroke={ink} strokeWidth="1.6" />
-        <path d="M11 13a5 5 0 0 0 10 0z" fill="#fff" stroke={ink} strokeWidth="1.6" />
-        <circle cx="16" cy="13" r="1.8" fill="#fff" stroke={ink} strokeWidth="1.4" />
-        <path d="M12 26h8M16 22v4" stroke={ink} strokeWidth="2.4" strokeLinecap="round" />
-      </svg>
-    )
-  if (name === 'adventure')
-    return (
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="12" fill="#c9f2c0" stroke={ink} strokeWidth="2.2" />
-        <circle cx="16" cy="16" r="7" fill="none" stroke="#3fa34d" strokeWidth="1.4" />
-        <path className="pc-tab__sweep" d="M16 16 L16 4 A12 12 0 0 1 26.4 10z" fill="#3fa34d" opacity="0.55" />
-        <circle cx="21" cy="11" r="1.8" fill="#e3350d" />
-        <circle cx="16" cy="16" r="1.8" fill={ink} />
-      </svg>
-    )
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="5" y="13" width="22" height="14" rx="1.5" fill="#fff" stroke={ink} strokeWidth="2.2" />
-      <path d="M3 13l3-7h20l3 7z" fill="#2f80ed" stroke={ink} strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M3 13c0 2 3 2 3 0 0 2 3.7 2 3.7 0 0 2 3.6 2 3.6 0 0 2 3.7 2 3.7 0 0 2 3.6 2 3.6 0 0 2 3.7 2 3.7 0 0 2 3.7 2 3.7 0" fill="#fff" stroke={ink} strokeWidth="1.6" />
-      <rect x="13" y="19" width="6" height="8" fill="#ffd23f" stroke={ink} strokeWidth="1.6" />
-      <circle cx="16" cy="9.5" r="1.6" fill="#fff" />
-    </svg>
-  )
-}
-
-// Kept while the app is open: which PC view you were on.
-const memory = { view: 'box' }
-
-/** The PC: choose a partner (first time), then visit it in your PC box. */
+/** The PC: choose a partner (first time), then visit it in your PC box (Team and Gifts are its other tabs). */
 export default function PartnerPC() {
   const partner = usePartner()
   const [asking, setAsking] = useState(false)
   const [items, setItems] = useState(null)
-  const [view, setView] = useState(memory.view)
 
   useEffect(() => {
     let alive = true
@@ -122,34 +76,8 @@ export default function PartnerPC() {
       <main className="quiz-body pc-body">
         {partner ? (
           <>
-            <div className="pc-tabs" role="tablist" aria-label="PC" style={{ '--active': PC_TABS.findIndex(([id]) => id === view) }}>
-              <span className="pc-tabs__slider" aria-hidden="true" />
-              {PC_TABS.map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === id}
-                  className="pc-tab"
-                  data-sfx="off"
-                  onClick={() => {
-                    if (view !== id) sfxTab()
-                    setView(id)
-                    memory.view = id
-                  }}
-                >
-                  <PCTabIcon name={id} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-            {view === 'adventure' ? (
-              <Adventure partner={partner} items={items} />
-            ) : view === 'mart' ? (
-              <PokeMart />
-            ) : (
-              <PCBox key={partner.id} partner={partner} />
-            )}
+            <PCTabs active="box" />
+            <PCBox key={partner.id} partner={partner} />
             <EvolveSceneHost />
           </>
         ) : (

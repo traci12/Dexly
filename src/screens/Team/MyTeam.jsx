@@ -16,7 +16,9 @@ import { addToTeam, memberOwned, ownedMember, removeFromTeam, TEAM_MAX } from '.
 import { analyzeTeam, loadTypeChart, suggestMembers } from '../../lib/teamAnalysis.js'
 import { battleTypes, coverageOf, gimmicksOf, weaknessesOf } from '../../lib/teamGimmicks.js'
 import { typeStyle } from '../../lib/types.js'
+import PCTabs from '../PC/PCTabs.jsx'
 import '../Dex/Dex.css'
+import '../PC/PartnerPC.css'
 import './MyTeam.css'
 
 const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1)
@@ -144,15 +146,17 @@ export default function MyTeam() {
   return (
     <div className="app team-app">
       <header className="quiz-bar">
-        <h1 className="quiz-bar__title">
+        <h1 className="quiz-bar__title">PC</h1>
+      </header>
+
+      <main className="quiz-body team-body">
+        <PCTabs active="team" />
+        <h2 className="team-title">
           My Team{' '}
           <span className="team-count">
             {members.length}/{TEAM_MAX}
           </span>
-        </h1>
-      </header>
-
-      <main className="quiz-body team-body">
+        </h2>
         {/* Rotom's take */}
         <div className="rotom-tip">
           <img src={`${SPRITES}/other/showdown/479.gif`} alt="" crossOrigin="anonymous" draggable="false" />
@@ -341,7 +345,7 @@ export default function MyTeam() {
       </main>
 
       <AppTabBar
-        active="team"
+        active="pc"
         onAskRotom={() => setAsking(true)}
         askOpen={asking}
         askDisabled={dex.status !== 'ready'}

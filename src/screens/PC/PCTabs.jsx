@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react'
+
+import { sfxTab } from '../../lib/sfx.js'
+
+// The PC's three views — PC Box (#/pc), Team (#/team) and Gifts (#/gifts) — as a chunky game-style
+// switch: a red tab slides (with a bounce) under the one you pick, its icon pops.
+const PC_TABS = [
+  ['box', 'PC Box', '#/pc'],
+  ['team', 'Team', '#/team'],
+  ['gifts', 'Gifts', '#/gifts'],
+]
+
+// Each view's icon: a PC with a Poké Ball on screen, three Poké Balls (your team), a gift box
+function PCTabIcon({ name }) {
+  const ink = '#3b0a10'
+  if (name === 'box')
+    return (
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="3" y="4" width="26" height="18" rx="3" fill="#dff3ff" stroke={ink} strokeWidth="2.2" />
+        <path d="M11 13a5 5 0 0 1 10 0z" fill="#e3350d" stroke={ink} strokeWidth="1.6" />
+        <path d="M11 13a5 5 0 0 0 10 0z" fill="#fff" stroke={ink} strokeWidth="1.6" />
+        <circle cx="16" cy="13" r="1.8" fill="#fff" stroke={ink} strokeWidth="1.4" />
+        <path d="M12 26h8M16 22v4" stroke={ink} strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    )
+  if (name === 'team') {
+    const ball = (x, y, r) => (
+      <g key={`${x}${y}`}>
+        <path d={`M${x - r} ${y}a${r} ${r} 0 0 1 ${2 * r} 0z`} fill="#e3350d" stroke={ink} strokeWidth="1.6" />
+        <path d={`M${x - r} ${y}a${r} ${r} 0 0 0 ${2 * r} 0z`} fill="#fff" stroke={ink} strokeWidth="1.6" />
+        <circle cx={x} cy={y} r={r * 0.32} fill="#fff" stroke={ink} strokeWidth="1.3" />
+      </g>
+    )
+    return (
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        {ball(16, 10, 7)}
+        {ball(8.5, 22, 6.5)}
+        {ball(23.5, 22, 6.5)}
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="5" y="13" width="22" height="14" rx="2" fill="#ffd23f" stroke={ink} strokeWidth="2.2" />
+      <rect x="3" y="9" width="26" height="6" rx="1.5" fill="#e3350d" stroke={ink} strokeWidth="2.2" />
+      <path d="M16 9v18" stroke={ink} strokeWidth="2.2" />
+      <path d="M16 9c-2-5-8-6-8-3s5 3 8 3zM16 9c2-5 8-6 8-3s-5 3-8 3z" fill="#fff" stroke={ink} strokeWidth="1.8" />
+    </svg>
+  )
+}
+
+// (where the red tab was, so it slides over from there when another view opens)
+let lastIndex = 0
+
+/** The PC's tabs; `active`: 'box' | 'team' | 'gifts'. */
+export default function PCTabs({ active }) {
+  const index = Math.max(0, PC_TABS.findIndex(([id]) => id === active))
+  const [shown, setShown] = useState(lastIndex)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(index))
+    lastIndex = index
+    return () => cancelAnimationFrame(frame)
+  }, [index])
+  return (
+    <nav className="pc-tabs" aria-label="PC" style={{ '--active': shown }}>
+      <span className="pc-tabs__slider" aria-hidden="true" />
+      {PC_TABS.map(([id, label, href]) => (
+        <a
+          key={id}
+          href={href}
+          aria-current={active === id ? 'page' : undefined}
+          className="pc-tab"
+          data-sfx="off"
+          onClick={() => {
+            if (active !== id) sfxTab()
+          }}
+        >
+          <PCTabIcon name={id} />
+          <span>{label}</span>
+        </a>
+      ))}
+    </nav>
+  )
+}
