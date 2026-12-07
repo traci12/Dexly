@@ -751,7 +751,7 @@ export default function Adventure({ partner, items }) {
 
   // a Trainer's Pokémon's battle details
   // a Trainer's Poké Balls: tougher Trainers use better ones
-  const TRAINER_BALL = { youngster: 'poke-ball', lass: 'poke-ball', hiker: 'great-ball', ranger: 'great-ball', ace: 'ultra-ball', veteran: 'ultra-ball' }
+  const TRAINER_BALL = { youngster: 'poke-ball', lass: 'poke-ball', ranger: 'great-ball', trainer: 'great-ball', ace: 'ultra-ball', acef: 'ultra-ball' }
   const trainerSpec = async (m, trainerBall = 'poke-ball') => {
     const moves = await within(movesAt(m.shape, m.level).catch(() => null), 4000)
     const held = m.held.map((id) => ({ id, ...ITEMS[id] })).filter((i) => i.name)

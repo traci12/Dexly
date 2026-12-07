@@ -9,73 +9,16 @@ import { abilityList, wildAbilitySlot } from './abilities.js'
 // Trainers you meet in the Adventure (the DexNav spots them). Each has a team of 3–6 Pokémon from
 // the region, around your team's average level, and now and then holds what powers up a battle: a Mega
 // Stone, Max Soup (Gigantamax), a Z-Crystal, a Tera Shard, or the Seed of Mastery (Hisuian
-// Pokémon). Ace Trainers and Veterans are tougher: higher levels and more gimmicks.
+// Pokémon). Pokémon Rangers and Pokémon Trainers are tougher, Ace Trainers toughest: higher levels and more gimmicks.
 // Beating a Trainer wins a lot of Poké Dollars (and nothing else).
 
 export const TRAINER_CLASSES = [
-  {
-    id: 'youngster',
-    title: 'Youngster',
-    names: ['Joey', 'Ben', 'Timmy', 'Calvin', 'Mikey', 'Dan'],
-    cap: '#2f80ed',
-    shirt: '#ffd23f',
-    pants: '#2b3a7a',
-    hair: '#5a3a22',
-    tough: 0,
-  },
-  {
-    id: 'lass',
-    title: 'Lass',
-    names: ['Ann', 'Haley', 'Dana', 'Iris', 'Mia', 'Robin'],
-    cap: null,
-    bow: '#ff5aa0',
-    shirt: '#ff8fb1',
-    pants: '#3b0a10',
-    hair: '#c45a2a',
-    tough: 0,
-  },
-  {
-    id: 'hiker',
-    title: 'Hiker',
-    names: ['Russ', 'Clark', 'Bruno', 'Daniel', 'Lenny'],
-    cap: '#8a5a32',
-    shirt: '#d9731a',
-    pants: '#5a4a33',
-    hair: '#3b2a1a',
-    beard: true,
-    tough: 1,
-  },
-  {
-    id: 'ranger',
-    title: 'Pokémon Ranger',
-    names: ['Jaden', 'Sky', 'Nell', 'Owen', 'Rosa'],
-    cap: '#3fa34d',
-    shirt: '#e3350d',
-    pants: '#2a2a2a',
-    hair: '#2a1a10',
-    tough: 1,
-  },
-  {
-    id: 'ace',
-    title: 'Ace Trainer',
-    names: ['Mira', 'Kai', 'Rex', 'Lena', 'Sol', 'Vera'],
-    cap: '#1aa08a',
-    shirt: '#f4f4f4',
-    pants: '#1d1b20',
-    hair: '#2a3a8a',
-    tough: 2,
-  },
-  {
-    id: 'veteran',
-    title: 'Veteran',
-    names: ['Gus', 'Edna', 'Maxwell', 'Ruth', 'Hector'],
-    cap: '#5a5a66',
-    shirt: '#7a2a2a',
-    pants: '#2a2a2a',
-    hair: '#d8d8d8',
-    beard: true,
-    tough: 2,
-  },
+  { id: 'youngster', title: 'Youngster', names: ['Joey', 'Ben', 'Timmy', 'Calvin', 'Mikey', 'Dan'], tough: 0 },
+  { id: 'lass', title: 'Lass', names: ['Ann', 'Haley', 'Dana', 'Iris', 'Mia', 'Robin'], tough: 0 },
+  { id: 'ranger', title: 'Pokémon Ranger', names: ['Jaden', 'Sky', 'Owen', 'Russ', 'Clark'], tough: 1 },
+  { id: 'trainer', title: 'Pokémon Trainer', names: ['Nell', 'Rosa', 'Hilda', 'Lyra', 'May'], tough: 1 },
+  { id: 'ace', title: 'Ace Trainer', names: ['Kai', 'Rex', 'Gus', 'Maxwell', 'Hector'], tough: 2 },
+  { id: 'acef', title: 'Ace Trainer', names: ['Mira', 'Lena', 'Sol', 'Vera', 'Edna'], tough: 2 },
 ]
 
 const pick = (list, random) => list[Math.floor(random() * list.length)]

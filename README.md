@@ -111,11 +111,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Pokémon wandering about; a magnifying glass with a red reticle searches the map, pauses, and locks
   onto the one you'll meet (or onto empty grass if there's nothing).
   **Trainers** (`lib/trainers.js`, `components/TrainerSprite.jsx`): the DexNav also spots Trainers
-  now and then — Youngsters, Lasses, Hikers, Pokémon Rangers, Ace Trainers and Veterans, drawn on
-  the map. When the magnifying glass locks onto one, it's a **Trainer battle**; Trainers it spotted
+  now and then — Youngsters, Lasses, Pokémon Rangers, Pokémon Trainers and Ace Trainers (their
+  sprites: `src/assets/trainers/`), walking about the map. When the magnifying glass locks onto one, it's a **Trainer battle**; Trainers it spotted
   besides a wild Pokémon show as "Trainers nearby — tap to battle". Each Trainer has **3–6
   Pokémon** from the region (any stage, around your team's average level — your partner's if you
-  have no team; Ace Trainers and Veterans higher), which may hold a **Mega Stone, Max Soup, a Z-Crystal, a Tera Shard or the Seed of
+  have no team; Rangers and Pokémon Trainers a little higher, Ace Trainers higher still), which may hold a **Mega Stone, Max Soup, a Z-Crystal, a Tera Shard or the Seed of
   Mastery** — and the Trainer uses them: it Mega Evolves, Gigantamaxes, Terastallizes, unleashes
   Z-Moves and fights in Strong Style (each side once per battle). Before the battle you see the
   Trainer, its number of Pokémon and the prize, and **your team** that will battle (My Team, or your
@@ -215,8 +215,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (Poké, Great, Ultra or Master Ball); your starter is in a Poké Ball and Mystery Gift Pokémon in a
   Cherish Ball. Its ball shows by its name in the PC Box list and on your partner's card, by your
   team in a Trainer battle's line-up, and as the party icons in Trainer battles (grey once it
-  faints) — Trainers use their own balls (Youngsters and Lasses Poké Balls, Hikers and Rangers
-  Great Balls, Ace Trainers and Veterans Ultra Balls).
+  faints) — Trainers use their own balls (Youngsters and Lasses Poké Balls, Rangers and Pokémon
+  Trainers Great Balls, Ace Trainers Ultra Balls).
 - **What they hold, at a glance** (`screens/PC/BoxPortrait.jsx`): each Pokémon in the list
   breathes like the Pokédex's cards (each at its own pace) and shows its held item's icon in the
   top-right corner. The form it can turn into stands behind it as a glowing silhouette: its **Mega form**
