@@ -193,8 +193,9 @@ export const Z_CRYSTALS = Object.fromEntries(
 
 // Exclusive Z-Crystals: event items, given out only through Mystery Gift (never in the Poké Mart).
 // Each turns one move of one Pokémon (and form) into its own signature Z-Move.
-// Pikachu in a Cap: the caps' Pokémon ids (PokéAPI's pokemon table)
-export const CAP_PIKACHU = [10094, 10095, 10096, 10097, 10098, 10099, 10148, 10160]
+// Pikachu in a Cap (the caps' Pokémon ids, PokéAPI's pokemon table) and Partner Pikachu (the
+// starter form, pikachu-starter)
+export const CAP_PIKACHU = [10094, 10095, 10096, 10097, 10098, 10099, 10148, 10160, 10158]
 export const EVENT_Z_CRYSTALS = {
   'pikashunium-z': {
     name: 'Pikashunium Z',
@@ -208,7 +209,7 @@ export const EVENT_Z_CRYSTALS = {
     zFrom: 'thunderbolt',
     zMove: { name: '10,000,000 Volt Thunderbolt', power: 195, critRate: 2, zEffect: 'pikashunium' },
     about:
-      'Event item (Mystery Gift only). Held by Pikachu in a Cap: once per battle, Thunderbolt becomes 10,000,000 Volt Thunderbolt — a high-critical-hit Z-Move.',
+      'Event item (Mystery Gift only). Held by Pikachu in a Cap or Partner Pikachu: once per battle, Thunderbolt becomes 10,000,000 Volt Thunderbolt — a high-critical-hit Z-Move.',
   },
 }
 

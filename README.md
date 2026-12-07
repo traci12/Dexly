@@ -203,7 +203,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
     before a big impact (`sfxZMove`); the damage lands with the impact.
   - **Event Z-Crystals** (`EVENT_Z_CRYSTALS` in `lib/held.js`): distribution-only — never sold in
     the Poké Mart or found as a random present; they come only from Mystery Gift. Each powers one
-    move of one Pokémon into its own Z-Move. **Pikashunium Z**: held by Pikachu in a Cap,
+    move of one Pokémon into its own Z-Move. **Pikashunium Z**: held by Pikachu in a Cap or Partner Pikachu,
     Thunderbolt becomes **10,000,000 Volt Thunderbolt** (Special, power 195, high critical-hit
     ratio). Its own animation: the sky goes dark, seven cap-coloured sparks spiral into Pikachu as it
     charges, it fires seven rainbow bolts into the sky and they crash down on the foe as one colossal
@@ -245,7 +245,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   gift that's only for code holders — a gift with a `code` in the JSON isn't listed otherwise.
   Gift Pokémon can be shiny (`pokemon.shiny`) and have a set ability (`pokemon.ability: "hidden"`
   or `pokemon.abilitySlot`). Out now: **Terapagos (Lv. 50) holding a Stellar Tera Shard** (Tera
-  Starstorm, Tera Blast, Earth Power, Ancient Power), **Pikachu in a Cap (Lv. 50) holding Pikashunium Z**
+  Starstorm, Tera Blast, Earth Power, Ancient Power), **Partner Pikachu (Lv. 50) holding Pikashunium Z**
   (Thunderbolt, Quick Attack, Iron Tail, Electro Ball). Only the original Pikachu and Eevee
   evolve: Pikachu in a Cap, Cosplay Pikachu, Partner Pikachu / Eevee and other special forms don't,
   and evolution items aren't offered for them. The PC Box only lists the evolution items your
