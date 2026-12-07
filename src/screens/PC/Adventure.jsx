@@ -17,7 +17,7 @@ import { abilityList, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
 import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
-import { playCry } from '../../lib/cry.js'
+import { playCry, playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
 import { basicMoves, learnOnLevelUp, movesAt } from '../../lib/moves.js'
@@ -409,7 +409,7 @@ export default function Adventure({ partner, items }) {
       wildMoves.current = movesAt(found.shape, found.level).catch(() => null)
       markSeen(found.item.id)
       sfxEncounter(found.rarity)
-      later(() => playCry(found.item.id), found.rarity === 'legendary' ? 1900 : 650)
+      later(() => playPokemonCry({ id: found.item.id, form: found.form }), found.rarity === 'legendary' ? 1900 : 650)
       const wildName = found.name
       const when =
         found.activeTime === 'night'
@@ -767,12 +767,12 @@ export default function Adventure({ partner, items }) {
         shiny: Boolean(wild.shiny),
         abilitySlot: wild.abilitySlot,
       })
-      later(() => playCry(wild.item.id), 1700)
+      later(() => playPokemonCry({ id: wild.item.id, form: wild.form }), 1700)
       say(`Gotcha! ${wildName} was caught! It’s been sent to your PC Box. Bzzt-bzzt!`)
     } else if (won) {
       setPhase('won')
       sfxWin()
-      later(() => playCry(partner.id), 900)
+      later(() => playPokemonCry(partner), 900)
       // (G-Max Gold Rush: more money for each time it was used, up to 3)
       const prize = battlePrize(wild) * (heldItem?.effect === 'amulet-coin' ? 2 : 1) * (1 + Math.min(3, goldRush))
       receive({ money: prize }, null, 'prize')
@@ -831,7 +831,7 @@ export default function Adventure({ partner, items }) {
           sfxEvolveDone()
           setEvolution((e) => e && { ...e, done: true })
           setShown(null)
-          later(() => playCry(getPartner()?.id ?? before.id), 1300)
+          later(() => playPokemonCry(getPartner() ?? before), 1300)
           say(`Congratulations! ${name} evolved into ${gained.evolved.to}! KZZZT!`)
         }, 6100)
         later(() => {

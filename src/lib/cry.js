@@ -97,3 +97,21 @@ export const peekQueuedCry = (id) => (queued?.id === id ? queued.url : null)
 export function clearQueuedCry() {
   queued = null
 }
+
+/**
+ * A Pokémon's own cry ({ id, form }): its form's when it has one (Partner Pikachu's "Pika pika!",
+ * a regional form's, a Mega form's…), otherwise its species'. Same options as playCry.
+ */
+export async function playPokemonCry(p, options) {
+  if (!p) return false
+  const form = p.form ?? null
+  if (form && form !== p.id) {
+    // check the form's cry exists first (so a missing one falls back to the species' at once)
+    const found = await preloadCry(cryUrl(form)).then(
+      () => true,
+      () => false,
+    )
+    if (found) return playCry(form, undefined, options)
+  }
+  return playCry(p.id, undefined, options)
+}

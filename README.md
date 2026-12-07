@@ -295,6 +295,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (Stellar moves hit every type normally); Terapagos becomes its Stellar Form. **Tera Shift**
   (Terapagos's ability): as a battle starts it transforms into its Terastal Form (with that form's
   stats; crystal scene and its cry), and goes back to normal after the battle.
+- **Form cries** (`playPokemonCry` in `lib/cry.js`): your Pokémon, wild Pokémon and gifts cry with
+  their form's own cry when it has one — Partner Pikachu's "Pika pika!", regional forms' — else
+  their species'.
 - **Still sprites move too:** a Pokémon with no animated sprite (Terapagos, some forms) shows its
   still picture with a gentle idle motion — breathing, bobbing and swaying — in battle and as your
   partner in the PC Box.

@@ -4,7 +4,7 @@ import useMysteryGifts from '../../hooks/useMysteryGifts.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { formatMoney, ITEMS, itemSprite } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
-import { playCry } from '../../lib/cry.js'
+import { playPokemonCry } from '../../lib/cry.js'
 import { fetchGifts, findCodeGift, isReceived, receivedGifts, receiveGift, refreshReceived } from '../../lib/mysteryGift.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { sfxCaught, sfxGrumble, sfxRadar } from '../../lib/sfx.js'
@@ -91,7 +91,7 @@ export default function MysteryGift() {
     buzzPhone([50, 60, 50, 60, 200])
     setTimeout(() => {
       sfxCaught()
-      if (gift.pokemon) playCry(gift.pokemon.id)
+      if (gift.pokemon) playPokemonCry(gift.pokemon)
     }, 1300)
     setLine(
       `You received ${gift.title}!${gift.pokemon ? ` ${gift.pokemon.species} was sent to your PC Box.` : ''}${gift.items ? ' The items are in your Bag.' : ''} Bzzt-bzzt!`,

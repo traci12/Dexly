@@ -18,7 +18,7 @@ import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { formatMoney, ITEMS, itemSprite, ALL_ITEMS, maybePartnerFind } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
-import { playCry } from '../../lib/cry.js'
+import { playPokemonCry } from '../../lib/cry.js'
 import {
   canPetToday,
   checkMissedDays,
@@ -136,7 +136,7 @@ function StarterChoice() {
     if (sending) return
     setOpened(s.id)
     sfxZap(0.6)
-    playCry(s.id)
+    playPokemonCry(s)
   }
 
   const confirm = () => {
@@ -237,7 +237,7 @@ function PCBox({ partner }) {
     if (!action) return undefined
     const timer = setTimeout(() => {
       setEvent({ ...action, key: Date.now() })
-      playCry(p.id)
+      playPokemonCry(p)
     }, 1400)
     return () => clearTimeout(timer)
   }, [])
@@ -246,7 +246,7 @@ function PCBox({ partner }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       const p = getPartner()
-      if (p && !isResting(p) && maybePartnerFind(partnerName(p), 0.5)) playCry(p.id)
+      if (p && !isResting(p) && maybePartnerFind(partnerName(p), 0.5)) playPokemonCry(p)
     }, 3200)
     return () => clearTimeout(timer)
   }, [])
@@ -272,7 +272,7 @@ function PCBox({ partner }) {
     const e = MOODS[result.emotion] ?? MOODS.content
     if (result.gained) {
       clearChange()
-      playCry(partner.id)
+      playPokemonCry(partner)
       sfxStart()
       setHeartsBurst((n) => n + 1)
       const streak = getPartner()?.streak ?? 1
@@ -292,7 +292,7 @@ function PCBox({ partner }) {
         text: `${name} is getting ${e.label.toLowerCase()}! That's too much poking${result.lost ? `: affection −${result.lost}` : ''}. Give it some space! Zzt.`,
       })
     } else {
-      playCry(partner.id, undefined, { volume: 0.6 })
+      playPokemonCry(partner, { volume: 0.6 })
       const reactions = {
         love: `${name} snuggles up to you! It adores you!`,
         happy: `${name} smiles at you!`,
@@ -482,7 +482,7 @@ function CaughtList() {
     if (!next) return
     sfxFlash()
     buzzPhone([40, 50, 40])
-    playCry(next.id)
+    playPokemonCry(next)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   return (

@@ -4,7 +4,7 @@ import useBag from '../../hooks/useBag.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { EVOLUTION_KINDS, ITEMS, itemSprite, ALL_ITEMS, spendItem } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
-import { playCry } from '../../lib/cry.js'
+import { playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { itemEvolution, tradeEvolution, withForm } from '../../lib/evolution.js'
 import { evolveOwned, partnerName } from '../../lib/partner.js'
@@ -83,7 +83,7 @@ export default function EvolveItems({ partner }) {
     setTimeout(() => {
       sfxEvolveDone()
       setScene((s) => s && { ...s, done: true })
-      setTimeout(() => playCry(evo.to), 1200)
+      setTimeout(() => playPokemonCry({ id: evo.to, form: evo.form ?? null }), 1200)
     }, 3600)
   }
 
