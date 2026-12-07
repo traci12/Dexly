@@ -205,7 +205,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
     Evolves (sprite, types and stats from PokéAPI's Mega forms; HP stays) until the battle
     ends — once per battle. It plays a **Mega Evolution scene** (`components/MegaEvolveEffect.jsx`):
     the field darkens, rainbow ribbons spiral in like a double helix, a shell of light closes
-    around your partner and bursts to reveal the Mega form with the Mega symbol — with its own
+    around your partner (its Mega Stone glowing above it) and bursts to reveal the Mega form with the
+    Mega Stone shining above — with its own
     soundtrack (Key Stone chime, rising arpeggio and chord, burst fanfare: `sfxMegaEvolve`). Regional forms can't Mega Evolve.
 - **Mystery Gift** (PC → Gifts, `lib/mysteryGift.js`): **Get via Internet** connects and fetches
   the gift list fresh from Dexly's site (`public/mystery-gifts.json` — add a gift there and it

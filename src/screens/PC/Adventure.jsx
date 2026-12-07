@@ -659,7 +659,7 @@ export default function Adventure({ partner, items }) {
         <RegionScene region={region} time={daytime} />
         {zFlash && <span className="field__zflash" style={{ '--type-color': typeStyle(zFlash).background }} aria-hidden="true" />}
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
-        {megaFx && <MegaEvolveEffect playKey={megaFx} />}
+        {megaFx && <MegaEvolveEffect playKey={megaFx} icon={heldItem ? itemSprite(heldItem.id) : null} />}
 
         {resting && !busy && (
           <div className="rest" aria-live="polite">

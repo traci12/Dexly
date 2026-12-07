@@ -4,7 +4,7 @@ import './ZMoveEffect.css'
 
 // The Mega Evolution scene (about 3 seconds) over the battle field, around your partner:
 // the field darkens, rainbow ribbons of light spiral in like a double helix, a shell of light
-// closes around it — and bursts (at BURST), revealing the Mega form with the Mega symbol.
+// closes around it — and bursts (at BURST), revealing the Mega form; its Mega Stone glows above.
 
 export const MEGA_DURATION = 3000
 export const MEGA_BURST = 2100 // ms: when the shell bursts (show the Mega sprite then)
@@ -14,35 +14,28 @@ const clamp01 = (t) => Math.max(0, Math.min(1, t))
 const phase = (t, from, to) => clamp01((t - from) / (to - from))
 const ease = (t) => 1 - (1 - t) ** 3
 
-function megaSymbol(ctx, x, y, r, alpha) {
+// The held Mega Stone's own icon (pixel art), with a pulsing rainbow glow behind it
+function stoneIcon(ctx, image, x, y, size, alpha, glowPulse) {
+  if (alpha <= 0) return
   ctx.save()
   ctx.globalAlpha = alpha
-  ctx.translate(x, y)
-  const ring = ctx.createConicGradient ? ctx.createConicGradient(0, 0, 0) : null
-  if (ring) RAINBOW.concat(RAINBOW[0]).forEach((c, i) => ring.addColorStop(i / RAINBOW.length, c))
-  ctx.lineWidth = r * 0.22
-  ctx.strokeStyle = ring ?? '#ff5ce1'
+  const g = ctx.createRadialGradient(x, y, 0, x, y, size * (0.9 + glowPulse * 0.25))
+  g.addColorStop(0, 'rgba(255,255,255,0.95)')
+  g.addColorStop(0.45, 'rgba(255,150,255,0.6)')
+  g.addColorStop(1, 'rgba(120,80,255,0)')
+  ctx.fillStyle = g
   ctx.beginPath()
-  ctx.arc(0, 0, r, 0, Math.PI * 2)
-  ctx.stroke()
-  // the double helix inside
-  ctx.lineWidth = r * 0.16
-  ctx.lineCap = 'round'
-  ctx.strokeStyle = '#fff'
-  ctx.beginPath()
-  ctx.moveTo(-r * 0.45, -r * 0.55)
-  ctx.bezierCurveTo(r * 0.6, -r * 0.2, -r * 0.6, r * 0.2, r * 0.45, r * 0.55)
-  ctx.stroke()
-  ctx.strokeStyle = '#ffd23f'
-  ctx.beginPath()
-  ctx.moveTo(r * 0.45, -r * 0.55)
-  ctx.bezierCurveTo(-r * 0.6, -r * 0.2, r * 0.6, r * 0.2, -r * 0.45, r * 0.55)
-  ctx.stroke()
+  ctx.arc(x, y, size * (0.9 + glowPulse * 0.25), 0, Math.PI * 2)
+  ctx.fill()
+  if (image?.complete && image.naturalWidth) {
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(image, x - size / 2, y - size / 2, size, size)
+  }
   ctx.restore()
 }
 
-/** Plays once per `playKey`. */
-export default function MegaEvolveEffect({ playKey }) {
+/** Plays once per `playKey`. `icon`: the held Mega Stone's sprite (shown reacting, then on top). */
+export default function MegaEvolveEffect({ playKey, icon }) {
   const canvas = useRef(null)
 
   useEffect(() => {
@@ -60,6 +53,9 @@ export default function MegaEvolveEffect({ playKey }) {
     // your partner: on its platform, 90px left of the middle; its body's centre a bit above
     const P = { x: w / 2 - 90 * k, y: 205 * k }
     const shards = Array.from({ length: 36 }, () => ({ a: Math.random() * Math.PI * 2, v: 0.6 + Math.random() * 0.8, r: 3 + Math.random() * 6 }))
+    const stone = new Image()
+    stone.crossOrigin = 'anonymous'
+    if (icon) stone.src = icon
     const start = performance.now()
     let frame = 0
 
@@ -97,6 +93,14 @@ export default function MegaEvolveEffect({ playKey }) {
         ctx.globalAlpha = 1
       }
 
+      // the Mega Stone reacts: it rises above your partner, glowing, then sinks into the light
+      const react = phase(t, 0.02, 0.12)
+      const sink = phase(t, 0.42, 0.55)
+      if (t < 0.55) {
+        const y = P.y - 70 * k - 10 * ease(react) + 60 * k * ease(sink)
+        stoneIcon(ctx, stone, P.x, y, 64 * k * (1 - 0.5 * sink), ease(react) * (1 - sink), Math.sin(ms / 70) * 0.5 + 0.5)
+      }
+
       // the shell of light closing around it, pulsing faster before it bursts
       const shell = ease(phase(t, 0.3, burst))
       if (t < burst && shell > 0) {
@@ -132,9 +136,9 @@ export default function MegaEvolveEffect({ playKey }) {
           ctx.stroke()
         })
         ctx.globalAlpha = 1
-        // the Mega symbol pops up above it
+        // the Mega Stone pops up above the new form
         const pop = ease(phase(t, burst + 0.02, burst + 0.18))
-        megaSymbol(ctx, P.x, P.y - 95 * k, 18 * k * (0.4 + 0.6 * pop), pop * (1 - phase(t, 0.88, 1)))
+        stoneIcon(ctx, stone, P.x, P.y - 104 * k, 72 * k * (0.4 + 0.6 * pop), pop * (1 - phase(t, 0.9, 1)), Math.sin(ms / 90) * 0.5 + 0.5)
       }
 
       if (t < 1) frame = requestAnimationFrame(tick)
@@ -142,7 +146,7 @@ export default function MegaEvolveEffect({ playKey }) {
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playKey])
+  }, [playKey, icon])
 
   return <canvas ref={canvas} className="zmove-fx mega-fx" aria-hidden="true" />
 }
