@@ -4,7 +4,8 @@ import './ZMoveEffect.css'
 
 // Shiny Pokémon on the battle field sparkle all the time: little four-pointed stars twinkle
 // around every sprite marked `.is-shiny` (wild or your partner), following it as it moves. When
-// a shiny appears (`burstKey` changes) it also gives the games' burst of stars.
+// a shiny appears (`burstKey` changes) it also gives the games' burst of stars. (Not while your
+// Pokémon is still being sent out, `.is-sending`: only once it's out of its ball.)
 
 const STAR_COLORS = ['#fffbe0', '#fff38a', '#ffffff', '#bfefff']
 
@@ -57,7 +58,7 @@ export default function ShinySparkles({ burstKey = null }) {
       }
       ctx.clearRect(0, 0, w, h)
       const field = el.parentElement
-      for (const sprite of field?.querySelectorAll('.is-shiny:not(.is-fainted):not(.is-in-ball)') ?? []) {
+      for (const sprite of field?.querySelectorAll('.is-shiny:not(.is-fainted):not(.is-in-ball):not(.is-sending)') ?? []) {
         const s = sprite.getBoundingClientRect()
         if (!s.width) continue
         const box = { x: s.left - rect.left, y: s.top - rect.top, w: s.width, h: s.height }

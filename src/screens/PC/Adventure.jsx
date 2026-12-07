@@ -492,12 +492,19 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
   const regionName = regionById(region).name
   const say = (text, voice = true) => setLine({ text, voice })
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
-  // Go! You throw your Pokémon's ball (SendOutEffect); it pops out ~750 ms later
-  const throwOut = (ball) => {
+  // Go! You throw your Pokémon's ball (SendOutEffect); it pops out of the light ~750 ms later and
+  // is fully there at 1100 ms — a shiny one only sparkles then (its burst of stars and sound)
+  const throwOut = (ball, shiny = false) => {
     const key = roll()
     setSendOut({ key, ball: ball ?? 'poke-ball' })
     sfxSendOut()
-    later(() => setSendOut((now) => (now?.key === key ? null : now)), 1150)
+    later(() => {
+      setSendOut((now) => (now?.key === key ? null : now))
+      if (shiny) {
+        setShinyBurst(roll())
+        sfxShiny()
+      }
+    }, 1100)
   }
 
   useEffect(() => {
@@ -825,11 +832,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
     setHp({ partner: 100, wild: 100 })
     activeRef.current = specs[0].display
     setShown(specs[0].display)
-    throwOut(specs[0].display.ball)
-    if (specs[0].display.shiny) {
-      later(() => setShinyBurst(roll()), 800)
-      later(sfxShiny, 900)
-    }
+    throwOut(specs[0].display.ball, specs[0].display.shiny)
     setWild(foes[0].display)
     say(`${t.name} sent out ${foes[0].name}! Go, ${specs[0].name}!`)
     later(() => playPokemonCry({ id: foes[0].display.speciesId, form: foes[0].display.form }), 400)
@@ -939,11 +942,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
     setTeraOn(null)
     setMegaLook(null)
     setGiant(false)
-    throwOut(ballOf(partner))
-    if (partner.shiny) {
-      later(() => setShinyBurst(roll()), 800)
-      later(sfxShiny, 900)
-    }
+    throwOut(ballOf(partner), partner.shiny)
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     // Tera Shift (Terapagos): it transforms into its Terastal Form as the battle starts; then
     // abilities that work right away (Intimidate, Pressure…)
@@ -1054,11 +1053,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
         activeRef.current = info
         megaRef.current = info.megaId ?? null
         setShown(info)
-        throwOut(info.ball)
-        if (info.shiny) {
-          later(() => setShinyBurst(roll()), 800)
-          later(sfxShiny, 900)
-        }
+        throwOut(info.ball, info.shiny)
         setMegaLook(info.megaId ?? null)
         setGiant(false)
         setTeraOn(info.terastal ?? null)

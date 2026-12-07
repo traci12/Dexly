@@ -426,7 +426,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   when a wild or Trainer battle starts, and whenever you switch Pokémon in a Trainer battle, you
   (seen from behind, on your platform) wind up and throw its Poké Ball — the ball it was caught in —
   which arcs onto the field and bursts open in a white flash, ring and sparks; your Pokémon pops
-  out of the light, cries, and you step aside (`sfxSendOut`: whoosh, click, burst).
+  out of the light, cries, and you step aside (`sfxSendOut`: whoosh, click, burst). A shiny Pokémon's
+  sparkles, burst of stars and shiny sound only start once it's fully out of its ball.
 - **Form cries** (`playPokemonCry` in `lib/cry.js`): your Pokémon, wild Pokémon and gifts cry with
   their form's own cry when it has one — Partner Pikachu's "Pika pika!", regional forms' — else
   their species'.
