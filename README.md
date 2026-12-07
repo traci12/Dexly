@@ -198,8 +198,14 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Style** (blue, with afterimages); a **shiny** Pokémon has golden stars twinkling around it.
   **Terapagos** can only use the **Stellar Tera Shard** — its Tera Type is locked to Stellar, so
   other shards do nothing for it (in battle or in the PC).
-- **Up to 6 held items** (`heldIds` / `heldLimit` in `lib/held.js`; PC Box → Held items, "+ Give an
-  item" / Take for each): a Pokémon holds up to 6 different items and all their effects work
+- **Up to 6 held items** (`HELD_SLOTS`, `heldIds`, `slotsOpen` in `lib/held.js`): the PC Box shows 6
+  **held item slots**, unlocked one by one, in order, per Pokémon — slot 1 is open from the start;
+  slot 2 needs **max affection** (5 hearts), slot 3 **Lv. 100**, slot 4 **₽999,999** (paid when you
+  unlock it), slots 5 and 6 **Lv. 150** and **Lv. 200** (Level Break, a feature still to come — the
+  highest level is 100). A locked slot is **red** with a lock and its requirement; once the
+  requirement is met it turns **blue** — tap "Unlock!" (the next slot only) to open it. An open slot
+  shows its item (Take) or an empty box (tap to give an item). Experimentchu has all 6 open. A
+  Pokémon holds up to 6 different items and all their effects work
   together in battle (Leftovers + Life Orb + a type booster…) and show together in the PC Box list
   (all their icons, and every silhouette, aura, crystal and film at once). Gimmicks combine: a
   **Z-Move**, **Strong / Agile Style** and **Terastallizing** all work while Mega Evolved or

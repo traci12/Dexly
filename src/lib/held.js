@@ -261,8 +261,33 @@ export const EXPERIMENTCHU = 'experimentchu'
 export const isExperimentchu = (p) => p?.special === EXPERIMENTCHU
 /** A Pokémon's held items: item ids (`held` was one id, now a list). */
 export const heldIds = (p) => (Array.isArray(p?.held) ? p.held : p?.held ? [p.held] : [])
-/** How many items it can hold. */
-export const heldLimit = () => 6
+// Held item slots: 6, unlocked one by one, in order — the first is open from the start. (The
+// level 150 and 200 slots wait for Level Break, a feature still to come: the highest level is 100.)
+export const HELD_SLOTS = [
+  { need: 'free', label: 'Free' },
+  { need: 'affection', label: 'Max affection (5 hearts)' },
+  { need: 'level', level: 100, label: 'Reach Lv. 100' },
+  { need: 'money', cost: 999_999, label: 'Pay ₽999,999' },
+  { need: 'level', level: 150, label: 'Reach Lv. 150 (Level Break — coming soon)' },
+  { need: 'level', level: 200, label: 'Reach Lv. 200 (Level Break — coming soon)' },
+]
+export const MAX_AFFECTION = 100
+
+/** How many held item slots it has open (Experimentchu: all of them). */
+export const slotsOpen = (p) =>
+  isExperimentchu(p) ? HELD_SLOTS.length : Math.min(HELD_SLOTS.length, Math.max(p?.slots ?? 1, heldIds(p).length, 1))
+/** How many items it can hold (its open slots). */
+export const heldLimit = (p) => slotsOpen(p)
+/** Is slot `index`'s requirement met? (`money`: your Poké Dollars) */
+export function slotReady(p, index, money = 0) {
+  const slot = HELD_SLOTS[index]
+  if (!slot || !p) return false
+  if (slot.need === 'free') return true
+  if (slot.need === 'affection') return (p.affection ?? 0) >= MAX_AFFECTION
+  if (slot.need === 'level') return (p.level ?? 0) >= slot.level
+  if (slot.need === 'money') return money >= slot.cost
+  return false
+}
 
 /** Can this Pokémon (species id + form) use its held Z-Crystal at all? Exclusive ones need their Pokémon. */
 export const zFits = (item, id, form) =>

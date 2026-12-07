@@ -1,8 +1,8 @@
-import { EVENT_Z_CRYSTALS, HELD_ITEMS, heldIds, heldLimit, MEGA_ITEMS, SIGNATURE_Z_CRYSTALS, Z_CRYSTALS } from './held.js'
+import { EVENT_Z_CRYSTALS, HELD_ITEMS, HELD_SLOTS, heldIds, heldLimit, MEGA_ITEMS, SIGNATURE_Z_CRYSTALS, slotReady, slotsOpen, Z_CRYSTALS } from './held.js'
 import { CURES } from './conditions.js'
 import { TERA_SHARDS } from './tera.js'
 import seedOfMastery from '../assets/items/seed-of-mastery.webp'
-import { dayOf, getPartner, setPartnerHeld } from './partner.js'
+import { dayOf, getPartner, setPartnerHeld, setPartnerSlots } from './partner.js'
 import { readPref, writePref } from './prefs.js'
 
 // Your Bag and Poké Dollars (₽): money from winning battles, items from the Poké Mart (everyday
@@ -186,6 +186,17 @@ export function takeHeld(id) {
   if (!held.includes(id)) return
   stash(id)
   setPartnerHeld(held.filter((h) => h !== id))
+}
+
+/** Unlock your partner's next held item slot, if its requirement is met (paying for the ₽ one). */
+export function unlockHeldSlot() {
+  const partner = getPartner()
+  const index = slotsOpen(partner)
+  const slot = HELD_SLOTS[index]
+  if (!slot || !slotReady(partner, index, state.money)) return false
+  if (slot.need === 'money') save({ ...state, money: state.money - slot.cost })
+  setPartnerSlots(index + 1)
+  return true
 }
 
 /** Its held items used up in a battle (a berry, a Focus Sash) are gone. */

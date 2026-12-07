@@ -295,6 +295,11 @@ export function setPartnerHeld(items) {
   if (state) save({ ...state, held: items?.length ? items : null })
 }
 
+/** Open your partner's next held item slot (bag.js unlockHeldSlot checks and pays for it). */
+export function setPartnerSlots(slots) {
+  if (state) save({ ...state, slots })
+}
+
 /** Change your partner's ability slot (an Ability Capsule or Ability Patch). */
 export function setPartnerAbility(slot) {
   if (state) save({ ...state, abilitySlot: slot })

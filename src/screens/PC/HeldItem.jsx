@@ -1,14 +1,14 @@
 import { useState } from 'react'
 
 import useBag from '../../hooks/useBag.js'
-import { giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite, ALL_ITEMS, takeHeld } from '../../lib/bag.js'
+import { formatMoney, giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite, ALL_ITEMS, takeHeld, unlockHeldSlot } from '../../lib/bag.js'
 import { gmaxOf } from '../../lib/gmax.js'
-import { heldIds, heldLimit, isExperimentchu, megaFits } from '../../lib/held.js'
+import { HELD_SLOTS, heldIds, heldLimit, isExperimentchu, megaFits, slotReady } from '../../lib/held.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { TERAPAGOS } from '../../lib/tera.js'
 import { savedDexStats } from '../../lib/dexStats.js'
 import { partnerName } from '../../lib/partner.js'
-import { sfxGift } from '../../lib/sfx.js'
+import { sfxBuy, sfxGift, sfxGrumble } from '../../lib/sfx.js'
 
 const KIND_NOTE = { zcrystal: 'Z-Crystal', mega: 'Mega Stone', held: 'Held item', tera: 'Tera Shard' }
 
@@ -38,12 +38,56 @@ export default function HeldItem({ partner }) {
   }
   const megaAndSoup = held.some((id) => ITEMS[id]?.kind === 'mega') && held.some((id) => ITEMS[id]?.effect === 'max-soup')
 
+  const unlock = () => {
+    const paying = HELD_SLOTS[limit]?.need === 'money'
+    if (!unlockHeldSlot()) return sfxGrumble()
+    if (paying) sfxBuy()
+    sfxGift()
+  }
+
   return (
     <div className="held">
       <span className="partner-moves__title">
         Held items <small className="held__count">{held.length}/{limit}</small>
       </span>
-      {held.length === 0 && <span className="held__none">Nothing</span>}
+      <div className="held__slots">
+        {HELD_SLOTS.map((slot, i) => {
+          const id = held[i]
+          // an open slot: its item (tap to take it back) or empty (tap to give one)
+          if (i < limit)
+            return id ? (
+              <div key={i} className="held-slot is-filled">
+                <img src={itemSprite(id)} alt="" width="34" height="34" />
+                <span className="held-slot__name">{ITEMS[id]?.name ?? id}</span>
+                <button type="button" className="held-slot__take" onClick={() => takeHeld(id)} aria-label={`Take ${ITEMS[id]?.name ?? id}`}>
+                  Take
+                </button>
+              </div>
+            ) : (
+              <button key={i} type="button" className="held-slot is-empty" onClick={() => setOpen(true)} aria-label="Give an item">
+                <span className="held-slot__plus">+</span>
+                <span className="held-slot__name">Empty</span>
+              </button>
+            )
+          // a locked slot: blue when its requirement is met (tap to unlock — only the next one),
+          // red with a lock when it isn't
+          const ready = slotReady(partner, i, bag.money)
+          const next = i === limit
+          return ready && next ? (
+            <button key={i} type="button" className="held-slot is-ready" onClick={unlock}>
+              <span className="held-slot__lock">🔓</span>
+              <span className="held-slot__name">Unlock!</span>
+              <small>{slot.need === 'money' ? `Pay ${formatMoney(slot.cost)}` : slot.label}</small>
+            </button>
+          ) : (
+            <div key={i} className={`held-slot is-locked${ready ? ' is-met' : ''}`} title={slot.label}>
+              <span className="held-slot__lock">🔒</span>
+              <span className="held-slot__name">Slot {i + 1}</span>
+              <small>{ready ? `${slot.label} ✓ — open slot ${limit + 1} first` : slot.label}</small>
+            </div>
+          )
+        })}
+      </div>
       {held.map((id) => (
         <div key={id} className="held__row">
           <span className="held__item">
@@ -53,9 +97,6 @@ export default function HeldItem({ partner }) {
               <small>{note(id)}</small>
             </span>
           </span>
-          <button type="button" className="held__btn" onClick={() => takeHeld(id)}>
-            Take
-          </button>
         </div>
       ))}
       {megaAndSoup && (
@@ -65,13 +106,11 @@ export default function HeldItem({ partner }) {
             : 'With a Mega Stone and Max Soup it can Mega Evolve or Gigantamax in a battle — one or the other.'}
         </p>
       )}
-      {held.length < limit && (
-        <button type="button" className="held__btn is-give held__add" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          {open ? 'Close' : '+ Give an item'}
-        </button>
-      )}
       {open && held.length < limit && (
         <div className="held__pick">
+          <button type="button" className="held__btn held__close" onClick={() => setOpen(false)}>
+            Close
+          </button>
           {holdable.length === 0 && (
             <p className="held__empty">No held items in your Bag — the Poké Mart sells them (Held items, Z-Crystals, Mega Stones).</p>
           )}
