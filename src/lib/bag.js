@@ -16,6 +16,16 @@ export const ITEMS = {
   'poke-ball': { name: 'Poké Ball', price: 200, kind: 'ball', bonus: 1, about: 'A ball for catching wild Pokémon.' },
   'great-ball': { name: 'Great Ball', price: 600, kind: 'ball', bonus: 1.5, about: 'Catches Pokémon better than a Poké Ball.' },
   'ultra-ball': { name: 'Ultra Ball', price: 800, kind: 'ball', bonus: 2, about: 'Catches Pokémon better than a Great Ball.' },
+  // event only (Mystery Gift; never sold): always catches
+  'master-ball': {
+    name: 'Master Ball',
+    price: 0,
+    kind: 'ball',
+    bonus: 255,
+    master: true,
+    event: true,
+    about: 'The best ball there is: it catches any wild Pokémon without fail. Take it from the PC Box to use it.',
+  },
   potion: { name: 'Potion', price: 200, kind: 'heal', heal: 20, about: 'Restores 20 HP in battle.' },
   'super-potion': { name: 'Super Potion', price: 700, kind: 'heal', heal: 60, about: 'Restores 60 HP in battle.' },
   'hyper-potion': { name: 'Hyper Potion', price: 1500, kind: 'heal', heal: 120, about: 'Restores 120 HP in battle.' },

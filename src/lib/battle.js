@@ -302,7 +302,8 @@ export function resolveTurn(state, action, random = Math.random) {
     const statusBonus = foe.status === 'slp' || foe.status === 'frz' ? 2.5 : foe.status ? 1.5 : 1
     const a = ((3 * foe.maxHp - 2 * foe.hp) * foe.captureRate * action.ball.bonus * lowLevel * statusBonus) / (3 * foe.maxHp)
     const shakeChance = Math.min(1, a / 255) ** 0.25
-    let checks = 0
+    // (the Master Ball never fails)
+    let checks = action.ball.master ? 4 : 0
     while (checks < 4 && random() < shakeChance) checks += 1
     for (let i = 1; i <= Math.min(3, checks); i++) push({ by: 'partner', kind: 'shake', shake: i, text: `${'…'.repeat(i)}` })
     if (checks >= 4) {

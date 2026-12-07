@@ -269,7 +269,7 @@ const within = (promise, ms) => Promise.race([promise, new Promise((resolve) => 
 // the medicine you can use in battle
 const HEALS = ['potion', 'super-potion', 'hyper-potion']
 const CURE_ITEMS = ['full-heal', 'antidote', 'paralyze-heal', 'awakening', 'burn-heal', 'ice-heal']
-const BALLS = ['poke-ball', 'great-ball', 'ultra-ball']
+const BALLS = ['master-ball', 'poke-ball', 'great-ball', 'ultra-ball']
 
 // a hint on each move button: how well it works on the wild Pokémon
 // (on every attacking move: Super effective / Effective / Not very effective / No effect)
@@ -1375,7 +1375,7 @@ export default function Adventure({ partner, items }) {
                   <button key={id} type="button" className="bag-item" onClick={() => choose({ ballId: id })} disabled={acting || !fight}>
                     <img src={itemSprite(id)} alt="" width="30" height="30" />
                     <span>
-                      {ITEMS[id].name} <small>{id === 'poke-ball' ? '' : `×${ITEMS[id].bonus} catch`}</small>
+                      {ITEMS[id].name} <small>{ITEMS[id].master ? 'Always catches' : id === 'poke-ball' ? '' : `×${ITEMS[id].bonus} catch`}</small>
                     </span>
                     <small>×{bag.items[id]}</small>
                   </button>

@@ -263,7 +263,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (Lv. 50) with Battle Bond** (Water Shuriken, Night Slash, Aerial Ace, Double Team); with the code
   **ETERNALFLOWER**, **Eternal Flower Floette (Lv. 50) holding Floettite** (Light of Ruin,
   Moonblast, Petal Blizzard, Psychic) — it Mega Evolves into Mega Floette (Floettite works only for
-  Eternal Flower Floette) and, like the games, can't evolve.
+  Eternal Flower Floette) and, like the games, can't evolve; with the code **REDGYARADOS**, a
+  **shiny Gyarados (Lv. 50) holding a Master Ball** (Waterfall, Ice Fang, Dragon Dance, Crunch) —
+  take the Master Ball in the PC Box and it goes to your Bag; thrown in battle it **always
+  catches** (event only, never sold).
 - **Gigantamax** (`lib/gmax.js`): a Pokémon with a Gigantamax form (Venusaur, Charizard,
   Blastoise, Butterfree, Pikachu, Meowth, Machamp, Gengar, Kingler, Lapras, Eevee, Snorlax,
   Garbodor, Melmetal, the Galar starters, Corviknight, Orbeetle, Drednaw, Coalossal, Flapple,
