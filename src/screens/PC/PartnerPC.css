@@ -4849,7 +4849,7 @@
   }
 }
 
-/* ---------- DexNav chain, finds and sneaking ---------- */
+/* ---------- DexNav chain and finds ---------- */
 .field__chain {
   margin-left: 6px;
   padding: 1px 7px;
@@ -4905,33 +4905,4 @@
 
 .adventure__actions {
   flex-wrap: wrap;
-}
-
-.adventure__sneak {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 50px;
-  padding: 0 14px;
-  border: 2.5px solid #3b0a10;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #5a6bd8, #3a49a8);
-  color: #fff;
-  font: 400 16px/1 'Lilita One', system-ui, sans-serif;
-  box-shadow: 0 4px 0 #3b0a10;
-  cursor: pointer;
-}
-
-.adventure__sneak small {
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.25);
-  font: 800 11px/1 'Inter Variable', Inter, system-ui, sans-serif;
-}
-
-.adventure__sneak:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #3b0a10;
 }

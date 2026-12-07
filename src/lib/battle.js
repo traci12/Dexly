@@ -66,7 +66,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null, chainBoost = null, surprised = false }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null, chainBoost = null }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -88,7 +88,6 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     stages: { attack: 0, defense: 0, 'special-attack': 0, 'special-defense': 0, speed: 0, accuracy: 0, evasion: 0, ...(chainBoost ?? {}) },
     // DexNav chain: stat boosts from knock-outs (Moxie, Beast Boost…) carried from battle to battle
     chainBoost: { ...(chainBoost ?? {}) },
-    surprised, // snuck up on (DexNav): it can't move on its first turn
     moves: moves.map((m) => ({ ...m, ppLeft: m.pp })),
     speedMod: speed,
     item, // the held item's details (lib/held.js), or null
@@ -293,7 +292,6 @@ export function resolveTurn(state, action, random = Math.random) {
         ...(KO_BOOST[me.ability] ? tag(me) : {}),
       })
     }
-    if (foe.surprised) push({ by: 'partner', kind: 'info', text: `You snuck up on ${foe.lower}! It hasn’t noticed ${me.name}!` })
     for (const f of speedOf(foe) > speedOf(me) ? [foe, me] : [me, foe]) entryAbility(f)
     return { battle, events }
   }
@@ -1003,12 +1001,6 @@ export function resolveTurn(state, action, random = Math.random) {
   // Before a Pokémon moves: is it asleep, frozen, paralyzed, flinching or confused?
   function canMove(by, user, move) {
     const on = by
-    // snuck up on (DexNav): caught off guard, it can't move on its first turn
-    if (user.surprised) {
-      user.surprised = false
-      push({ by, kind: 'skip', text: `${user.name} was caught off guard and couldn’t move!` })
-      return false
-    }
     // Truant: it loafs around every other turn
     if (user.ability === 'truant') {
       user.truant = !user.truant

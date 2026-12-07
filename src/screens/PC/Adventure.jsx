@@ -70,7 +70,6 @@ import {
   sfxStyle,
   sfxStatus,
   sfxAbility,
-  sfxSneak,
   sfxPlus,
   sfxGmaxEnd,
   sfxMaxMove,
@@ -104,8 +103,7 @@ const back = (id, shiny = false) => `${SPRITES}/other/showdown/back/${shiny ? 's
 const SHINY_ODDS = 1 / 256
 
 // The DexNav chain: every wild Pokémon you defeat or catch in a row (in one region, with one
-// partner) adds to it; running away, losing, being noticed while sneaking up, or changing region
-// or partner breaks it. A longer chain makes shiny Pokémon (up to ×5 at 40), hidden abilities and
+// partner) adds to it; running away, losing, or changing region or partner breaks it. A longer chain makes shiny Pokémon (up to ×5 at 40), hidden abilities and
 // egg moves likelier, and keeps stat boosts from Moxie-like abilities between battles.
 const NO_CHAIN = { region: null, partner: null, count: 0, boosts: {} }
 const chainShiny = (count) => 1 + Math.min(count, 40) / 10
@@ -579,25 +577,7 @@ export default function Adventure({ partner, items }) {
     breakChain('You ran.')
   }
 
-  // Sneak up (DexNav): if it works, the wild Pokémon is caught off guard and loses its first
-  // turn; if it notices you, it flees and the chain breaks. Faster partners sneak better.
-  const sneakChance = wild ? Math.max(0.3, Math.min(0.9, 0.6 + ((partnerStats[5] ?? 50) - (wild.stats?.[5] ?? 50)) / 200)) : 0
-  const sneak = () => {
-    if (phase !== 'found' || !wild) return
-    if (roll() < sneakChance) {
-      sfxSneak(true)
-      battle({ surprise: true })
-      return
-    }
-    sfxSneak(false)
-    buzzPhone([60])
-    setPhase('idle')
-    setWild(null)
-    say(`Zzt! The wild ${wild.name} noticed you and fled!`)
-    breakChain('It got away.')
-  }
-
-  const battle = async ({ surprise = false } = {}) => {
+  const battle = async () => {
     if (phase !== 'found' || !wild) return
     const wildName = wild.name
     setPhase('battle')
@@ -636,7 +616,6 @@ export default function Adventure({ partner, items }) {
         stats: wild.stats,
         moves: foeMoves?.length ? foeMoves : basicMoves(wild.types),
         ability: abilityAt(abilityList(dexStats, wild.item.id, wild.form), wild.abilitySlot ?? 1)?.name ?? null,
-        surprised: surprise,
       },
       chart,
       mods,
@@ -1618,11 +1597,8 @@ export default function Adventure({ partner, items }) {
           )}
           {phase === 'found' ? (
             <>
-              <button type="button" className="adventure__go" onClick={() => battle()} data-sfx="off">
+              <button type="button" className="adventure__go" onClick={battle} data-sfx="off">
                 Battle!
-              </button>
-              <button type="button" className="adventure__sneak" onClick={sneak} data-sfx="off" title="If it notices you, it flees and the chain breaks">
-                Sneak up <small>{Math.round(sneakChance * 100)}%</small>
               </button>
               <button type="button" className="adventure__run" onClick={run}>
                 Run
