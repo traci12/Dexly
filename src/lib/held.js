@@ -355,9 +355,10 @@ export const MEGA_STONES = [
 ]
 export const MEGA_FORM_IDS = new Set(MEGA_STONES.map((m) => m[3]))
 const variantOf = (name) => name.match(/ ([XYZ])$/)?.[1] ?? null
-// Legendary and Mythical Pokémon's Mega Stones aren't sold in the Poké Mart (Mewtwo, Latias,
-// Latios, Diancie, Zygarde, Heatran, Darkrai, Magearna, Zeraora): only gifts.
-const LEGENDARY_MEGA_SPECIES = new Set([150, 380, 381, 485, 491, 718, 719, 801, 807])
+// Mega Stones not sold in the Poké Mart: Legendary and Mythical Pokémon's (Mewtwo, Latias,
+// Latios, Diancie, Zygarde, Heatran, Darkrai, Magearna, Zeraora) and Floette's (only its
+// Eternal Flower form Mega Evolves): only gifts.
+const LEGENDARY_MEGA_SPECIES = new Set([150, 380, 381, 485, 491, 670, 718, 719, 801, 807])
 
 export const MEGA_ITEMS = Object.fromEntries(
   MEGA_STONES.map(([id, name, species, form, speciesName]) => [

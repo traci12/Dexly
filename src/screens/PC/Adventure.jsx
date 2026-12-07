@@ -123,6 +123,10 @@ const Z_STRIKE = 1100
 const SIGNATURE_Z = { pikashunium: { strike: 1900, length: 3000 } }
 const zStrikeAt = (event) => SIGNATURE_Z[event.zEffect]?.strike ?? Z_STRIKE
 
+// a cry (a form's own, else its species'), e.g. a Mega form's
+const cry = (id, fallbackId, options) =>
+  playCry(id, undefined, options).then((ok) => ok || id === fallbackId || playCry(fallbackId, undefined, options))
+
 // a random roll (kept out of render)
 const roll = () => Math.random()
 
@@ -506,6 +510,8 @@ export default function Adventure({ partner, items }) {
           buzzPhone([200])
           setStatFx({ on: 'partner', up: true })
         }, MEGA_BURST)
+        // the Mega form's cry once it's revealed
+        later(() => cry(event.megaId, partner.id), MEGA_BURST + 350)
         later(() => setStatFx(null), MEGA_BURST + 900)
         later(() => setMegaFx(null), MEGA_DURATION + 100)
         break
@@ -518,6 +524,8 @@ export default function Adventure({ partner, items }) {
           setMegaLook(event.formId)
           setGiant(true)
           buzzPhone([300])
+          // its Gigantamax roar: its cry, deep and booming
+          cry(event.formId, partner.id, { rate: 0.72, echo: true, volume: 1.4 })
         }, GMAX_BURST)
         later(() => setGmaxFx(null), GMAX_DURATION + 100)
         break
@@ -546,6 +554,8 @@ export default function Adventure({ partner, items }) {
         break
       case 'zmove':
         sfxZPower()
+        // it cries out as it gathers its Z-Power
+        later(() => cry(look, partner.id, { volume: 1.2 }), 250)
         buzzPhone([40, 30, 40, 30, 200])
         setZFlash(event.moveType)
         later(() => setZFlash(null), 1300)

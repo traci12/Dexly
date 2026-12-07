@@ -197,7 +197,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
     and bubbles (Poison), split ground and flying rocks (Ground), a sky dive (Flying), psychic
     waves (Psychic), spinning silk (Bug), a falling boulder (Rock), ghostly hands in the dark
     (Ghost), a soaring dragon aura (Dragon), a black hole (Dark), a steel drill and sparks
-    (Steel), pink sparkles (Fairy); Ground, Rock and Fighting also shake the field. **Z-Move sound:** gathering
+    (Steel), pink sparkles (Fairy); Ground, Rock and Fighting also shake the field. Your partner cries out as it gathers its Z-Power. **Z-Move sound:** gathering
     Z-Power has a rising roar and power-up chord (`sfxZPower`), and each type's Z-Move has its own
     sound (roaring flames, swirling water, crackling lightning, chiming ice, a rumbling quake…)
     before a big impact (`sfxZMove`); the damage lands with the impact.
@@ -212,14 +212,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
     thunderclap and rumble. Any other Pokémon holding it gets no Z-Move.
   - **Mega Stones** (from Venusaurite to Baxcalibrite, ₽8,000; Legendary and Mythical Pokémon's
     stones — Mewtwonite X/Y, Latiasite, Latiosite, Diancite, Zygardite, Heatranite, Darkranite,
-    Magearnite, Zeraorite — aren't sold, only gifted): when your partner holds its
+    Magearnite, Zeraorite — and Floettite aren't sold, only gifted): when your partner holds its
     own stone, a **Mega Evolve** button appears; turn it on and before your next move it Mega
     Evolves (sprite, types and stats from PokéAPI's Mega forms; HP stays) until the battle
     ends — once per battle. It plays a **Mega Evolution scene** (`components/MegaEvolveEffect.jsx`):
     the field darkens, rainbow ribbons spiral in like a double helix, a shell of light closes
     around your partner (its Mega Stone glowing above it) and bursts to reveal the Mega form with the
     Mega Stone shining above — with its own
-    soundtrack (Key Stone chime, rising arpeggio and chord, burst fanfare: `sfxMegaEvolve`). Regional forms can't Mega Evolve.
+    soundtrack (Key Stone chime, rising arpeggio and chord, burst fanfare: `sfxMegaEvolve`), then the
+    Mega form's own cry. Regional forms can't Mega Evolve.
 - **Move animations & sounds** (`lib/moveFx.js`, `components/MoveEffect.jsx`, `sfxMove`): every
   move — yours and the wild Pokémon's — plays its own animation and sound before it lands, worked
   out from its name, type and category. Contact moves lunge at the foe and land as a type-coloured
@@ -260,7 +261,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Duraludon, both Urshifu) holding **Max Soup** (event item) gets a **Gigantamax** button in battle
   (with the Gigantamax mark, `components/GigantamaxIcon.jsx`; once per battle): turn it on — the
   move buttons show their Max Moves — and pick a move. It Gigantamaxes first: the sky turns red, Dynamax clouds roll in, energy pours down and it bursts out as its huge
-  Gigantamax form (its back sprite, like your other Pokémon) with a red glow (`components/GigantamaxEffect.jsx`, `sfxGigantamax`: rumble, red
+  Gigantamax form (its back sprite, like your other Pokémon) with a red glow and its **Gigantamax
+  roar** — its cry, deeper and slower with a booming echo (`components/GigantamaxEffect.jsx`, `sfxGigantamax`: rumble, red
   lightning, rising roar, colossal boom). Its HP doubles and its moves become **Max Moves** (Max
   Flare, Max Geyser… with the games' power and stat effects), its own type's moves its **G-Max
   Move** (G-Max Wildfire, Gold Rush, Rapid Flow… with their effects: lingering flames / vines /

@@ -36,9 +36,10 @@ export const START_SCREEN_CRY = 0.35
 
 /**
  * Play a cry. Resolves true if it played, false if the browser couldn't (e.g. no Ogg support).
- * `volume` scales the normal cry volume (e.g. 0.4 for background cries on the start screen).
+ * `volume` scales the normal cry volume (e.g. 0.4 for background cries on the start screen);
+ * `rate` below 1 plays it deeper and slower; `echo` adds a booming echo (a Gigantamax roar).
  */
-export async function playCry(id, url = cryUrl(id), { volume = 1 } = {}) {
+export async function playCry(id, url = cryUrl(id), { volume = 1, rate = 1, echo = false } = {}) {
   const ctx = getAudioContext()
   if (!ctx) return false
   const mine = ++sequence
@@ -54,11 +55,25 @@ export async function playCry(id, url = cryUrl(id), { volume = 1 } = {}) {
     }
     const source = ctx.createBufferSource()
     source.buffer = buffer
+    source.playbackRate.value = rate
     const gain = ctx.createGain()
     // Cry recordings are loud; keep them level with the app's sound effects.
     gain.gain.value = 0.28 * volume
     source.connect(gain).connect(ctx.destination)
-    duckMusic(buffer.duration + 0.3)
+    if (echo) {
+      // a big hall: repeating, fading, slightly muffled echoes
+      const delay = ctx.createDelay(1)
+      delay.delayTime.value = 0.22
+      const feedback = ctx.createGain()
+      feedback.gain.value = 0.42
+      const tone = ctx.createBiquadFilter()
+      tone.type = 'lowpass'
+      tone.frequency.value = 2200
+      gain.connect(delay)
+      delay.connect(tone).connect(feedback).connect(delay)
+      tone.connect(ctx.destination)
+    }
+    duckMusic(buffer.duration / rate + (echo ? 1.2 : 0.3))
     source.start()
     current = source
     return true
