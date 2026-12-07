@@ -23,7 +23,7 @@ import { buzzPhone } from '../../lib/buzz.js'
 import { playCry, playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
-import { basicMoves, learnOnLevelUp, movesAt } from '../../lib/moves.js'
+import { basicMoves, learnOnLevelUp, movesAt, pickEggMove } from '../../lib/moves.js'
 import { setBattleMusic } from '../../lib/music.js'
 import {
   battleEmotion,
@@ -70,6 +70,7 @@ import {
   sfxStyle,
   sfxStatus,
   sfxAbility,
+  sfxSneak,
   sfxPlus,
   sfxGmaxEnd,
   sfxMaxMove,
@@ -101,6 +102,16 @@ const front = (id, shiny = false) => `${SPRITES}/other/showdown/${shiny ? 'shiny
 const back = (id, shiny = false) => `${SPRITES}/other/showdown/back/${shiny ? 'shiny/' : ''}${id}.gif`
 // how rare shiny wild Pokémon are
 const SHINY_ODDS = 1 / 256
+
+// The DexNav chain: every wild Pokémon you defeat or catch in a row (in one region, with one
+// partner) adds to it; running away, losing, being noticed while sneaking up, or changing region
+// or partner breaks it. A longer chain makes shiny Pokémon (up to ×5 at 40), hidden abilities and
+// egg moves likelier, and keeps stat boosts from Moxie-like abilities between battles.
+const NO_CHAIN = { region: null, partner: null, count: 0, boosts: {} }
+const chainShiny = (count) => 1 + Math.min(count, 40) / 10
+const chainHidden = (count) => Math.min(0.3, 0.05 + count * 0.01)
+const chainEgg = (count) => Math.min(0.4, 0.1 + count * 0.01)
+const STAT_LABEL = { attack: 'Atk', defense: 'Def', 'special-attack': 'Sp. Atk', 'special-defense': 'Sp. Def', speed: 'Speed' }
 // Battle Bond: the form it becomes (Ash-Greninja, PokéAPI's greninja-ash)
 const ASH_GRENINJA = 10117
 // how long each battle message stays up: long enough to read it
@@ -343,6 +354,7 @@ export default function Adventure({ partner, items }) {
   const [statusFx, setStatusFx] = useState(null) // a status burst: { on, kind, key }
   const [abilityFx, setAbilityFx] = useState(null) // an ability's pop-up: { on, name, key }
   const [dexNav, setDexNav] = useState(null) // scanning: { key, critters, target, path } (DexNavScan)
+  const [chainState, setChainState] = useState(() => readPref('dexnavChain', NO_CHAIN))
   const [plusFx, setPlusFx] = useState(null) // a Plus Move's burst (a key)
   const [styleFx, setStyleFx] = useState(null) // the style banner and aura this turn: { style, key }
   const [teraFx, setTeraFx] = useState(null) // the Terastallization scene: { key, type }
@@ -457,6 +469,18 @@ export default function Adventure({ partner, items }) {
   const mods = battleMods(partner)
   const mood = MOODS[mods.mood] ?? MOODS.content
 
+  // the DexNav chain for this region and partner (see NO_CHAIN)
+  const partnerKey = `${partner.id}-${partner.form ?? ''}-${partner.chosenOn}`
+  const chain = chainState.region === region && chainState.partner === partnerKey ? chainState : { ...NO_CHAIN, region, partner: partnerKey }
+  const saveChain = (next) => {
+    setChainState(next)
+    writePref('dexnavChain', next)
+  }
+  const breakChain = (why) => {
+    if (chain.count > 0) later(() => say(`${why} Zzt… the DexNav chain of ${chain.count} was broken.`), 1600)
+    saveChain({ ...NO_CHAIN, region, partner: partnerKey })
+  }
+
   const chooseRegion = (id) => {
     if (busy) return
     setRegion(id)
@@ -492,7 +516,7 @@ export default function Adventure({ partner, items }) {
       const item = pool[Math.floor(roll() * pool.length)]
       return { id: regionalFormOf(dexStats, item.id, region) ?? item.id, ...spot() }
     })
-    setDexNav({ key: roll(), critters, target: { id: found?.shape ?? null, ...spot() }, path: [spot(), spot()] })
+    setDexNav({ key: roll(), critters, target: { id: found?.shape ?? null, ...spot() }, path: [spot(), spot()], chain: chain.count })
     later(() => setDexNav(null), 2400)
     later(() => {
       if (!found) {
@@ -500,16 +524,29 @@ export default function Adventure({ partner, items }) {
         say('Zzt… nothing nearby. Let’s scan again!')
         return
       }
-      // now and then it's shiny; it has one of its regular abilities (never its hidden one)
-      const shiny = roll() < SHINY_ODDS
-      const abilitySlot = wildAbilitySlot(abilityList(dexStats, found.item.id, found.form), roll)
-      setWild({ ...found, shiny, abilitySlot })
+      // now and then it's shiny; it has one of its regular abilities — or, now and then (more
+      // often the longer the DexNav chain), its hidden ability or an egg move
+      const shiny = roll() < SHINY_ODDS * chainShiny(chain.count)
+      const abilities = abilityList(dexStats, found.item.id, found.form)
+      const hidden = Boolean(abilities?.[2]) && roll() < chainHidden(chain.count)
+      const abilitySlot = hidden ? 3 : wildAbilitySlot(abilities, roll)
+      const withEgg = roll() < chainEgg(chain.count)
+      setWild({ ...found, shiny, abilitySlot, hidden, eggMove: null })
       setPhase('found')
       if (shiny) {
         setShinyBurst(roll())
         later(sfxShiny, 300)
       }
-      wildMoves.current = movesAt(found.shape, found.level).catch(() => null)
+      wildMoves.current = movesAt(found.shape, found.level)
+        .then(async (moves) => {
+          if (!withEgg || !moves) return moves
+          const egg = await pickEggMove(found.shape, moves.map((m) => m.id), roll).catch(() => null)
+          if (!egg) return moves
+          setWild((w) => (w ? { ...w, eggMove: egg.name } : w))
+          // it knows the egg move in place of its oldest move
+          return moves.length < 4 ? [...moves, egg] : [egg, ...moves.slice(1)]
+        })
+        .catch(() => null)
       markSeen(found.item.id)
       sfxEncounter(found.rarity)
       later(() => playPokemonCry({ id: found.item.id, form: found.form }), found.rarity === 'legendary' ? 1900 : 650)
@@ -539,9 +576,28 @@ export default function Adventure({ partner, items }) {
     setWild(null)
     sfxRun()
     say('Got away safely! Bzzt!')
+    breakChain('You ran.')
   }
 
-  const battle = async () => {
+  // Sneak up (DexNav): if it works, the wild Pokémon is caught off guard and loses its first
+  // turn; if it notices you, it flees and the chain breaks. Faster partners sneak better.
+  const sneakChance = wild ? Math.max(0.3, Math.min(0.9, 0.6 + ((partnerStats[5] ?? 50) - (wild.stats?.[5] ?? 50)) / 200)) : 0
+  const sneak = () => {
+    if (phase !== 'found' || !wild) return
+    if (roll() < sneakChance) {
+      sfxSneak(true)
+      battle({ surprise: true })
+      return
+    }
+    sfxSneak(false)
+    buzzPhone([60])
+    setPhase('idle')
+    setWild(null)
+    say(`Zzt! The wild ${wild.name} noticed you and fled!`)
+    breakChain('It got away.')
+  }
+
+  const battle = async ({ surprise = false } = {}) => {
     if (phase !== 'found' || !wild) return
     const wildName = wild.name
     setPhase('battle')
@@ -571,6 +627,7 @@ export default function Adventure({ partner, items }) {
         mastery: heldItem?.effect === 'seed-of-mastery' && masteryFits(dexStats, partner),
         shift: shiftOf(partner, dexStats),
         ability: abilityOf(dexStats, partner)?.name ?? null,
+        chainBoost: chain.boosts,
       },
       wild: {
         name: wildName,
@@ -579,6 +636,7 @@ export default function Adventure({ partner, items }) {
         stats: wild.stats,
         moves: foeMoves?.length ? foeMoves : basicMoves(wild.types),
         ability: abilityAt(abilityList(dexStats, wild.item.id, wild.form), wild.abilitySlot ?? 1)?.name ?? null,
+        surprised: surprise,
       },
       chart,
       mods,
@@ -905,7 +963,13 @@ export default function Adventure({ partner, items }) {
         setWild(null)
         setHp({ partner: 100, wild: 100 })
         say('Got away safely! Bzzt!')
-      } else if (next.over) finish(next.over !== 'lost', next.over === 'caught' ? next.foe : null, next.goldRush ?? 0)
+        breakChain('You ran.')
+      } else if (next.over) {
+        // the DexNav chain grows with every win or catch (keeping Moxie-like boosts); a loss breaks it
+        if (next.over === 'lost') breakChain('Your partner fainted.')
+        else saveChain({ region, partner: partnerKey, count: chain.count + 1, boosts: next.me.chainBoost ?? {} })
+        finish(next.over !== 'lost', next.over === 'caught' ? next.foe : null, next.goldRush ?? 0)
+      }
       else {
         setActing(false)
         say(next.me.agileBonus ? `Agile Style! Choose ${name}’s second move — before the foe can act! Zzt!` : `What will ${name} do?`)
@@ -1067,6 +1131,11 @@ export default function Adventure({ partner, items }) {
           <span className="field__daytime" title="Some Pokémon evolve only by day or at night">
             {daytime === 'day' ? '☀ Day' : '☾ Night'}
           </span>
+          {chain.count > 0 && (
+            <span className="field__chain" title={`DexNav chain: shiny ×${chainShiny(chain.count).toFixed(1)}`}>
+              ⛓ {chain.count}
+            </span>
+          )}
         </span>
 
         <RegionScene region={region} time={daytime} />
@@ -1134,6 +1203,7 @@ export default function Adventure({ partner, items }) {
             critters={dexNav.critters}
             target={dexNav.target}
             path={dexNav.path}
+            chain={dexNav.chain}
           />
         )}
 
@@ -1522,10 +1592,37 @@ export default function Adventure({ partner, items }) {
         </div>
       ) : (
         <div className="adventure__actions">
+          {phase === 'found' && wild && (
+            <div className="dexnav-info" aria-label="DexNav">
+              {chain.count > 0 && (
+                <span className="dexnav-chip is-chain">
+                  ⛓ Chain {chain.count} · Shiny ×{chainShiny(chain.count).toFixed(1).replace(/\.0$/, '')}
+                </span>
+              )}
+              {wild.hidden && (
+                <span className="dexnav-chip is-hidden">
+                  ★ Hidden ability: {abilityName(abilityAt(abilityList(dexStats, wild.item.id, wild.form), 3)?.name)}
+                </span>
+              )}
+              {wild.eggMove && <span className="dexnav-chip is-egg">🥚 Egg move: {wild.eggMove}</span>}
+              {Object.entries(chain.boosts ?? {}).some(([, n]) => n > 0) && (
+                <span className="dexnav-chip is-boost">
+                  ▲ Kept from the chain:{' '}
+                  {Object.entries(chain.boosts)
+                    .filter(([, n]) => n > 0)
+                    .map(([stat, n]) => `${STAT_LABEL[stat] ?? stat} +${n}`)
+                    .join(', ')}
+                </span>
+              )}
+            </div>
+          )}
           {phase === 'found' ? (
             <>
-              <button type="button" className="adventure__go" onClick={battle} data-sfx="off">
+              <button type="button" className="adventure__go" onClick={() => battle()} data-sfx="off">
                 Battle!
+              </button>
+              <button type="button" className="adventure__sneak" onClick={sneak} data-sfx="off" title="If it notices you, it flees and the chain breaks">
+                Sneak up <small>{Math.round(sneakChance * 100)}%</small>
               </button>
               <button type="button" className="adventure__run" onClick={run}>
                 Run

@@ -870,6 +870,18 @@ export function sfxBuy() {
   tone(ctx, { type: 'sine', from: 3136, at: 0.28, length: 0.45, volume: 0.035 })
 }
 
+/** Sneaking up (DexNav): soft tiptoe taps, then a sly rising chime — or a startled squeak as it flees. */
+export function sfxSneak(success) {
+  const ctx = out()
+  if (!ctx) return
+  for (let i = 0; i < 3; i++) noiseHit(ctx, { at: i * 0.14, length: 0.04, from: 1800, to: 900, type: 'bandpass', volume: 0.08 })
+  if (success) tune(ctx, [[72, 1], [76, 1], [79, 1], [84, 2]], { at: 0.45, beat: 0.07, type: 'triangle', volume: 0.06 })
+  else {
+    tone(ctx, { type: 'square', from: 1400, to: 2200, at: 0.45, length: 0.12, volume: 0.05 })
+    noiseHit(ctx, { at: 0.55, length: 0.35, from: 3000, to: 600, type: 'bandpass', volume: 0.12 })
+  }
+}
+
 /** Switching PC tabs: a quick two-step blip. */
 export function sfxTab() {
   const ctx = out()

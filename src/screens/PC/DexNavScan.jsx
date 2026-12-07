@@ -352,7 +352,7 @@ function MapSvg({ region }) {
  * meet, or { x, y } with no id when nothing's there; `path`: [{ x, y }, { x, y }] where the
  * magnifying glass looks before it locks on.
  */
-export default function DexNavScan({ region, regionName, time, critters, target, path }) {
+export default function DexNavScan({ region, regionName, time, critters, target, path, chain = 0 }) {
   const glass = {
     '--x0': `${path[0].x}%`,
     '--y0': `${path[0].y}%`,
@@ -395,6 +395,7 @@ export default function DexNavScan({ region, regionName, time, critters, target,
           <path d="M10.5 10.5L14 14" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
         </svg>
         DexNav
+        {chain > 0 && <small>Chain {chain}</small>}
       </span>
       <span className="dexnav__place">
         {regionName} · {time === 'night' ? 'Night' : 'Day'}

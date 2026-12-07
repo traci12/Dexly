@@ -66,7 +66,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null, chainBoost = null, surprised = false }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -85,7 +85,10 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
       'special-defense': statAt(stats[4], level),
       speed: statAt(stats[5], level) * speed,
     },
-    stages: { attack: 0, defense: 0, 'special-attack': 0, 'special-defense': 0, speed: 0, accuracy: 0, evasion: 0 },
+    stages: { attack: 0, defense: 0, 'special-attack': 0, 'special-defense': 0, speed: 0, accuracy: 0, evasion: 0, ...(chainBoost ?? {}) },
+    // DexNav chain: stat boosts from knock-outs (Moxie, Beast Boost…) carried from battle to battle
+    chainBoost: { ...(chainBoost ?? {}) },
+    surprised, // snuck up on (DexNav): it can't move on its first turn
     moves: moves.map((m) => ({ ...m, ppLeft: m.pp })),
     speedMod: speed,
     item, // the held item's details (lib/held.js), or null
@@ -179,6 +182,17 @@ export function teraShift(state) {
 /** As a battle starts: abilities that work right away (Intimidate, Pressure…). Returns { battle, events }. */
 export const enterBattle = (state, random = Math.random) => resolveTurn(state, { enter: true }, random)
 
+// Abilities that raise a stat when it knocks a Pokémon out ('best': its highest stat)
+export const KO_BOOST = {
+  moxie: 'attack',
+  'chilling-neigh': 'attack',
+  'as-one-glastrier': 'attack',
+  'grim-neigh': 'special-attack',
+  'as-one-spectrier': 'special-attack',
+  'soul-heart': 'special-attack',
+  'beast-boost': 'best',
+}
+
 /** A Mega Evolved Pokémon's Plus Moves hit this much harder. */
 export const PLUS_BOOST = 1.3
 
@@ -268,6 +282,18 @@ export function resolveTurn(state, action, random = Math.random) {
   // As the battle starts: abilities that work right away (Intimidate, Pressure…), faster first
   if (action.enter) {
     battle.turn = state.turn
+    // stats still raised from earlier knock-outs in the DexNav chain (Moxie…)
+    const carried = Object.entries(me.chainBoost).filter(([, n]) => n > 0)
+    if (carried.length) {
+      push({
+        by: 'partner',
+        kind: 'stat-up',
+        statOn: 'partner',
+        text: `${me.name}’s ${carried.map(([stat, n]) => `${STAT_NAMES[stat]} +${n}`).join(', ')} carried over from the chain!`,
+        ...(KO_BOOST[me.ability] ? tag(me) : {}),
+      })
+    }
+    if (foe.surprised) push({ by: 'partner', kind: 'info', text: `You snuck up on ${foe.lower}! It hasn’t noticed ${me.name}!` })
     for (const f of speedOf(foe) > speedOf(me) ? [foe, me] : [me, foe]) entryAbility(f)
     return { battle, events }
   }
@@ -977,6 +1003,12 @@ export function resolveTurn(state, action, random = Math.random) {
   // Before a Pokémon moves: is it asleep, frozen, paralyzed, flinching or confused?
   function canMove(by, user, move) {
     const on = by
+    // snuck up on (DexNav): caught off guard, it can't move on its first turn
+    if (user.surprised) {
+      user.surprised = false
+      push({ by, kind: 'skip', text: `${user.name} was caught off guard and couldn’t move!` })
+      return false
+    }
     // Truant: it loafs around every other turn
     if (user.ability === 'truant') {
       user.truant = !user.truant
@@ -1074,6 +1106,19 @@ export function resolveTurn(state, action, random = Math.random) {
       const isMe = f === me
       battle.over = isMe ? 'lost' : 'won'
       push({ by: isMe ? 'wild' : 'partner', kind: 'faint', faint: isMe ? 'partner' : 'wild', text: `${f.name} fainted!` })
+      // Moxie, Beast Boost, Chilling / Grim Neigh, Soul-Heart: knocking it out raises a stat —
+      // kept for the next battle while the DexNav chain lasts
+      if (!isMe && user === me && me.hp > 0 && KO_BOOST[me.ability]) {
+        const stat =
+          KO_BOOST[me.ability] === 'best'
+            ? ['attack', 'defense', 'special-attack', 'special-defense', 'speed'].reduce((a, b) => (me.stats[b] > me.stats[a] ? b : a))
+            : KO_BOOST[me.ability]
+        if (me.stages[stat] < 6) {
+          me.stages[stat] += 1
+          me.chainBoost[stat] = Math.min(6, (me.chainBoost[stat] ?? 0) + 1)
+          push({ by: 'partner', kind: 'stat-up', statOn: 'partner', text: `${me.name}’s ${STAT_NAMES[stat]} rose!`, ...tag(me) })
+        }
+      }
     }
   }
 }

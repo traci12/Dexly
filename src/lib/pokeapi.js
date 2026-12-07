@@ -766,6 +766,20 @@ const gameRank = (vg, i) => {
   return (vg.endsWith('-japan') ? 2000 : 1000) + i
 }
 
+/** Egg moves a Pokémon can know (any game, best first): move names. */
+export async function eggMoves(id) {
+  const { versionGroups, list } =
+    id > 10000
+      ? await cached(`formmoves:1:${id}`, async () => compactMoves(await getJson(`${API}/pokemon/${id}`)))
+      : (await loadPokemon(id)).forms[0].moves
+  const games = versionGroups.map((vg, i) => [vg, gameRank(vg, i)]).sort((a, b) => a[1] - b[1]).map(([vg]) => vg)
+  for (const vg of games) {
+    const names = list.filter(([, details]) => details.some(([group, method]) => group === vg && method === 'egg')).map(([name]) => name)
+    if (names.length) return names
+  }
+  return []
+}
+
 /**
  * The moves a Pokémon learns by levelling up, from the best game that has them (see above):
  * [{ name, level }] (level 1 for moves it starts with or learns on evolving).

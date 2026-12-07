@@ -1,5 +1,5 @@
 import { statusOf } from './conditions.js'
-import { learnset, loadBattleMove } from './pokeapi.js'
+import { eggMoves, learnset, loadBattleMove } from './pokeapi.js'
 
 // Which moves a Pokémon knows: like the games, up to 4 of its level-up moves. When a new one
 // comes along and all 4 slots are full, you choose which to forget (or not to learn it). Only
@@ -28,6 +28,20 @@ export async function movesAt(id, level) {
   for (const m of moves) if (m.level <= level && !names.includes(m.name)) names.push(m.name)
   const details = await usableMoves(names)
   return details.slice(-4)
+}
+
+/**
+ * An egg move it could know (DexNav finds): one usable egg move it doesn't already know, picked
+ * with `random`, as move details — or null.
+ */
+export async function pickEggMove(id, known, random = Math.random) {
+  const names = (await eggMoves(id)).filter((name) => !known.includes(name))
+  for (let tries = 0; tries < 4 && names.length; tries++) {
+    const [name] = names.splice(Math.floor(random() * names.length), 1)
+    const move = await loadBattleMove(name).catch(() => null)
+    if (usable(move)) return move
+  }
+  return null
 }
 
 /**

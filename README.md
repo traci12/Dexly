@@ -97,7 +97,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
   sea, beach, palms and island; Galar's stadium, smoking factory and stone walls; Paldea's giant
   crater, terracotta roofs and olive trees — plus tall grass and paths — with some of the region's
   Pokémon wandering about; a magnifying glass with a red reticle searches the map, pauses, and locks
-  onto the one you'll meet (or onto empty grass if there's nothing). Then a wild Pokémon from that
+  onto the one you'll meet (or onto empty grass if there's nothing).
+  **DexNav chain:** every wild Pokémon you defeat or catch in a row (in one region, with one partner)
+  adds to the chain (shown on the field, the DexNav and as a chip when you find something);
+  running away, losing, being noticed while sneaking up, or switching region or partner breaks it.
+  The longer the chain, the likelier a **shiny** (×1 + chain ÷ 10, up to ×5 at 40), a **hidden
+  ability** (5% + 1% per link, up to 30%; marked ★) and an **egg move** (10% + 1% per link, up to
+  40%; marked 🥚 — it replaces its oldest move, and a caught one keeps it). **Moxie-like
+  abilities** — Moxie, Chilling Neigh, Grim Neigh, As One, Soul-Heart, Beast Boost — raise a stat
+  when your partner knocks the wild Pokémon out, and those boosts are **kept for the next battle**
+  while the chain lasts (up to +6). **Sneak up** (chance shown; better when your partner is faster):
+  the wild Pokémon is caught off guard and loses its first turn — but if it notices you, it flees
+  and the chain breaks. Then a wild Pokémon from that
   region appears (Hisui uses
   the real **Legends: Arceus Hisui Pokédex** — its 242 species from every generation, like Rowlet,
   Cyndaquil, Oshawott, Zorua, Goomy, Hippopotas and the Hisuian newcomers, from PokéAPI's
