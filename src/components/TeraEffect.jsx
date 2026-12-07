@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { STELLAR_RAINBOW, TERA_COLORS } from '../lib/tera.js'
+import { TERA_CROWNS } from './teraCrowns.js'
 import './ZMoveEffect.css'
 
 // Terastallization (about 2.6 seconds) over the battle field: the Tera Orb's light gathers into
@@ -146,6 +147,10 @@ export function TeraAura({ type = 'stellar' }) {
     const ctx = el.getContext('2d')
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     const colors = type === 'stellar' ? STELLAR_RAINBOW : [TERA_COLORS[type]?.[0] ?? '#7fd8ff', TERA_COLORS[type]?.[1] ?? '#fff']
+    // its type's Tera Jewel crown (a picture), or the rainbow jewel (Stellar)
+    const crown = TERA_CROWNS[type] ? new Image() : null
+    if (crown) crown.src = TERA_CROWNS[type]
+    const off = document.createElement('canvas')
     let w = 0
     let h = 0
     let frame = 0
@@ -159,27 +164,47 @@ export function TeraAura({ type = 'stellar' }) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
       ctx.clearRect(0, 0, w, h)
-      const s = el.parentElement?.querySelector('.field__partner:not(.is-fainted)')?.getBoundingClientRect()
+      const sprite = el.parentElement?.querySelector('.field__partner:not(.is-fainted)')
+      const s = sprite?.getBoundingClientRect()
       if (s?.width) {
         const x = s.left - rect.left
         const y = s.top - rect.top
-        // a glint sweeping across it
-        const k = (now % 1800) / 1800
-        ctx.save()
-        ctx.beginPath()
-        ctx.rect(x, y, s.width, s.height)
-        ctx.clip()
-        const gx = x - s.width * 0.5 + k * s.width * 2
-        const g = ctx.createLinearGradient(gx - 30, y, gx + 30, y + s.height)
-        g.addColorStop(0, 'rgba(255,255,255,0)')
-        g.addColorStop(0.5, 'rgba(255,255,255,0.45)')
-        g.addColorStop(1, 'rgba(255,255,255,0)')
-        ctx.fillStyle = g
-        ctx.fillRect(x, y, s.width, s.height)
-        ctx.restore()
+        // a glint sweeping across it (only over the Pokémon itself: its picture is the mask)
+        if (sprite.complete && sprite.naturalWidth) {
+          const k = (now % 1800) / 1800
+          off.width = Math.ceil(s.width)
+          off.height = Math.ceil(s.height)
+          const o = off.getContext('2d')
+          o.imageSmoothingEnabled = false
+          o.clearRect(0, 0, off.width, off.height)
+          o.drawImage(sprite, 0, 0, off.width, off.height)
+          o.globalCompositeOperation = 'source-in'
+          const gx = -s.width * 0.5 + k * s.width * 2
+          const g = o.createLinearGradient(gx - 30, 0, gx + 30, s.height)
+          g.addColorStop(0, 'rgba(255,255,255,0)')
+          g.addColorStop(0.5, 'rgba(255,255,255,0.55)')
+          g.addColorStop(1, 'rgba(255,255,255,0)')
+          o.fillStyle = g
+          o.fillRect(0, 0, off.width, off.height)
+          o.globalCompositeOperation = 'source-over'
+          ctx.drawImage(off, x, y, s.width, s.height)
+        }
         // the Tera Jewel crown above its head
         const cx = x + s.width / 2
-        const cy = Math.max(14, y + s.height * 0.12 - 6 + Math.sin(now / 400) * 3)
+        const bob = Math.sin(now / 400) * 3
+        if (crown?.complete && crown.naturalWidth) {
+          const ch = Math.max(30, Math.min(54, s.height * 0.42))
+          const cw = (crown.naturalWidth / crown.naturalHeight) * ch
+          const top = Math.max(2, y + s.height * 0.1 - ch * 0.85 + bob)
+          ctx.save()
+          ctx.shadowColor = colors[0]
+          ctx.shadowBlur = 10
+          ctx.drawImage(crown, cx - cw / 2, top, cw, ch)
+          ctx.restore()
+          frame = requestAnimationFrame(tick)
+          return
+        }
+        const cy = Math.max(14, y + s.height * 0.12 - 6 + bob)
         const size = 13
         const grad = ctx.createLinearGradient(cx - size, cy - size, cx + size, cy + size)
         colors.forEach((c, i) => grad.addColorStop(i / Math.max(1, colors.length - 1), c))

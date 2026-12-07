@@ -8,9 +8,9 @@ import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
-import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
+import { battleExp, createBattle, effectiveness, resolveTurn, teraShift } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
-import { teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR } from '../../lib/tera.js'
+import { teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
 import { megaFits, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
 import { abilityList, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
@@ -143,6 +143,13 @@ const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed && !figh
 const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.me.dynamax
 const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && !fight.me.megaUsed
 
+// Tera Shift (Terapagos's ability): its Terastal Form when a battle starts. { id, name, stats } or null.
+function shiftOf(partner, dexStats) {
+  if (partner.id !== TERAPAGOS || abilityOf(dexStats, partner)?.name !== 'tera-shift') return null
+  const stats = dexStats?.stats[TERAPAGOS_TERASTAL]
+  return stats ? { id: TERAPAGOS_TERASTAL, name: 'Terastal Form', stats } : null
+}
+
 // Terastallization: holding a Tera Shard, its Tera Type (Terapagos Terastallizes into its Stellar
 // Form, with that form's stats). { type, formId, stats } or null.
 function teraOf(partner, item, dexStats) {
@@ -246,6 +253,12 @@ export default function Adventure({ partner, items }) {
   const [teraArmed, setTeraArmed] = useState(false)
   const [teraFx, setTeraFx] = useState(null) // the Terastallization scene: { key, type }
   const [teraOn, setTeraOn] = useState(null) // its Tera Type while Terastallized
+  // a sprite with no animated version shows a still picture: it gets a gentle idle motion
+  const [still, setStill] = useState({ wild: false, partner: false })
+  const onSprite = (who) => (event) => {
+    const isStill = !event.currentTarget.src.endsWith('.gif')
+    setStill((s) => (s[who] === isStill ? s : { ...s, [who]: isStill }))
+  }
   const [zArmed, setZArmed] = useState(false)
   const [megaLook, setMegaLook] = useState(null)
   const [zFlash, setZFlash] = useState(null)
@@ -447,6 +460,7 @@ export default function Adventure({ partner, items }) {
         gmax: heldItem?.effect === 'max-soup' ? gmaxOf(partner) : null,
         tera: teraOf(partner, heldItem, dexStats),
         isTerapagos: partner.id === TERAPAGOS,
+        shift: shiftOf(partner, dexStats),
       },
       wild: { name: wildName, level: wild.level, types: wild.types, stats: wild.stats, moves: foeMoves?.length ? foeMoves : basicMoves(wild.types) },
       chart,
@@ -465,10 +479,21 @@ export default function Adventure({ partner, items }) {
       later(sfxShiny, 500)
     }
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
-    later(() => {
-      setActing(false)
-      say(`What will ${name} do?`)
-    }, 700)
+    // Tera Shift (Terapagos): it transforms into its Terastal Form as the battle starts
+    const shifted = start.me.shift ? teraShift(start) : null
+    if (shifted) {
+      later(() => {
+        setFight(shifted.battle)
+        showEvent(shifted.events[0])
+      }, 900)
+    }
+    later(
+      () => {
+        setActing(false)
+        say(`What will ${name} do?`)
+      },
+      shifted ? 900 + TERA_DURATION + 900 : 700,
+    )
   }
 
   // Show one thing that happened in a turn: the message, HP, a hit, a sound.
@@ -537,6 +562,20 @@ export default function Adventure({ partner, items }) {
         later(() => cry(event.megaId, partner.id), MEGA_BURST + 350)
         later(() => setStatFx(null), MEGA_BURST + 900)
         later(() => setMegaFx(null), MEGA_DURATION + 100)
+        break
+      case 'shift':
+        // Tera Shift: crystal light gathers and shatters, revealing its Terastal Form
+        sfxTerastallize()
+        setTeraFx({ key: roll(), type: 'stellar' })
+        buzzPhone([40, 40, 40, 40, 200])
+        later(() => {
+          setMegaLook(event.formId)
+          buzzPhone([150])
+          setStatFx({ on: 'partner', up: true })
+          cry(event.formId, partner.id, { volume: 1.2 })
+        }, TERA_BURST)
+        later(() => setStatFx(null), TERA_BURST + 900)
+        later(() => setTeraFx(null), TERA_DURATION + 100)
         break
       case 'tera':
         // Terastallize: crystal shards gather into a shell that shatters — it's Terastallized
@@ -953,8 +992,9 @@ export default function Adventure({ partner, items }) {
             </div>
             <img
               key={wild.shape}
-              className={`field__wild${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
+              className={`field__wild${still.wild ? ' is-still' : ''}${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
               src={front(wild.shape, wild.shiny)}
+              onLoad={onSprite('wild')}
               style={sizeStyle(spriteHeight(heights, wild.item.id, false))}
               alt={wild.name}
               crossOrigin="anonymous"
@@ -972,8 +1012,9 @@ export default function Adventure({ partner, items }) {
         ) : (
           <img
             key={shown?.id ?? megaLook ?? look}
-            className={`field__partner${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            className={`field__partner${still.partner ? ' is-still' : ''}${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(shown?.id ?? megaLook ?? look, partner.shiny)}
+            onLoad={onSprite('partner')}
             style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, partner.id, true))}
             alt={shown?.name ?? name}
             crossOrigin="anonymous"

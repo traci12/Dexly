@@ -50,7 +50,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -90,6 +90,7 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     terastal: null, // its Tera Type once Terastallized
     origTypes: null, // its types before it Terastallized
     isTerapagos,
+    shift, // Tera Shift (Terapagos's ability): { id, name, stats } of its Terastal Form, or null
     burning: 0, // turns left of a G-Max Move's lingering damage (G-Max Wildfire…)
     burnBy: null,
   }
@@ -111,6 +112,40 @@ export function createBattle({ partner, wild, chart, mods = {} }) {
     runs: 0,
     turn: 0,
     over: null, // 'won' | 'lost' | 'ran' | 'caught'
+  }
+}
+
+/**
+ * Tera Shift (Terapagos's ability): when a battle starts it transforms into its Terastal Form —
+ * that form's stats (HP stays as it is). Returns { battle, events } like resolveTurn.
+ */
+export function teraShift(state) {
+  const me = structuredClone(state.me)
+  if (!me.shift) return { battle: state, events: [] }
+  const stats = me.shift.stats
+  me.stats = {
+    attack: statAt(stats[1], me.level),
+    defense: statAt(stats[2], me.level),
+    'special-attack': statAt(stats[3], me.level),
+    'special-defense': statAt(stats[4], me.level),
+    speed: statAt(stats[5], me.level) * me.speedMod,
+  }
+  const battle = { ...state, me }
+  return {
+    battle,
+    events: [
+      {
+        by: 'partner',
+        kind: 'shift',
+        formId: me.shift.id,
+        m: 1,
+        crit: false,
+        hpPartner: hpPct(me),
+        hpWild: hpPct(battle.foe),
+        faint: null,
+        text: `${me.name}’s Tera Shift! ${me.name} transformed into its ${me.shift.name}!`,
+      },
+    ],
   }
 }
 

@@ -282,12 +282,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
   battle). Turn it on and pick a move: crystal shards gather into a crystal shell around it that
   shatters (`components/TeraEffect.jsx`, `sfxTerastallize`: climbing crystal chimes, a glassy
   shimmer, a shattering chord, then its cry), and it stays Terastallized for the battle — crystal
-  glints sweep across it and its Tera Jewel crown floats above its head, in its Tera Type's colours.
+  glints sweep across it and its **Tera Jewel crown** floats above its head — each type its own
+  crown (`src/assets/tera/<type>.webp`: a sword for Steel, a candelabra for Fire, a fountain for
+  Water, balloons for Flying…; the Terastallize button shows it too), Stellar a rainbow jewel.
   Its type becomes its Tera Type and moves of that type get stronger (×1.5, or ×2 if it was already
   its type; it keeps its old types' boost too); Tera Blast becomes its Tera Type (physical when its
   Attack is higher). **Stellar** keeps its types but boosts every move — its own types ×2, others
   ×1.2, Stellar moves ×1.5 — and turns Tera Blast and Terapagos's Tera Starstorm into Stellar moves
-  (Stellar moves hit every type normally); Terapagos becomes its Stellar Form.
+  (Stellar moves hit every type normally); Terapagos becomes its Stellar Form. **Tera Shift**
+  (Terapagos's ability): as a battle starts it transforms into its Terastal Form (with that form's
+  stats; crystal scene and its cry), and goes back to normal after the battle.
+- **Still sprites move too:** a Pokémon with no animated sprite (Terapagos, some forms) shows its
+  still picture in battle with a gentle idle motion — breathing, bobbing and swaying.
 - **Battle Bond** (Greninja's ability): the gift is a regular shiny Greninja; the first time it
   takes damage in a battle (and stays standing), it "became fully charged due to its bond with its
   Trainer" and turns into **Ash-Greninja**, changing back to normal when the battle ends —

@@ -102,3 +102,70 @@
 .zmove-fx.tera-aura {
   z-index: 5;
 }
+
+/* A Pokémon with no animated sprite (a still picture) still moves: it breathes and sways gently */
+.field__wild.is-still {
+  animation: wild-in 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both, still-idle 2.4s ease-in-out 600ms infinite;
+}
+
+.field__partner.is-still {
+  animation: still-idle 2.6s ease-in-out infinite;
+}
+
+.field__partner.is-giant.is-still {
+  animation: gmax-grow 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both, gmax-glow 1.6s ease-in-out 700ms infinite,
+    still-idle 3s ease-in-out 700ms infinite;
+}
+
+@keyframes still-idle {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-2px) scale(1.015, 0.985) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-4px) scale(0.985, 1.025) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-2px) scale(1.015, 0.985) rotate(1deg);
+  }
+}
+
+/* (hits, lunges, stat changes and fainting still play over it) */
+.field__wild.is-still.is-hit,
+.field__partner.is-still.is-hit {
+  animation: field-hit 450ms steps(2) both;
+}
+
+.field__partner.is-still.is-lunge {
+  animation: lunge-up 620ms cubic-bezier(0.5, 0, 0.5, 1) both;
+}
+
+.field__wild.is-still.is-lunge {
+  animation: lunge-down 620ms cubic-bezier(0.5, 0, 0.5, 1) both;
+}
+
+.field__wild.is-still.is-fainted,
+.field__partner.is-still.is-fainted {
+  animation: field-faint 700ms ease-in forwards;
+}
+
+.field__wild.is-still.is-up,
+.field__partner.is-still.is-up {
+  animation: stat-up 0.9s ease-out;
+}
+
+.field__wild.is-still.is-down,
+.field__partner.is-still.is-down {
+  animation: stat-down 0.9s ease-out;
+}
+
+.field__wild.is-still.is-in-ball {
+  animation: into-ball 0.45s ease-in 0.35s forwards;
+}
+
+.field__wild.is-still.is-out-of-ball {
+  animation: out-of-ball 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}

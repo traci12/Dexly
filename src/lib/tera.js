@@ -14,6 +14,7 @@ export const TERA_TYPES = [
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 
 export const TERAPAGOS = 1024
+export const TERAPAGOS_TERASTAL = 10276
 export const TERAPAGOS_STELLAR = 10277
 
 /** The Tera Shards: the Poké Mart sells one per type; the Stellar one is a Mystery Gift. */

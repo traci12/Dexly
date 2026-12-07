@@ -1,10 +1,13 @@
 import { useId } from 'react'
 
 import { STELLAR_RAINBOW, TERA_COLORS } from '../lib/tera.js'
+import { TERA_CROWNS } from './teraCrowns.js'
 
 /** The Tera Jewel mark (a faceted crystal), in a Tera Type's colours (for the Terastallize button). */
 export default function TeraIcon({ type = 'stellar', size = 30 }) {
   const id = useId()
+  // a type's own Tera Jewel crown; Stellar: the rainbow jewel
+  if (TERA_CROWNS[type]) return <img className="tera-crown" src={TERA_CROWNS[type]} alt="" width={size} height={size} />
   const [main, light] = TERA_COLORS[type] ?? TERA_COLORS.normal
   const stops = type === 'stellar' ? STELLAR_RAINBOW : [light, main, main]
   return (
