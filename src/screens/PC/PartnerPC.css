@@ -3711,11 +3711,11 @@
   image-rendering: pixelated;
 }
 
-/* the held item's icon */
+/* the held item's icon, top right */
 .caught-card .box-art__held {
   position: absolute;
+  top: 0;
   right: -2px;
-  bottom: 0;
   z-index: 3;
   width: 26px;
   height: 26px;
@@ -4049,11 +4049,10 @@
   }
 }
 
-/* (with the Seed of Mastery, its held item moves up so the style band at the bottom shows) */
+/* (inside the old film's frame with the Seed of Mastery) */
 .caught-card .box-art.is-vintage .box-art__held {
   top: 4px;
   right: 4px;
-  bottom: auto;
 }
 
 /* A Tera Shard: it turns crystalline — glinting facets over its body in the Tera Type's colour,

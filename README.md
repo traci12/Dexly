@@ -160,7 +160,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Pokémon in the Box your partner.
 - **What they hold, at a glance** (`screens/PC/BoxPortrait.jsx`): each Pokémon in the list
   breathes like the Pokédex's cards (each at its own pace) and shows its held item's icon in the
-  corner. The form it can turn into stands behind it as a glowing silhouette: its **Mega form**
+  top-right corner. The form it can turn into stands behind it as a glowing silhouette: its **Mega form**
   (holding its own Mega Stone; purple glow), its **Gigantamax form** (Max Soup; red, bigger),
   **Ash-Greninja** (Battle Bond; blue), **Terapagos's Stellar Form** (Stellar Tera Shard; rainbow)
   and **Ogerpon's masked forms** (a mask; its type's colour). A **Z-Crystal** gives it a blazing
