@@ -7,10 +7,10 @@ import useTimeOfDay from '../../hooks/useTimeOfDay.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
-import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
+import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn, teraShift } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
-import { teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
+import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
 import { megaFits, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
 import { abilityList, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
@@ -1101,13 +1101,20 @@ export default function Adventure({ partner, items }) {
                   ? teraMove(base, teraUser)
                   : base
             const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []), move)
+            // a move its Tera Type boosts glows (Stellar: its Stellar moves), with the boost
+            const teraBoost =
+              teraUser && move.category !== 'status' && move.power > 0 && !fight.me.dynamax && !zReady
+                ? teraUser.terastal === 'stellar'
+                  ? move.type === 'stellar' && stabOf(teraUser, 'stellar')
+                  : move.type === teraUser.terastal && stabOf(teraUser, move.type)
+                : null
             const outOfPp = move.ppLeft === 0
             return (
               <button
                 key={base.id}
                 type="button"
-                className={`move${zReady ? ' is-z' : ''}${fight?.me.dynamax || gmaxArmed ? ' is-max' : ''}${teraArmed ? ' is-tera' : ''}`}
-                style={typeStyle(move.type)}
+                className={`move${zReady ? ' is-z' : ''}${fight?.me.dynamax || gmaxArmed ? ' is-max' : ''}${teraBoost ? ` is-tera-boost${teraUser.terastal === 'stellar' ? ' is-stellar' : ''}` : ''}`}
+                style={{ ...typeStyle(move.type), '--tera-glow': TERA_COLORS[teraUser?.terastal]?.[0] ?? '#7fd8ff' }}
                 aria-label={`${move.name}, ${move.type}, ${move.category === 'status' ? 'status move' : `power ${move.power}`}, PP ${move.ppLeft} of ${move.pp}${hint ? `, ${hint[2]}` : ''}`}
                 onClick={() => choose({ move: i })}
                 disabled={acting || (outOfPp && !struggling) || (zArmed && !zReady)}
@@ -1122,6 +1129,11 @@ export default function Adventure({ partner, items }) {
                   <span className={`move__pp${outOfPp ? ' is-out' : ''}`}>
                     PP {move.ppLeft}/{move.pp}
                   </span>
+                  {teraBoost && (
+                    <span className="move__tera" aria-label={`Tera boost ×${teraBoost}`}>
+                      <img src={TERA_ORB} alt="" width="13" height="13" />×{teraBoost}
+                    </span>
+                  )}
                 </span>
                 {hint && (
                   <span className={`move__hint ${hint[1]}`} aria-hidden="true">

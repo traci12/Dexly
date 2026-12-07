@@ -287,7 +287,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Water, balloons for Flying…), Stellar the Tera crystal.
   Its type becomes its Tera Type and moves of that type get stronger (×1.5, or ×2 if it was already
   its type; it keeps its old types' boost too); Tera Blast becomes its Tera Type (physical when its
-  Attack is higher). **Stellar** keeps its types but boosts every move — its own types ×2, others
+  Attack is higher). The moves its Tera Type boosts glow on the move buttons — in its Tera Type's
+  colour with a crystal shine sweeping across, and the boost shown (Tera Orb ×1.5 / ×2) — as soon
+  as Terastallize is turned on and for the rest of the battle (Stellar: its Stellar moves, with a
+  rainbow glow). **Stellar** keeps its types but boosts every move — its own types ×2, others
   ×1.2, Stellar moves ×1.5 — and turns Tera Blast and Terapagos's Tera Starstorm into Stellar moves
   (Stellar moves hit every type normally); Terapagos becomes its Stellar Form. **Tera Shift**
   (Terapagos's ability): as a battle starts it transforms into its Terastal Form (with that form's
