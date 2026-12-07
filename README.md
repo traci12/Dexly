@@ -49,8 +49,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   box types out its electric chatter; then it zips off again.
 - **Pokédex app:** the list looks like an app running on the Rotom Phone — light app bar
   (‹ Home, small DEXLY logo, Rotom Phone icon), large "Pokédex" title with a count, frosted
-  search + generation bar that sticks under the status bar, app tiles, and a tab bar (Home,
-  Pokédex — tap again to jump to the top — Quiz, Team, PC and Rotom). Opens with an
+  search + generation bar that sticks under the status bar, app tiles, and a tab bar (Pokédex —
+  tap again to jump to the top — Quiz, Team, PC, Gifts and Rotom). Opens with an
   app-launch zoom.
 - **My Team** (`#/team`): up to 6 Pokémon (add the form you're viewing from its page, or from
   the empty slots with a quick search), saved on the device. Team weaknesses per attacking type
@@ -235,7 +235,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   chirps, a rumble — with its type's flavour (roaring fire, splashing water, buzzing bugs, chiming
   ice…) and how it lands (a punch thud, claw swishes, a crunch, a quake). The damage, HP and stat
   changes show when it lands.
-- **Mystery Gift** (PC → Gifts, `lib/mysteryGift.js`): **Get via Internet** connects and fetches
+- **Mystery Gift** (the **Gifts** tab, beside PC: `screens/PC/GiftsScreen.jsx`, `lib/mysteryGift.js`): **Get via Internet** connects and fetches
   the gift list fresh from Dexly's site (`public/mystery-gifts.json` — add a gift there and it
   goes out without an app update; `from`/`until` dates optional). Each gift can be received
   once: a Pokémon goes to the PC Box (marked 🎁, even if you already have one) and items to the

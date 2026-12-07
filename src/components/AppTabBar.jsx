@@ -4,8 +4,8 @@ import { canPetToday } from '../lib/partner.js'
 import Icon from './Icon.jsx'
 
 /**
- * The Pokédex app's tab bar: Home (start screen), Pokédex (list), Quiz (Who's That Pokémon?),
- * Team, PC (your partner) and Rotom (Ask Rotom). `active`: 'dex' | 'quiz' | 'team' | 'pc'.
+ * The Pokédex app's tab bar: Pokédex (list), Quiz (Who's That Pokémon?), Team, PC (your partner),
+ * Gifts (Mystery Gift) and Rotom (Ask Rotom). `active`: 'dex' | 'quiz' | 'team' | 'pc' | 'gifts'.
  */
 export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisabled = false }) {
   const partner = usePartner()
@@ -13,10 +13,6 @@ export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisa
   const pcDot = !partner || canPetToday(partner)
   return (
     <nav className="tab-bar" aria-label="Dexly">
-      <a className="tab-bar__item" href="#/">
-        <Icon name="home" size={22} />
-        Home
-      </a>
       <a
         className={`tab-bar__item${active === 'dex' ? ' is-active' : ''}`}
         href="#/dex"
@@ -57,6 +53,14 @@ export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisa
           {pcDot && <span className="tab-bar__dot" aria-label="Something new" />}
         </span>
         PC
+      </a>
+      <a
+        className={`tab-bar__item${active === 'gifts' ? ' is-active' : ''}`}
+        href="#/gifts"
+        aria-current={active === 'gifts' ? 'page' : undefined}
+      >
+        <Icon name="gift" size={22} />
+        Gifts
       </a>
       <button
         type="button"

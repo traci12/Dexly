@@ -5,7 +5,6 @@ import Icon from '../../components/Icon.jsx'
 import Adventure from './Adventure.jsx'
 import EvolveItems, { EvolveSceneHost } from './EvolveItems.jsx'
 import HeldItem from './HeldItem.jsx'
-import MysteryGift from './MysteryGift.jsx'
 import PartnerAbility from './PartnerAbility.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
 import PartnerStats from './PartnerStats.jsx'
@@ -86,7 +85,6 @@ export default function PartnerPC() {
                 ['box', 'PC Box'],
                 ['adventure', 'Adventure'],
                 ['mart', 'Poké Mart'],
-                ['gift', 'Gifts'],
               ].map(([id, label]) => (
                 <button
                   key={id}
@@ -107,8 +105,6 @@ export default function PartnerPC() {
               <Adventure partner={partner} items={items} />
             ) : view === 'mart' ? (
               <PokeMart />
-            ) : view === 'gift' ? (
-              <MysteryGift />
             ) : (
               <PCBox key={partner.id} partner={partner} />
             )}
