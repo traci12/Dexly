@@ -185,3 +185,12 @@ button {
     animation: none;
   }
 }
+
+/* move category icon (components/CategoryIcon.jsx) */
+.cat-icon {
+  display: inline-flex;
+  flex: none;
+  vertical-align: -2px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
+}

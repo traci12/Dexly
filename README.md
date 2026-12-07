@@ -112,6 +112,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   in 30 s or 15+ a day) annoys it and costs affection (−1 each, up to −5 a day). In battle,
   affection raises its critical-hit rate and speed — more in a happy mood — while a bad mood
   slows it, makes it disobey (skips its attack) and sometimes refuse to go on an adventure.
+- **Move category icons** (`components/CategoryIcon.jsx`): every move shows whether it's
+  physical (orange burst: Attack vs Defense), special (blue rings: Sp. Atk vs Sp. Def) or status
+  (grey swirl) — on the battle buttons, new-move cards, the PC Box move list and the Pokédex.
 - **Choose your moves:** battles are turn by turn (`lib/battle.js`). Each turn you pick one of
   your partner's 4 moves — each button shows its type, power, PP and whether it's super
   effective, weak or has no effect on the wild Pokémon — or try to Run (always works if you're

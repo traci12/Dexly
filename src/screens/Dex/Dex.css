@@ -1015,7 +1015,6 @@
 
 .move-row__meta {
   font-size: clamp(11px, 3.5vw, 12.5px);
-  white-space: nowrap;
   color: var(--muted);
 }
 

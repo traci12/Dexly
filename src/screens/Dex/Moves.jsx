@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { formatName, gameName, loadMachine, loadMove } from '../../lib/pokeapi.js'
+import CategoryIcon from '../../components/CategoryIcon.jsx'
 import { typeStyle } from '../../lib/types.js'
 
 const SECTIONS = [
@@ -148,6 +149,7 @@ function MoveRow({ row, detail }) {
               {detail.type}
             </span>
           )}
+          {detail?.category && <CategoryIcon category={detail.category} size={16} />}
         </div>
         {meta !== null ? (
           <span className="move-row__meta">{meta}</span>

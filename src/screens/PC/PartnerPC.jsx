@@ -9,6 +9,7 @@ import MysteryGift from './MysteryGift.jsx'
 import PartnerStats from './PartnerStats.jsx'
 import PokeMart from './PokeMart.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
+import CategoryIcon from '../../components/CategoryIcon.jsx'
 import useBag from '../../hooks/useBag.js'
 import useBox from '../../hooks/useBox.js'
 import usePartner from '../../hooks/usePartner.js'
@@ -547,7 +548,8 @@ function KnownMoves({ partner }) {
           <li key={m.id} style={typeStyle(m.type)}>
             <b>{m.name}</b>
             <span>
-              {m.category === 'status' ? 'Status' : `Pow ${m.power}`} · PP {m.pp}
+              <CategoryIcon category={m.category} size={13} /> {m.category === 'status' ? 'Status' : `Pow ${m.power}`} · PP{' '}
+              {m.pp}
             </span>
           </li>
         ))}

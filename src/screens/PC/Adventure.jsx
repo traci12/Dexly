@@ -61,6 +61,7 @@ import {
 } from '../../lib/sfx.js'
 import { loadTypeChart } from '../../lib/teamAnalysis.js'
 import { typeStyle } from '../../lib/types.js'
+import CategoryIcon from '../../components/CategoryIcon.jsx'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
 import RegionScene from './RegionScene.jsx'
 
@@ -114,7 +115,9 @@ const EFFECT_HINT = (m) =>
 function MoveCard({ move, isNew = false }) {
   return (
     <span className={`move-card${isNew ? ' is-new' : ''}`} style={typeStyle(move.type)}>
-      <b>{move.name}</b>
+      <b>
+        <CategoryIcon category={move.category} size={15} /> {move.name}
+      </b>
       <small>
         {move.type} · {move.category === 'status' ? 'Status' : `${move.category === 'special' ? 'Special' : 'Physical'} · Pow ${move.power}`}
         {move.accuracy ? ` · Acc ${move.accuracy}` : ''} · PP {move.pp}
@@ -783,6 +786,7 @@ export default function Adventure({ partner, items }) {
               >
                 <span className="move__name">{move.name}</span>
                 <span className="move__meta">
+                  <CategoryIcon category={move.category} size={14} />
                   <span className="move__type">{move.type}</span>
                   <span>{move.category === 'status' ? 'Status' : `Pow ${move.power}`}</span>
                 </span>
