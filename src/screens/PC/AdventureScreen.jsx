@@ -5,7 +5,7 @@ import usePartner from '../../hooks/usePartner.js'
 import { loadDexList } from '../../lib/pokeapi.js'
 import Adventure from './Adventure.jsx'
 import TrainerNameDialog from '../../components/TrainerNameDialog.jsx'
-import { readPref, writePref } from '../../lib/prefs.js'
+import { saveTrainerProfile, useTrainerProfile } from '../../lib/trainerProfile.js'
 import '../Dex/Dex.css'
 import './PartnerPC.css'
 
@@ -14,11 +14,10 @@ export default function AdventureScreen() {
   const partner = usePartner()
   const [items, setItems] = useState(null)
   // your Trainer name: asked before your first adventure; tap yourself on the field to change it
-  const [trainerName, setTrainerName] = useState(() => readPref('trainerName', ''))
+  const me = useTrainerProfile()
   const [renaming, setRenaming] = useState(false)
-  const saveName = (value) => {
-    writePref('trainerName', value)
-    setTrainerName(value)
+  const saveProfile = (profile) => {
+    saveTrainerProfile(profile)
     setRenaming(false)
   }
 
@@ -39,7 +38,7 @@ export default function AdventureScreen() {
       </header>
       <main className="quiz-body pc-body">
         {partner ? (
-          <Adventure partner={partner} items={items} trainerName={trainerName || 'You'} onRename={() => setRenaming(true)} />
+          <Adventure partner={partner} items={items} trainerName={me.name || 'You'} gender={me.gender || 'male'} onRename={() => setRenaming(true)} />
         ) : (
           <div className="dex-message">
             <p className="dex-message__title">You need a partner first!</p>
@@ -51,8 +50,13 @@ export default function AdventureScreen() {
         )}
       </main>
       <AppTabBar active="adventure" />
-      {partner && (!trainerName || renaming) && (
-        <TrainerNameDialog current={trainerName} onSave={saveName} onClose={trainerName ? () => setRenaming(false) : null} />
+      {partner && (!me.name || !me.gender || renaming) && (
+        <TrainerNameDialog
+          current={me.name}
+          gender={me.gender}
+          onSave={saveProfile}
+          onClose={me.name && me.gender ? () => setRenaming(false) : null}
+        />
       )}
     </div>
   )

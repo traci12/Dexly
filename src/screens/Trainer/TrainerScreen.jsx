@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-import throwStrip from '../../assets/throw.png'
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
@@ -14,7 +13,7 @@ import useTrainerStats from '../../hooks/useTrainerStats.js'
 import { formatMoney } from '../../lib/bag.js'
 import { partnerName } from '../../lib/partner.js'
 import { loadDexList, SPRITES } from '../../lib/pokeapi.js'
-import { readPref, writePref } from '../../lib/prefs.js'
+import { GENDERS, saveTrainerProfile, throwSprite, useTrainerProfile } from '../../lib/trainerProfile.js'
 import '../Dex/Dex.css'
 import '../PC/PartnerPC.css'
 import './TrainerScreen.css'
@@ -40,7 +39,9 @@ export default function TrainerScreen() {
   const dex = useDexProgress()
   const stats = useTrainerStats()
   const gifts = useMysteryGifts()
-  const [name, setName] = useState(() => readPref('trainerName', ''))
+  const me = useTrainerProfile()
+  const name = me.name
+  const look = GENDERS.find((g) => g.id === me.gender)
   const [renaming, setRenaming] = useState(false)
   const [asking, setAsking] = useState(false)
   const [items, setItems] = useState(null)
@@ -55,9 +56,8 @@ export default function TrainerScreen() {
     }
   }, [])
 
-  const saveName = (value) => {
-    writePref('trainerName', value)
-    setName(value)
+  const saveProfile = (profile) => {
+    saveTrainerProfile(profile)
     setRenaming(false)
   }
 
@@ -108,7 +108,12 @@ export default function TrainerScreen() {
         <section className="trainer-card" aria-label="Trainer card">
           <span className="trainer-card__label">Trainer Card</span>
           <span className="trainer-card__id">ID No. {trainerId(name, stats.since)}</span>
-          <span className="trainer-card__me" style={{ backgroundImage: `url(${throwStrip})` }} aria-hidden="true" />
+          <span
+            key={me.gender || 'none'}
+            className="trainer-card__me"
+            style={{ backgroundImage: `url(${throwSprite(me.gender)})` }}
+            aria-hidden="true"
+          />
           <div className="trainer-card__info">
             {name ? (
               <button
@@ -117,13 +122,23 @@ export default function TrainerScreen() {
                 onClick={() => setRenaming(true)}
                 title="Change your name"
               >
-                {name} <span aria-hidden="true">✎</span>
+                {name}
+                {look && (
+                  <span className={`trainer-card__gender trainer-card__gender--${look.id}`} title={look.label}>
+                    {look.symbol}
+                  </span>
+                )}
+                <span aria-hidden="true">✎</span>
               </button>
             ) : (
               <button type="button" className="trainer-card__set" onClick={() => setRenaming(true)}>
-                Set your name
+                Set your name & look
               </button>
             )}
+            <span className="trainer-card__row">
+              <small>Gender</small>
+              <b>{look ? `${look.symbol} ${look.label}` : '—'}</b>
+            </span>
             <span className="trainer-card__row">
               <small>Money</small>
               <b>{formatMoney(bag.money)}</b>
@@ -168,7 +183,9 @@ export default function TrainerScreen() {
       </main>
       <AppTabBar active="trainer" />
       {asking && items && <RotomPick pool={items} onClose={() => setAsking(false)} />}
-      {renaming && <TrainerNameDialog current={name} onSave={saveName} onClose={() => setRenaming(false)} />}
+      {renaming && (
+        <TrainerNameDialog current={name} gender={me.gender} onSave={saveProfile} onClose={() => setRenaming(false)} />
+      )}
     </div>
   )
 }

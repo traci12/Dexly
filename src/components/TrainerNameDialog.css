@@ -33,9 +33,9 @@
   position: absolute;
   left: 50%;
   top: -46px;
-  width: 135px;
+  width: 128px;
   height: 108px;
-  margin-left: -58px;
+  margin-left: -60px;
   background-repeat: no-repeat;
   background-size: 500% 100%;
   background-position: 0 0;
@@ -57,6 +57,66 @@
   color: var(--muted);
   font-size: 14px;
   line-height: 1.4;
+}
+
+.trainer-name__genders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+/* a look to pick: a head-and-shoulders crop of its throw sprite */
+.trainer-name__gender {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 4px 8px;
+  border: 2.5px solid var(--surface-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 13px/1.1 'Inter Variable', Inter, system-ui, sans-serif;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.trainer-name__gender b {
+  font-size: 15px;
+}
+
+.trainer-name__gender--male b {
+  color: #2f7de1;
+}
+
+.trainer-name__gender--female b {
+  color: #e0457b;
+}
+
+.trainer-name__gender--neutral b {
+  color: #8a5cd6;
+}
+
+.trainer-name__gender.is-on {
+  border-color: var(--ink);
+  background: #fff4c7;
+  box-shadow: 0 3px 0 var(--ink);
+  transform: translateY(-2px);
+}
+
+.trainer-name__face {
+  width: 64px;
+  height: 54px;
+  border-radius: 10px;
+  background-color: rgb(255 255 255 / 0.7);
+  background-repeat: no-repeat;
+  /* the first frame, zoomed onto the head and shoulders */
+  background-size: 576px 97px;
+  background-position: -12px 0;
+  image-rendering: pixelated;
 }
 
 .trainer-name__input {

@@ -1,5 +1,5 @@
 /* Sending out your Pokémon (see SendOutEffect.jsx). Timeline (1.1 s):
-   0–450 ms the throw (5 frames) · 330–750 ms the ball arcs onto your platform ·
+   0–450 ms the throw (5 frames, 256 × 216 each) · 330–750 ms the ball arcs onto your platform ·
    750 ms it bursts open — flash, ring, sparks — and the Pokémon pops out · 650–1100 ms you step away */
 .send-out {
   position: absolute;
@@ -11,10 +11,10 @@
 
 .send-out__trainer {
   position: absolute;
-  left: calc(50% - 185px);
+  left: calc(50% - 165px);
   bottom: 10px;
-  width: 193px;
-  height: 154px;
+  width: 192px;
+  height: 162px;
   background-repeat: no-repeat;
   background-size: 500% 100%;
   image-rendering: pixelated;
@@ -61,10 +61,10 @@
 @keyframes send-out-ball {
   0% {
     opacity: 1;
-    transform: translate(76px, -46px) rotate(0deg) scale(0.8);
+    transform: translate(92px, -57px) rotate(0deg) scale(0.8);
   }
   45% {
-    transform: translate(40px, -125px) rotate(-300deg) scale(1);
+    transform: translate(50px, -130px) rotate(-300deg) scale(1);
   }
   92% {
     opacity: 1;
@@ -176,10 +176,10 @@
 .field__me {
   position: absolute;
   z-index: 4;
-  left: calc(50% - 185px);
+  left: calc(50% - 165px);
   bottom: 10px;
-  width: 193px;
-  height: 154px;
+  width: 192px;
+  height: 162px;
   background-repeat: no-repeat;
   background-size: 500% 100%;
   background-position: 0 0;

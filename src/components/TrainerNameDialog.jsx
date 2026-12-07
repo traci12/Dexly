@@ -1,29 +1,57 @@
 import { useState } from 'react'
-import throwStrip from '../assets/throw.png'
 import { sfxClick } from '../lib/sfx.js'
+import { GENDERS, throwSprite } from '../lib/trainerProfile.js'
 import './TrainerNameDialog.css'
 
 export const NAME_MAX = 12
 
-// "What's your name?" — asked before your first Adventure (and when you tap your name to change it).
-// `onSave(name)`; `onClose` (optional) lets you cancel when you already have a name.
-export default function TrainerNameDialog({ current = '', onSave, onClose = null }) {
+// "Who are you?" — your Trainer name and look (male, female or neutral), asked before your first
+// Adventure and when you change them. `onSave({ name, gender })`; `onClose` (optional) lets you
+// cancel when you already have them.
+export default function TrainerNameDialog({ current = '', gender: currentGender = '', onSave, onClose = null }) {
   const [name, setName] = useState(current)
+  const [gender, setGender] = useState(currentGender)
   const clean = name.trim().replace(/\s+/g, ' ')
+  const ready = Boolean(clean && gender)
   const save = (event) => {
     event.preventDefault()
-    if (!clean) return
+    if (!ready) return
     sfxClick()
-    onSave(clean)
+    onSave({ name: clean, gender })
   }
   return (
     <div className="trainer-name" role="dialog" aria-modal="true" aria-labelledby="trainer-name-title">
       <form className="trainer-name__card" onSubmit={save}>
-        <span className="trainer-name__me" style={{ backgroundImage: `url(${throwStrip})` }} aria-hidden="true" />
+        <span
+          key={gender || 'none'}
+          className="trainer-name__me"
+          style={{ backgroundImage: `url(${throwSprite(gender || 'male')})`, opacity: gender ? 1 : 0.35 }}
+          aria-hidden="true"
+        />
         <h2 id="trainer-name-title" className="trainer-name__title">
-          {current ? 'Change your name?' : 'Welcome, Trainer!'}
+          {current && currentGender ? 'Your Trainer profile' : 'Welcome, Trainer!'}
         </h2>
-        <p className="trainer-name__text">What’s your name? It’s how you’ll be known on your adventures.</p>
+        <p className="trainer-name__text">Who are you? This is how you’ll look and be known on your adventures.</p>
+        <div className="trainer-name__genders" role="radiogroup" aria-label="How you look">
+          {GENDERS.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              role="radio"
+              aria-checked={gender === g.id}
+              className={`trainer-name__gender trainer-name__gender--${g.id}${gender === g.id ? ' is-on' : ''}`}
+              onClick={() => {
+                sfxClick()
+                setGender(g.id)
+              }}
+            >
+              <span className="trainer-name__face" style={{ backgroundImage: `url(${throwSprite(g.id)})` }} />
+              <span>
+                <b aria-hidden="true">{g.symbol}</b> {g.label}
+              </span>
+            </button>
+          ))}
+        </div>
         <input
           className="trainer-name__input"
           value={name}
@@ -31,7 +59,6 @@ export default function TrainerNameDialog({ current = '', onSave, onClose = null
           maxLength={NAME_MAX}
           placeholder="Your name"
           autoComplete="nickname"
-          autoFocus
           aria-label="Your Trainer name"
         />
         <span className="trainer-name__count">
@@ -43,8 +70,8 @@ export default function TrainerNameDialog({ current = '', onSave, onClose = null
               Cancel
             </button>
           )}
-          <button type="submit" className="trainer-name__go" disabled={!clean}>
-            {current ? 'Save' : 'Let’s go!'}
+          <button type="submit" className="trainer-name__go" disabled={!ready}>
+            {current && currentGender ? 'Save' : 'Let’s go!'}
           </button>
         </div>
       </form>

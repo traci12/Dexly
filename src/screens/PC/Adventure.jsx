@@ -379,7 +379,7 @@ function HpBar({ value }) {
  * Adventure: pick a region, scan the surroundings with Rotom's radar, meet a wild Pokémon
  * (rules in lib/adventure.js) and battle it for EXP — your partner levels up and evolves.
  */
-export default function Adventure({ partner, items, trainerName = 'You', onRename = null }) {
+export default function Adventure({ partner, items, trainerName = 'You', gender = 'male', onRename = null }) {
   const [region, setRegion] = useState(savedRegion)
   const [dexStats, setDexStats] = useState(savedDexStats)
   const [chart, setChart] = useState(null)
@@ -1575,7 +1575,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
         {bondFx && <BattleBondEffect playKey={bondFx} />}
         {(wild?.shiny || myShiny) && <ShinySparkles burstKey={shinyBurst} />}
-        {sendOut && <SendOutEffect playKey={sendOut.key} ball={sendOut.ball} />}
+        {sendOut && <SendOutEffect playKey={sendOut.key} ball={sendOut.ball} gender={gender} />}
         {megaFx && <MegaEvolveEffect playKey={megaFx.key} icon={megaFx.stone ? itemSprite(megaFx.stone) : null} />}
 
         {resting && !busy && (
@@ -1693,7 +1693,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
             <img src={front(evolution.done ? look : evolution.fromId, partner.shiny)} alt="" crossOrigin="anonymous" />
           </div>
         ) : waiting ? (
-          <TrainerStanding onClick={onRename} label={onRename ? `${trainerName} — change your name` : ''} />
+          <TrainerStanding gender={gender} onClick={onRename} label={onRename ? `${trainerName} — change your name` : ''} />
         ) : (
           <img
             key={megaLook ?? shown?.id ?? look}

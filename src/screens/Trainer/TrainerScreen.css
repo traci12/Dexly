@@ -43,9 +43,9 @@
 .trainer-card__me {
   align-self: end;
   justify-self: center;
-  width: 140px;
+  width: 133px;
   height: 112px;
-  margin: 0 -18px -14px;
+  margin: 0 -24px -14px -4px;
   background-repeat: no-repeat;
   background-size: 500% 100%;
   background-position: 0 0;
@@ -90,8 +90,27 @@
 }
 
 .trainer-card__name span {
+  margin-left: 4px;
   color: var(--muted);
   font-size: 15px;
+}
+
+.trainer-card__name .trainer-card__gender {
+  font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.trainer-card__gender--male {
+  color: #2f7de1 !important;
+}
+
+.trainer-card__gender--female {
+  color: #e0457b !important;
+}
+
+.trainer-card__gender--neutral {
+  color: #8a5cd6 !important;
 }
 
 .trainer-card__set {
