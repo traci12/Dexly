@@ -271,6 +271,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
     Rockruff); **friendship** ones need a strong bond, 4+ hearts (Pichu; Eevee → Espeon by day,
     Umbreon at night), and **Sylveon** also needs a Fairy-type move. Branches like Wurmple and
     Tyrogue are a surprise.
+  - **Ready when caught:** a Pokémon caught (or gifted) at or above the level it evolves at —
+    a Lv. 30 Charmander — evolves when you open the PC Box ("What? Charmander is evolving!"),
+    one after another, with the evolution scene (`BoxEvolutions` in `EvolveItems.jsx`); same
+    rules (day/night, friendship), and it keeps going if it's ready for its next stage too.
   - **Evolution stones & items** (Fire, Water, Thunder, Leaf, Ice, Moon, Sun, Shiny, Dusk, Dawn
     Stones; Sweet/Tart/Syrupy Apples, Cracked Pot, Unremarkable Teacup, Metal Alloy, Black
     Augurite, Peat Block, Auspicious/Malicious Armor) and the **Link Cable**, which triggers

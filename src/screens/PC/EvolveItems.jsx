@@ -1,12 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import useBag from '../../hooks/useBag.js'
+import useBox from '../../hooks/useBox.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { EVOLUTION_KINDS, ITEMS, itemSprite, ALL_ITEMS, spendItem } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
-import { itemEvolution, tradeEvolution, withForm } from '../../lib/evolution.js'
+import { itemEvolution, nextEvolution, timeOfDay, tradeEvolution, withForm } from '../../lib/evolution.js'
 import { evolveOwned, partnerName } from '../../lib/partner.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { sfxEvolveCharge, sfxEvolveDone } from '../../lib/sfx.js'
@@ -29,6 +30,66 @@ const useScene = () =>
     },
     () => scene,
   )
+
+// Evolve one of your Pokémon ('partner' or a Box index) into `evo` ({ to, name, form }) and play the
+// scene (`item`: the evolution item used, or null for a level-up)
+function playEvolution(where, p, evo, item = null) {
+  const from = partnerName(p)
+  evolveOwned(where, evo.to, evo.name, evo.form ?? null)
+  setScene({
+    fromId: p.form ?? p.id,
+    toId: evo.form ?? evo.to,
+    shiny: Boolean(p.shiny),
+    from,
+    to: evo.name,
+    item,
+    done: false,
+  })
+  buzzPhone([60, 60, 60, 60, 200])
+  sfxEvolveCharge(3.4)
+  setTimeout(() => {
+    sfxEvolveDone()
+    setScene((s) => s && { ...s, done: true })
+    setTimeout(() => playPokemonCry({ id: evo.to, form: evo.form ?? null }), 1200)
+  }, 3600)
+}
+
+/**
+ * Pokémon in your Box that are ready to evolve — caught (or gifted) at or above the level they
+ * evolve at, by day or night as their evolution needs — evolve when you open the PC Box, one
+ * after another (the same rules as a level-up in the Adventure; see lib/evolution.js).
+ */
+export function BoxEvolutions() {
+  const box = useBox()
+  const playing = useScene()
+  const [dexStats, setDexStats] = useState(savedDexStats)
+
+  useEffect(() => {
+    let alive = true
+    loadDexStats()
+      .then((data) => alive && setDexStats(data))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!dexStats || playing) return undefined
+    const ready = (p) =>
+      withForm(dexStats, nextEvolution(dexStats, p.id, p.level, { affection: p.affection ?? 0, time: timeOfDay() }), p.form)
+    const index = box.findIndex((p) => ready(p))
+    if (index < 0) return undefined
+    const timer = setTimeout(() => {
+      const p = box[index]
+      const evo = ready(p)
+      if (evo) playEvolution(index, p, evo)
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [dexStats, box, playing])
+
+  return null
+}
 
 /**
  * Evolution stones, evolution items and Link Cables from your Bag: pick one of your Pokémon
@@ -67,24 +128,7 @@ export default function EvolveItems({ partner }) {
 
   const use = (item, where, p, evo) => {
     if (!spendItem(item)) return
-    const from = partnerName(p)
-    evolveOwned(where, evo.to, evo.name, evo.form ?? null)
-    setScene({
-      fromId: p.form ?? p.id,
-      toId: evo.form ?? evo.to,
-      shiny: Boolean(p.shiny),
-      from,
-      to: evo.name,
-      item: ITEMS[item].name,
-      done: false,
-    })
-    buzzPhone([60, 60, 60, 60, 200])
-    sfxEvolveCharge(3.4)
-    setTimeout(() => {
-      sfxEvolveDone()
-      setScene((s) => s && { ...s, done: true })
-      setTimeout(() => playPokemonCry({ id: evo.to, form: evo.form ?? null }), 1200)
-    }, 3600)
+    playEvolution(where, p, evo, ITEMS[item].name)
   }
 
   return (
@@ -128,7 +172,9 @@ export function EvolveSceneHost() {
 function EvolveScene({ scene, onClose }) {
   const line = scene.done
     ? `Congratulations! Your ${scene.from} evolved into ${scene.to}! KZZZT!`
-    : `You used the ${scene.item}! What? ${scene.from} is evolving! Bzzt-bzzt!`
+    : scene.item
+      ? `You used the ${scene.item}! What? ${scene.from} is evolving! Bzzt-bzzt!`
+      : `What? ${scene.from} is evolving! Bzzt-bzzt!`
   const rotom = useTypewriter(line, { voice: true })
   return (
     <div className="evo-scene" role="dialog" aria-label="Evolution" onClick={onClose}>

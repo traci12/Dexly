@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
-import EvolveItems, { EvolveSceneHost } from './EvolveItems.jsx'
+import EvolveItems, { BoxEvolutions, EvolveSceneHost } from './EvolveItems.jsx'
 import BoxPortrait from './BoxPortrait.jsx'
 import HeldItem from './HeldItem.jsx'
 import PartnerAbility from './PartnerAbility.jsx'
@@ -80,6 +80,7 @@ export default function PartnerPC() {
             <PCTabs active="box" />
             <PCBox key={partner.id} partner={partner} />
             <EvolveSceneHost />
+            <BoxEvolutions />
           </>
         ) : (
           <StarterChoice />
