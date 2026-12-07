@@ -5607,3 +5607,34 @@
   place-items: center;
   text-decoration: none;
 }
+
+/* the Poké Ball it was caught in */
+.ball-icon {
+  display: inline-block;
+  margin-right: 3px;
+  vertical-align: -3px;
+  image-rendering: pixelated;
+}
+
+.party-ball-icon {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+.party-ball-icon.is-out {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.trainer-prep__member small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.caught-card img.ball-icon {
+  width: 18px;
+  height: 18px;
+}

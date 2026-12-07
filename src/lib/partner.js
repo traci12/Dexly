@@ -130,6 +130,9 @@ export function choosePartner(starter, nickname, now = new Date()) {
 
 export const partnerName = (p) => p?.nickname || p?.species || ''
 
+/** The Poké Ball a Pokémon you own was caught in (a starter: a Poké Ball; a gift: a Cherish Ball). */
+export const ballOf = (p) => p?.ball ?? (p?.gift ? 'cherish-ball' : 'poke-ball')
+
 /**
  * Apply missed-day penalties (call when the PC opens). Returns the updated partner and how
  * much affection was lost now (0 if none).
@@ -260,7 +263,7 @@ export const ownsSpecies = (id, form = null) => same(state, id, form) || box.som
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
 export function addCaught(
-  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null },
+  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null, ball = null },
   now = new Date(),
 ) {
   // (a Mystery Gift comes even if you already have one)
@@ -291,6 +294,7 @@ export function addCaught(
       abilitySlot: abilitySlot ?? randomAbilitySlot(),
       ...(ability ? { ability } : {}), // a special ability (Battle Bond)
       ...(special ? { special } : {}), // a one-of-a-kind Pokémon (Experimentchu: lib/held.js)
+      ball: ball ?? (gift ? 'cherish-ball' : 'poke-ball'), // the Poké Ball it was caught in (gifts: a Cherish Ball)
     },
   ])
   return true

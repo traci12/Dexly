@@ -40,6 +40,7 @@ import {
   isResting,
   MOODS,
   partnerName,
+  ballOf,
   restLeft,
   restSeconds,
   addCaught,
@@ -188,11 +189,19 @@ function AbilityPopup({ who, name, side }) {
 }
 
 // a Trainer battle's Poké Balls: one per Pokémon in the party (grey once it has fainted)
+// (each shows the Poké Ball it was caught in — a Trainer's: its own kind of ball)
 function PartyBalls({ party }) {
   return (
     <span className="party-balls" aria-label={`${party.filter((f) => f.hp > 0).length} of ${party.length} Pokémon left`}>
       {party.map((f, i) => (
-        <span key={i} className={`party-ball${f.hp <= 0 ? ' is-out' : ''}`} />
+        <img
+          key={i}
+          className={`party-ball-icon${f.hp <= 0 ? ' is-out' : ''}`}
+          src={itemSprite(f.display?.ball ?? 'poke-ball')}
+          alt=""
+          width="16"
+          height="16"
+        />
       ))}
     </span>
   )
@@ -393,6 +402,7 @@ export default function Adventure({ partner, items }) {
   // its Mega form: read when an effect plays (they change during a turn)
   const activeRef = useRef(null)
   const megaRef = useRef(null)
+  const lastBall = useRef('poke-ball') // the Poké Ball last thrown (a caught Pokémon keeps it)
   // Mega Evolution / Z-Move: armed for your next move; the Mega's sprite once it happens
   const [megaArmed, setMegaArmed] = useState(null) // which Mega Evolution is on (its index: Mega X / Y), or null
   const [gmaxArmed, setGmaxArmed] = useState(false)
@@ -735,12 +745,14 @@ export default function Adventure({ partner, items }) {
       mastery: has('seed-of-mastery') && (isSpecial || masteryFits(dexStats, p)),
       shift: shiftOf(p, dexStats),
       ability: abilityOf(dexStats, p)?.name ?? null,
-      display: { id: shape, speciesId: p.id, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny) },
+      display: { id: shape, speciesId: p.id, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny), ball: ballOf(p) },
     }
   }
 
   // a Trainer's Pokémon's battle details
-  const trainerSpec = async (m) => {
+  // a Trainer's Poké Balls: tougher Trainers use better ones
+  const TRAINER_BALL = { youngster: 'poke-ball', lass: 'poke-ball', hiker: 'great-ball', ranger: 'great-ball', ace: 'ultra-ball', veteran: 'ultra-ball' }
+  const trainerSpec = async (m, trainerBall = 'poke-ball') => {
     const moves = await within(movesAt(m.shape, m.level).catch(() => null), 4000)
     const held = m.held.map((id) => ({ id, ...ITEMS[id] })).filter((i) => i.name)
     const has = (effect) => held.some((i) => i.effect === effect)
@@ -757,7 +769,7 @@ export default function Adventure({ partner, items }) {
       tera: teraOf(p, held.find((i) => i.kind === 'tera') ?? null, dexStats),
       mastery: has('seed-of-mastery') && masteryFits(dexStats, p),
       ability: abilityAt(abilityList(dexStats, m.speciesId, m.form), m.abilitySlot ?? 1)?.name ?? null,
-      display: { ...m, item: { id: m.speciesId }, rarity: 'normal', shiny: false, held: m.held },
+      display: { ...m, item: { id: m.speciesId }, rarity: 'normal', shiny: false, held: m.held, ball: trainerBall },
     }
   }
 
@@ -777,7 +789,7 @@ export default function Adventure({ partner, items }) {
       }),
     )
     const specs = myTeam.map((p, i) => specFor(p, loaded[i]))
-    const foes = await Promise.all(t.team.map(trainerSpec))
+    const foes = await Promise.all(t.team.map((m) => trainerSpec(m, TRAINER_BALL[t.cls])))
     const start = createBattle({ team: specs, trainer: { ...t, team: foes }, chart, mods })
     setFight(start)
     setMegaArmed(null)
@@ -1233,6 +1245,7 @@ export default function Adventure({ partner, items }) {
     if (action.ballId) {
       if (ownsSpecies(wild.item.id, wild.form) || !spendItem(action.ballId)) return
       setBallFx({ id: action.ballId, stage: 'ready', shake: 0 })
+      lastBall.current = action.ballId
       action = { ball: ITEMS[action.ballId] }
     }
     if (action.move !== undefined) action = { ...action, mega: megaArmed, z: zArmed, gmax: gmaxArmed, tera: teraArmed, style: styleArmed }
@@ -1307,6 +1320,7 @@ export default function Adventure({ partner, items }) {
         moves: caught.moves.map((m) => m.id),
         shiny: Boolean(wild.shiny),
         abilitySlot: wild.abilitySlot,
+        ball: lastBall.current,
       })
       later(() => playPokemonCry({ id: wild.item.id, form: wild.form }), 1700)
       say(`Gotcha! ${wildName} was caught! It’s been sent to your PC Box. Bzzt-bzzt!`)
@@ -1987,7 +2001,7 @@ export default function Adventure({ partner, items }) {
                   <b>{trainer.name}</b>
                   <span className="trainer-prep__balls" aria-label={`${trainer.team.length} Pokémon`}>
                     {trainer.team.map((m, i) => (
-                      <span key={i} className="party-ball" />
+                      <img key={i} className="party-ball-icon" src={itemSprite(TRAINER_BALL[trainer.cls] ?? 'poke-ball')} alt="" width="18" height="18" />
                     ))}
                   </span>
                   <small>Win: {formatMoney(trainerPrize(trainer))}</small>
@@ -1999,7 +2013,7 @@ export default function Adventure({ partner, items }) {
                   <span key={p.uid ?? p.id} className="trainer-prep__member">
                     <img src={`${SPRITES}/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.png`} alt="" width="48" height="48" />
                     <small>
-                      {partnerName(p)} · Lv. {p.level}
+                      <img className="ball-icon" src={itemSprite(ballOf(p))} alt="" width="14" height="14" /> {partnerName(p)} · Lv. {p.level}
                     </small>
                   </span>
                 ))}

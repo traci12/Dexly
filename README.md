@@ -211,6 +211,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   bond and rest timer; a caught Pokémon starts shy, so it may not always obey at first. Time
   spent in the Box doesn't count as missed visits. Releasing your partner makes the first
   Pokémon in the Box your partner.
+- **Poké Balls** (`ballOf` in `lib/partner.js`): each Pokémon remembers the ball it was caught in
+  (Poké, Great, Ultra or Master Ball); your starter is in a Poké Ball and Mystery Gift Pokémon in a
+  Cherish Ball. Its ball shows by its name in the PC Box list and on your partner's card, by your
+  team in a Trainer battle's line-up, and as the party icons in Trainer battles (grey once it
+  faints) — Trainers use their own balls (Youngsters and Lasses Poké Balls, Hikers and Rangers
+  Great Balls, Ace Trainers and Veterans Ultra Balls).
 - **What they hold, at a glance** (`screens/PC/BoxPortrait.jsx`): each Pokémon in the list
   breathes like the Pokédex's cards (each at its own pace) and shows its held item's icon in the
   top-right corner. The form it can turn into stands behind it as a glowing silhouette: its **Mega form**

@@ -34,6 +34,7 @@ import {
   MOODS,
   moodOf,
   partnerName,
+  ballOf,
   interactPartner,
   isResting,
   restLeft,
@@ -342,6 +343,7 @@ function PCBox({ partner }) {
         <div className="partner-card__head">
           <div>
             <span className="partner-card__name">
+              <img className="ball-icon" src={itemSprite(ballOf(partner))} alt="" title={`Caught in a ${ITEMS[ballOf(partner)]?.name ?? 'Cherish Ball'}`} width="22" height="22" />
               {name}
               {partner.shiny && (
                 <span className="caught-card__shiny" title="Shiny">
@@ -478,6 +480,7 @@ function CaughtList() {
             <li key={`${p.id}-${i}`} className="caught-card">
               <BoxPortrait p={p} />
               <b>
+                <img className="ball-icon" src={itemSprite(ballOf(p))} alt={ITEMS[ballOf(p)]?.name ?? 'Cherish Ball'} title={`Caught in a ${ITEMS[ballOf(p)]?.name ?? 'Cherish Ball'}`} width="18" height="18" />
                 {partnerName(p)}
                 {p.shiny && (
                   <span className="caught-card__shiny" title="Shiny">
