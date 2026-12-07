@@ -32,7 +32,7 @@
 .trainer-name__me {
   position: absolute;
   left: 50%;
-  top: -46px;
+  top: -34px; /* its cut-off bottom edge on the header's line */
   width: 128px;
   height: 108px;
   margin-left: -60px;

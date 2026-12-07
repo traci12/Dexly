@@ -45,7 +45,7 @@
   justify-self: center;
   width: 133px;
   height: 112px;
-  margin: 0 -24px -14px -4px;
+  margin: 0 -24px -30px -4px; /* its cut-off bottom edge hidden below the card */
   background-repeat: no-repeat;
   background-size: 500% 100%;
   background-position: 0 0;

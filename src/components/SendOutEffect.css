@@ -12,7 +12,7 @@
 .send-out__trainer {
   position: absolute;
   left: calc(50% - 165px);
-  bottom: 10px;
+  bottom: -12px; /* the sprite's cut-off bottom edge sits below the field */
   width: 192px;
   height: 162px;
   background-repeat: no-repeat;
@@ -61,7 +61,7 @@
 @keyframes send-out-ball {
   0% {
     opacity: 1;
-    transform: translate(92px, -57px) rotate(0deg) scale(0.8);
+    transform: translate(92px, -35px) rotate(0deg) scale(0.8);
   }
   45% {
     transform: translate(50px, -130px) rotate(-300deg) scale(1);
@@ -177,7 +177,7 @@
   position: absolute;
   z-index: 4;
   left: calc(50% - 165px);
-  bottom: 10px;
+  bottom: -12px; /* the sprite's cut-off bottom edge sits below the field */
   width: 192px;
   height: 162px;
   background-repeat: no-repeat;
