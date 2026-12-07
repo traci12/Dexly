@@ -78,8 +78,10 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     zUsed: false,
     bond, // Battle Bond: { id, name, stats } of the form it becomes (Ash-Greninja), or null
     bonded: false,
-    gmax, // its Gigantamax (lib/gmax.js: { id, move, type, fx }) when it holds Max Soup, or null
+    gmax, // its Gigantamax (lib/gmax.js: { id, move, type, fx }) when it holds Max Soup, or null — it can
+    // Gigantamax once per battle
     dynamax: null, // { turns } left while Gigantamaxed
+    gmaxUsed: false,
     critBoost: 1,
     protecting: false, // Max Guard this turn
     burning: 0, // turns left of a G-Max Move's lingering damage (G-Max Wildfire…)
@@ -103,23 +105,6 @@ export function createBattle({ partner, wild, chart, mods = {} }) {
     runs: 0,
     turn: 0,
     over: null, // 'won' | 'lost' | 'ran' | 'caught'
-  }
-}
-
-/**
- * Your partner Gigantamaxes (at the start of a battle, holding Max Soup): HP doubles and its moves
- * become Max Moves for GMAX_TURNS of its moves. Returns { battle, events } like resolveTurn.
- */
-export function gigantamax(state) {
-  const battle = { ...state, me: structuredClone(state.me) }
-  const { me } = battle
-  if (!me.gmax || me.dynamax) return { battle: state, events: [] }
-  me.dynamax = { turns: GMAX_TURNS }
-  me.hp *= 2
-  me.maxHp *= 2
-  return {
-    battle,
-    events: [{ by: 'partner', kind: 'gmax', formId: me.gmax.id, m: 1, crit: false, hpPartner: hpPct(me), hpWild: hpPct(battle.foe), faint: null, text: `${me.name} Gigantamaxed!` }],
   }
 }
 
@@ -237,6 +222,15 @@ export function resolveTurn(state, action, random = Math.random) {
   let myMove = me.moves[action.move]?.ppLeft > 0 ? me.moves[action.move] : me.moves.some((m) => m.ppLeft > 0) ? me.moves.find((m) => m.ppLeft > 0) : { ...STRUGGLE }
   if (myMove.id === 'struggle') push({ by: 'partner', kind: 'info', text: `${me.name} has no moves left!` })
 
+  // Gigantamax (holding Max Soup, once per battle, when you choose it): HP doubles and its moves
+  // become Max Moves for GMAX_TURNS of its moves, this one included
+  if (action.gmax && me.gmax && !me.gmaxUsed && !me.dynamax && action.move !== undefined) {
+    me.gmaxUsed = true
+    me.dynamax = { turns: GMAX_TURNS }
+    me.hp *= 2
+    me.maxHp *= 2
+    push({ by: 'partner', kind: 'gmax', formId: me.gmax.id, text: `${me.name} Gigantamaxed!` })
+  }
   // Gigantamaxed: the move becomes its Max Move (its PP goes down as usual)
   if (me.dynamax && action.move !== undefined && myMove.id !== 'struggle') {
     if (myMove.ppLeft > 0) myMove.ppLeft -= 1

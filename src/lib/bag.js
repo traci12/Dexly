@@ -68,7 +68,7 @@ export const ITEMS = {
     effect: 'max-soup',
     sprite: 'max-mushrooms',
     about:
-      'Event item (Mystery Gift only). Held: a Pokémon with a Gigantamax form Gigantamaxes at the start of a battle, for 3 moves.',
+      'Event item (Mystery Gift only). Held: a Pokémon with a Gigantamax form can Gigantamax once per battle (the Gigantamax button), for 3 moves.',
   },
   'ability-capsule': {
     name: 'Ability Capsule',

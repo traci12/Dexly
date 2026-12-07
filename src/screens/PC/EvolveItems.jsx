@@ -1,7 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import useBag from '../../hooks/useBag.js'
-import useBox from '../../hooks/useBox.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { EVOLUTION_KINDS, ITEMS, itemSprite, ALL_ITEMS, spendItem } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
@@ -37,7 +36,6 @@ const useScene = () =>
  */
 export default function EvolveItems({ partner }) {
   const bag = useBag()
-  const box = useBox()
   const [dexStats, setDexStats] = useState(savedDexStats)
   const playing = useScene()
 
@@ -51,7 +49,8 @@ export default function EvolveItems({ partner }) {
     }
   }, [])
 
-  const yours = [{ where: 'partner', p: partner }, ...box.map((p, i) => ({ where: i, p }))]
+  // only for your partner: the items that would evolve it (to evolve one in your Box, make it your partner)
+  const yours = [{ where: 'partner', p: partner }]
   // (a regional form evolves into its region's form when there is one; special forms — Pikachu
   // in a Cap, Partner Eevee… — never evolve)
   const evolutionWith = (item, p) =>
@@ -60,7 +59,7 @@ export default function EvolveItems({ partner }) {
       ITEMS[item].kind === 'cable' ? tradeEvolution(dexStats, p.id) : itemEvolution(dexStats, p.id, item),
       p.form,
     )
-  // only items one of your Pokémon can use right now (none: the section is hidden)
+  // only items your partner can use right now (none: the section is hidden)
   const items = ALL_ITEMS.filter(
     (id) => EVOLUTION_KINDS.has(ITEMS[id].kind) && bag.items[id] && yours.some(({ p }) => evolutionWith(id, p)),
   )
@@ -110,7 +109,6 @@ export default function EvolveItems({ partner }) {
               >
                 <img src={front(p.form ?? p.id, p.shiny)} alt="" width="40" height="40" />
                 {partnerName(p)} → {evo.label ?? evo.name}
-                {where === 'partner' && <small>Partner</small>}
               </button>
             ))}
           </div>

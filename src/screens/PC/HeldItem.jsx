@@ -20,7 +20,7 @@ export default function HeldItem({ partner }) {
   const note = (id) => {
     const item = ITEMS[id]
     if (item.kind === 'mega') return item.species === partner.id && !partner.form ? 'Can Mega Evolve!' : `Not for ${name}`
-    if (item.effect === 'max-soup') return gmaxOf(partner) ? 'Can Gigantamax! (for 3 moves, at the start of a battle)' : `${name} has no Gigantamax form`
+    if (item.effect === 'max-soup') return gmaxOf(partner) ? 'Can Gigantamax! (once per battle, for 3 moves)' : `${name} has no Gigantamax form`
     return item.about.replace(/^Held: /, '')
   }
 

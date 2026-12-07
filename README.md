@@ -246,8 +246,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   or `pokemon.abilitySlot`). Out now: **Pikachu in a Cap (Lv. 50) holding Pikashunium Z**
   (Thunderbolt, Quick Attack, Iron Tail, Electro Ball). Only the original Pikachu and Eevee
   evolve: Pikachu in a Cap, Cosplay Pikachu, Partner Pikachu / Eevee and other special forms don't,
-  and evolution items aren't offered for them (the PC Box only lists items one of your Pokémon
-  can use right now), **Mewtwo
+  and evolution items aren't offered for them. The PC Box only lists the evolution items your
+  partner can use right now (to evolve a Pokémon in your Box, make it your partner first), **Mewtwo
   (Lv. 70) with its hidden ability Unnerve, Mewtwonite X and Mewtwonite Y** — give it either stone
   to Mega Evolve into Mega Mewtwo X or Y — **Kubfu (Lv. 30) holding Max Soup, with the Scroll of
   Darkness and the Scroll of Waters** (use either from the PC Box: Darkness → Single Strike Urshifu,
@@ -257,9 +257,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Blastoise, Butterfree, Pikachu, Meowth, Machamp, Gengar, Kingler, Lapras, Eevee, Snorlax,
   Garbodor, Melmetal, the Galar starters, Corviknight, Orbeetle, Drednaw, Coalossal, Flapple,
   Appletun, Sandaconda, Toxtricity, Centiskorch, Hatterene, Grimmsnarl, Alcremie, Copperajah,
-  Duraludon, both Urshifu) holding **Max Soup** (event item) Gigantamaxes by itself when a battle
-  starts: the sky turns red, Dynamax clouds roll in, energy pours down and it bursts out as its huge
-  Gigantamax form with a red glow (`components/GigantamaxEffect.jsx`, `sfxGigantamax`: rumble, red
+  Duraludon, both Urshifu) holding **Max Soup** (event item) gets a **Gigantamax** button in battle
+  (with the Gigantamax mark, `components/GigantamaxIcon.jsx`; once per battle): turn it on — the
+  move buttons show their Max Moves — and pick a move. It Gigantamaxes first: the sky turns red, Dynamax clouds roll in, energy pours down and it bursts out as its huge
+  Gigantamax form (its back sprite, like your other Pokémon) with a red glow (`components/GigantamaxEffect.jsx`, `sfxGigantamax`: rumble, red
   lightning, rising roar, colossal boom). Its HP doubles and its moves become **Max Moves** (Max
   Flare, Max Geyser… with the games' power and stat effects), its own type's moves its **G-Max
   Move** (G-Max Wildfire, Gold Rush, Rapid Flow… with their effects: lingering flames / vines /

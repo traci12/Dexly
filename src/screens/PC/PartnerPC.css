@@ -2286,6 +2286,15 @@
   color: #3b0a10;
 }
 
+.power-btn--gmax {
+  background: linear-gradient(135deg, #ff4d82, #b3093f 70%, #6a0425);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.power-btn--gmax.is-on {
+  box-shadow: 0 0 0 3px #fff, 0 0 18px 4px #ff3b78;
+}
+
 .power-btn.is-on {
   box-shadow: 0 0 0 3px #fff, 0 0 18px 4px #ffd23f;
   animation: power-pulse 0.9s ease-in-out infinite alternate;
