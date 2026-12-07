@@ -88,8 +88,14 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Partner levels & Adventure** (PC → Adventure): your partner starts at Lv. 3 (EXP to the next
   level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
   Paldea, Hisui) and scan with the **DexNav** (`screens/PC/DexNavScan.jsx`, like Omega Ruby /
-  Alpha Sapphire): the whole field turns into a top-down map of the region — grass, tall grass, a
-  lake, trees and a path in the region's colours (darker at night) — with some of the region's
+  Alpha Sapphire): the whole field turns into a top-down map of the region — its battle scene's
+  landmarks seen from above, in its colours (darker at night): Kanto's sea, red-roofed town, cave
+  and forests; Johto's crop rows, Bell Tower, red gate and autumn trees; Hoenn's smoking volcano,
+  rainforest, beach and palms; Sinnoh's snowy Mount Coronet, frozen pond, snow-capped pines and
+  falling snow; misty Hisui's marsh reeds, dark pines and old gate; Unova's city blocks with lit
+  windows, river and red bridge; Kalos's lattice tower, domes and flower fields; Alola's turquoise
+  sea, beach, palms and island; Galar's stadium, smoking factory and stone walls; Paldea's giant
+  crater, terracotta roofs and olive trees — plus tall grass and paths — with some of the region's
   Pokémon wandering about; a magnifying glass with a red reticle searches the map, pauses, and locks
   onto the one you'll meet (or onto empty grass if there's nothing). Then a wild Pokémon from that
   region appears (Hisui uses

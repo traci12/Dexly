@@ -4812,3 +4812,39 @@
       0 0;
   }
 }
+
+/* DexNav map details: volcano / chimney smoke drifts, snow falls, Hisui's mist breathes */
+.dexnav__smoke {
+  animation: dexnav-smoke 2.4s ease-in-out infinite;
+}
+
+.dexnav__snow {
+  animation: dexnav-snow 2.4s linear infinite;
+}
+
+.dexnav__mist {
+  animation: dexnav-mist 3s ease-in-out infinite;
+}
+
+@keyframes dexnav-mist {
+  0%,
+  100% {
+    opacity: 0.14;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes dexnav-smoke {
+  50% {
+    transform: translate(4px, -4px);
+    opacity: 0.55;
+  }
+}
+
+@keyframes dexnav-snow {
+  to {
+    transform: translate(-6px, 40px);
+  }
+}
