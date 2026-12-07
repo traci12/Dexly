@@ -389,6 +389,10 @@ export default function Adventure({ partner, items }) {
   const [wildGiant, setWildGiant] = useState(false)
   const [wildTera, setWildTera] = useState(null)
   const team = useTeam()
+  // the Pokémon fighting now (your partner — or, in a Trainer battle, the team member out) and
+  // its Mega form: read when an effect plays (they change during a turn)
+  const activeRef = useRef(null)
+  const megaRef = useRef(null)
   // Mega Evolution / Z-Move: armed for your next move; the Mega's sprite once it happens
   const [megaArmed, setMegaArmed] = useState(null) // which Mega Evolution is on (its index: Mega X / Y), or null
   const [gmaxArmed, setGmaxArmed] = useState(false)
@@ -508,6 +512,14 @@ export default function Adventure({ partner, items }) {
   const ready = Boolean(dexStats && items)
   // a regional form looks and fights as that form (Alolan Rattata is Dark/Normal…)
   const look = partner.form ?? partner.id
+  useEffect(() => {
+    activeRef.current = shown?.speciesId ? shown : null
+  }, [shown])
+  useEffect(() => {
+    megaRef.current = megaLook
+  }, [megaLook])
+  // who's fighting: { id (its sprite), speciesId, shiny }
+  const fighting = () => activeRef.current ?? { id: look, speciesId: partner.id, shiny: partner.shiny }
   // what it holds (up to 6 items, all working at once)
   const heldItems = heldIds(partner).map((id) => ({ id, ...ITEMS[id] }))
   const holds = (effect) => heldItems.some((i) => i.effect === effect)
@@ -591,8 +603,10 @@ export default function Adventure({ partner, items }) {
       return { id: regionalFormOf(dexStats, item.id, region) ?? item.id, ...spot() }
     })
     // Trainers about (0–2): the DexNav may lock onto one — then it's a Trainer battle
+    // (their Pokémon's levels are around your team's average level — your partner's, with no team)
+    const teamLevel = Math.round(myTeam.reduce((sum, p) => sum + p.level, 0) / myTeam.length)
     const trainers = Array.from({ length: roll() < 0.55 ? (roll() < 0.35 ? 2 : 1) : 0 }, () => ({
-      trainer: makeTrainer({ region, partner, items, dexStats, random: roll }),
+      trainer: makeTrainer({ region, partner: { ...partner, level: teamLevel }, items, dexStats, random: roll }),
       ...spot(),
     }))
     const trainerTarget = trainers.length && roll() < 0.35 ? trainers[0] : null
@@ -781,6 +795,7 @@ export default function Adventure({ partner, items }) {
     setWildGiant(false)
     setWildTera(null)
     setHp({ partner: 100, wild: 100 })
+    activeRef.current = specs[0].display
     setShown(specs[0].display)
     setWild(foes[0].display)
     say(`${t.name} sent out ${foes[0].name}! Go, ${specs[0].name}!`)
@@ -1000,6 +1015,8 @@ export default function Adventure({ partner, items }) {
     if (event.kind === 'switch') {
       const info = event.info
       if (event.sendOut === 'partner') {
+        activeRef.current = info
+        megaRef.current = info.megaId ?? null
         setShown(info)
         setMegaLook(info.megaId ?? null)
         setGiant(false)
@@ -1073,7 +1090,7 @@ export default function Adventure({ partner, items }) {
           setStatFx({ on: 'partner', up: true })
         }, MEGA_BURST)
         // the Mega form's cry once it's revealed
-        later(() => cry(event.megaId, partner.id), MEGA_BURST + 350)
+        later(() => cry(event.megaId, fighting().speciesId), MEGA_BURST + 350)
         later(() => setStatFx(null), MEGA_BURST + 900)
         later(() => setMegaFx(null), MEGA_DURATION + 100)
         break
@@ -1084,7 +1101,7 @@ export default function Adventure({ partner, items }) {
         sfxStyle(event.style)
         buzzPhone(event.style === 'strong' ? [120] : [30, 40, 30])
         // it cries out as its face fills the screen (deeper for Strong, quicker for Agile)
-        later(() => cry(megaLook ?? look, partner.id, { volume: 1.2, rate: event.style === 'strong' ? 0.92 : 1.08 }), 380)
+        later(() => cry(megaRef.current ?? fighting().id, fighting().speciesId, { volume: 1.2, rate: event.style === 'strong' ? 0.92 : 1.08 }), 380)
         break
       case 'shift':
         // Tera Shift: crystal light gathers and shatters, revealing its Terastal Form
@@ -1095,7 +1112,7 @@ export default function Adventure({ partner, items }) {
           setMegaLook(event.formId)
           buzzPhone([150])
           setStatFx({ on: 'partner', up: true })
-          cry(event.formId, partner.id, { volume: 1.2 })
+          cry(event.formId, fighting().speciesId, { volume: 1.2 })
         }, TERA_BURST)
         later(() => setStatFx(null), TERA_BURST + 900)
         later(() => setTeraFx(null), TERA_DURATION + 100)
@@ -1110,7 +1127,7 @@ export default function Adventure({ partner, items }) {
           setTeraOn(event.teraType)
           buzzPhone([150])
           setStatFx({ on: 'partner', up: true })
-          cry(event.formId ?? look, partner.id, { volume: 1.2 })
+          cry(event.formId ?? megaRef.current ?? fighting().id, fighting().speciesId, { volume: 1.2 })
         }, TERA_BURST)
         later(() => setStatFx(null), TERA_BURST + 900)
         later(() => setTeraFx(null), TERA_DURATION + 100)
@@ -1126,7 +1143,7 @@ export default function Adventure({ partner, items }) {
           setGiant(true)
           buzzPhone([300])
           // its Gigantamax roar: its cry, deep and booming
-          cry(event.formId ?? look, partner.id, { rate: 0.72, echo: true, volume: 1.4 })
+          cry(event.formId ?? megaRef.current ?? fighting().id, fighting().speciesId, { rate: 0.72, echo: true, volume: 1.4 })
         }, GMAX_BURST)
         later(() => setGmaxFx(null), GMAX_DURATION + 100)
         break
@@ -1152,14 +1169,14 @@ export default function Adventure({ partner, items }) {
           setStatFx({ on: 'partner', up: true })
         }, BOND_BURST)
         // Ash-Greninja's cry once it's revealed
-        later(() => cry(event.formId, partner.id, { volume: 1.2 }), BOND_BURST + 300)
+        later(() => cry(event.formId, fighting().speciesId, { volume: 1.2 }), BOND_BURST + 300)
         later(() => setStatFx(null), BOND_BURST + 900)
         later(() => setBondFx(null), BOND_DURATION + 100)
         break
       case 'zmove':
         sfxZPower()
         // it cries out as it gathers its Z-Power
-        later(() => cry(look, partner.id, { volume: 1.2 }), 250)
+        later(() => cry(megaRef.current ?? fighting().id, fighting().speciesId, { volume: 1.2 }), 250)
         buzzPhone([40, 30, 40, 30, 200])
         setZFlash(event.moveType)
         later(() => setZFlash(null), 1300)
@@ -1447,8 +1464,8 @@ export default function Adventure({ partner, items }) {
           <StyleCutIn
             key={styleFx.key}
             style={styleFx.style}
-            art={artwork(megaLook ?? look, partner.shiny)}
-            fallback={artwork(partner.id, partner.shiny)}
+            art={artwork(megaLook ?? shown?.id ?? look, shown?.shiny ?? partner.shiny)}
+            fallback={artwork(shown?.speciesId ?? partner.id, shown?.shiny ?? partner.shiny)}
             name={name}
           />
         )}
@@ -1588,7 +1605,7 @@ export default function Adventure({ partner, items }) {
         <div className="field__box field__box--partner">
           {abilityFx?.on === 'partner' && <AbilityPopup key={abilityFx.key} who={shown?.name ?? name} name={abilityFx.name} side="partner" />}
           <span className="field__name">
-            {shown?.name ?? name} <span title={mood.label}>{mood.emoji}</span>
+            {shown?.name ?? name} {!fight?.trainer && <span title={mood.label}>{mood.emoji}</span>}
             {fight && cond.partner && <StatusBadge status={cond.partner} />}
           </span>
           <span className="field__lv">Lv. {shown?.level ?? partner.level}</span>
@@ -1987,14 +2004,11 @@ export default function Adventure({ partner, items }) {
                   </span>
                 ))}
               </div>
-              {team.length === 0 && <p className="battle-bag__empty">No team set — your partner battles alone. Set your team in PC → Team!</p>}
+              {team.length === 0 && <p className="battle-bag__empty">No team set — your partner battles alone.</p>}
               <div className="trainer-prep__actions">
                 <button type="button" className="adventure__go" onClick={trainerBattle} data-sfx="off" disabled={!ready}>
                   Battle!
                 </button>
-                <a className="adventure__run trainer-prep__change" href="#/team">
-                  Change team
-                </a>
                 <button
                   type="button"
                   className="adventure__run"

@@ -7,7 +7,7 @@ import { formatName } from './pokeapi.js'
 import { abilityList, wildAbilitySlot } from './abilities.js'
 
 // Trainers you meet in the Adventure (the DexNav spots them). Each has a team of 3–6 Pokémon from
-// the region, around your partner's level, and now and then holds what powers up a battle: a Mega
+// the region, around your team's average level, and now and then holds what powers up a battle: a Mega
 // Stone, Max Soup (Gigantamax), a Z-Crystal, a Tera Shard, or the Seed of Mastery (Hisuian
 // Pokémon). Ace Trainers and Veterans are tougher: higher levels and more gimmicks.
 // Beating a Trainer wins a lot of Poké Dollars (and nothing else).
@@ -102,7 +102,7 @@ function heldFor(speciesId, form, types, dexStats, tough, random) {
 
 /**
  * A Trainer for `region`: { key, cls, title, name, team: [{ speciesId, form, shape, name, level, types, held, abilitySlot }] }.
- * `items`: the Pokédex list; `partner`: yours (levels are around its level).
+ * `items`: the Pokédex list; `partner`: { level } — levels are around it (your team's average level).
  */
 export function makeTrainer({ region, partner, items, dexStats, random = Math.random }) {
   const cls = pick(TRAINER_CLASSES, random)

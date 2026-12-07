@@ -114,12 +114,14 @@ search by name or number and filter by generation. Each Pokémon's page has:
   now and then — Youngsters, Lasses, Hikers, Pokémon Rangers, Ace Trainers and Veterans, drawn on
   the map. When the magnifying glass locks onto one, it's a **Trainer battle**; Trainers it spotted
   besides a wild Pokémon show as "Trainers nearby — tap to battle". Each Trainer has **3–6
-  Pokémon** from the region (any stage, around your partner's level — Ace Trainers and Veterans
-  higher), which may hold a **Mega Stone, Max Soup, a Z-Crystal, a Tera Shard or the Seed of
+  Pokémon** from the region (any stage, around your team's average level — your partner's if you
+  have no team; Ace Trainers and Veterans higher), which may hold a **Mega Stone, Max Soup, a Z-Crystal, a Tera Shard or the Seed of
   Mastery** — and the Trainer uses them: it Mega Evolves, Gigantamaxes, Terastallizes, unleashes
   Z-Moves and fights in Strong Style (each side once per battle). Before the battle you see the
-  Trainer, its number of Pokémon and the prize, and **your team** (My Team, or your partner alone
-  if it's empty) — **Change team** goes to PC → Team. In battle your team fights one at a time:
+  Trainer, its number of Pokémon and the prize, and **your team** that will battle (My Team, or your
+  partner alone if it's empty). In battle your team fights one at a time — and the Pokémon out is
+  the one that Mega Evolves, Gigantamaxes, uses its Z-Move, Terastallizes and fights in Strong or
+  Agile Style, with its own held items (its cut-scenes, cries and art):
   **Pokémon** switches (it takes your turn), and when one faints you choose the next; each side's
   Poké Balls show who's left. No running, no catching, no EXP — but winning pays **a lot of Poké
   Dollars** (₽10,000 + ₽200 per level of the Trainer's Pokémon).
