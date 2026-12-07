@@ -113,14 +113,15 @@
       "id": "shiny-gyarados-master-ball-2026",
       "code": "REDGYARADOS",
       "title": "Shiny Gyarados with a Master Ball",
-      "message": "A shiny red Gyarados arrived holding a Master Ball! Take the Master Ball from Gyarados in the PC Box and it goes to your Bag. Throw it in battle to catch any wild Pokémon without fail.",
+      "message": "A shiny red Gyarados with its hidden ability, Moxie, arrived holding a Master Ball! Take the Master Ball from Gyarados in the PC Box and it goes to your Bag. Throw it in battle to catch any wild Pokémon without fail.",
       "pokemon": {
         "id": 130,
         "species": "Gyarados",
         "level": 50,
         "shiny": true,
         "held": "master-ball",
-        "moves": ["waterfall", "ice-fang", "dragon-dance", "crunch"]
+        "moves": ["waterfall", "ice-fang", "dragon-dance", "crunch"],
+        "ability": "hidden"
       },
       "from": "2026-12-07",
       "until": null
