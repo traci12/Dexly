@@ -30,3 +30,29 @@
 .field.is-thundering {
   animation: field-quake 0.08s linear 1.86s 12;
 }
+
+/* a ground-shaking move (Earthquake…) rumbles the field as it lands */
+.field.is-rumbling {
+  animation: field-quake 0.08s linear 0.46s 7;
+}
+
+/* contact moves: the Pokémon lunges at its foe and springs back */
+.field__partner.is-lunge {
+  animation: lunge-up 620ms cubic-bezier(0.5, 0, 0.5, 1) both;
+}
+
+.field__wild.is-lunge {
+  animation: lunge-down 620ms cubic-bezier(0.5, 0, 0.5, 1) both;
+}
+
+@keyframes lunge-up {
+  55% {
+    transform: translate(48px, -40px);
+  }
+}
+
+@keyframes lunge-down {
+  55% {
+    transform: translate(-48px, 40px);
+  }
+}

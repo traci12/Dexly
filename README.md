@@ -218,6 +218,20 @@ search by name or number and filter by generation. Each Pokémon's page has:
     around your partner (its Mega Stone glowing above it) and bursts to reveal the Mega form with the
     Mega Stone shining above — with its own
     soundtrack (Key Stone chime, rising arpeggio and chord, burst fanfare: `sfxMegaEvolve`). Regional forms can't Mega Evolve.
+- **Move animations & sounds** (`lib/moveFx.js`, `components/MoveEffect.jsx`, `sfxMove`): every
+  move — yours and the wild Pokémon's — plays its own animation and sound before it lands, worked
+  out from its name, type and category. Contact moves lunge at the foe and land as a type-coloured
+  burst, a fist (punches), a foot (kicks), claw marks (slashes, claws, cuts), snapping jaws (bites,
+  fangs) or a flurry of hits (multi-hit moves); special moves travel as a stream of flames, water,
+  leaves, ice shards, wind or sparkles, a ball (Shadow Ball, Sludge Bomb, Electro Ball…), a beam
+  (Ice Beam, Solar Beam, Flash Cannon…), a lightning bolt, sound waves and notes (Hyper Voice, Bug
+  Buzz, Growl…), things falling from the sky (Thunder, Blizzard, Rock Slide) or bursting from the
+  ground (Earthquake shakes the field, Stone Edge); draining moves pull green orbs back to the user;
+  status moves glow on the user with rising arrows or healing crosses, or roll waves at the foe
+  with sinking arrows. Each has its own sound: a whoosh, a charging ball, a humming beam, crackles,
+  chirps, a rumble — with its type's flavour (roaring fire, splashing water, buzzing bugs, chiming
+  ice…) and how it lands (a punch thud, claw swishes, a crunch, a quake). The damage, HP and stat
+  changes show when it lands.
 - **Mystery Gift** (PC → Gifts, `lib/mysteryGift.js`): **Get via Internet** connects and fetches
   the gift list fresh from Dexly's site (`public/mystery-gifts.json` — add a gift there and it
   goes out without an app update; `from`/`until` dates optional). Each gift can be received

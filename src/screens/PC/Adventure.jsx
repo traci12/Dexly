@@ -10,6 +10,7 @@ import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
 import { zFits, zMatches, zMoveFor } from '../../lib/held.js'
+import { moveStyle } from '../../lib/moveFx.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
 import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
@@ -52,6 +53,7 @@ import {
   sfxBreakFree,
   sfxCaught,
   sfxThrow,
+  sfxMove,
   sfxZMove,
   sfxZPower,
   sfxLearn,
@@ -67,6 +69,7 @@ import { loadTypeChart } from '../../lib/teamAnalysis.js'
 import { typeStyle } from '../../lib/types.js'
 import CategoryIcon from '../../components/CategoryIcon.jsx'
 import MegaEvolveEffect, { MEGA_BURST, MEGA_DURATION } from '../../components/MegaEvolveEffect.jsx'
+import MoveEffect from '../../components/MoveEffect.jsx'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
 import RegionScene from './RegionScene.jsx'
 
@@ -194,6 +197,8 @@ export default function Adventure({ partner, items }) {
   const [megaLook, setMegaLook] = useState(null)
   const [zFlash, setZFlash] = useState(null)
   const [megaFx, setMegaFx] = useState(null) // the Mega Evolution scene playing (a key)
+  const [moveFx, setMoveFx] = useState(null) // { anim, by, key, quake }: a move's animation
+  const [lunge, setLunge] = useState(null) // who's lunging at the other
   const [zEffect, setZEffect] = useState(null) // { type, key }: the Z-Move's own animation
   const [learning, setLearning] = useState(null) // new moves waiting for you to pick what to forget
   const [newMoves, setNewMoves] = useState([]) // just learned (highlighted)
@@ -389,6 +394,24 @@ export default function Adventure({ partner, items }) {
   // Show one thing that happened in a turn: the message, HP, a hit, a sound.
   const showEvent = (event) => {
     say(event.text)
+    // every move plays its own animation and sound first; what it does shows when it lands
+    if (event.anim) {
+      const style = moveStyle(event.anim)
+      setMoveFx({ anim: event.anim, by: event.by, key: roll(), quake: style.impact === 'quake' })
+      later(() => setMoveFx(null), style.length + 100)
+      sfxMove(style)
+      if (style.travel === 'lunge') {
+        setLunge(event.by)
+        later(() => setLunge(null), style.strike + 260)
+      }
+      later(() => land(event), style.strike)
+      return
+    }
+    land(event)
+  }
+
+  // …and what it did: HP, a hit, a sound
+  const land = (event) => {
     // a Z-Move's damage shows when it strikes, after its build-up
     if (event.zMove) later(() => setHp({ partner: event.hpPartner, wild: event.hpWild }), zStrikeAt(event))
     else setHp({ partner: event.hpPartner, wild: event.hpWild })
@@ -497,7 +520,9 @@ export default function Adventure({ partner, items }) {
       at +=
         event.kind === 'mega'
           ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
-          : event.zMove
+          : event.anim
+            ? eventMs(event.text) + moveStyle(event.anim).strike
+            : event.zMove
             ? Math.max(zStrikeAt(event) + 1500, eventMs(event.text))
             : event.kind === 'zmove'
               ? Math.max(1700, eventMs(event.text))
@@ -660,7 +685,7 @@ export default function Adventure({ partner, items }) {
       </div>
 
       {/* The field: wild Pokémon top-right, your partner (from behind) bottom-left */}
-      <div className={`field is-${phase}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}${zEffect?.type === 'pikashunium' ? ' is-thundering' : ''}`}>
+      <div className={`field is-${phase}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}${zEffect?.type === 'pikashunium' ? ' is-thundering' : ''}${moveFx?.quake ? ' is-rumbling' : ''}`}>
         <span className="field__region">
           {regionName}
           {/* your device's clock: some Pokémon only evolve by day or at night */}
@@ -671,6 +696,7 @@ export default function Adventure({ partner, items }) {
 
         <RegionScene region={region} time={daytime} />
         {zFlash && <span className="field__zflash" style={{ '--type-color': typeStyle(zFlash).background }} aria-hidden="true" />}
+        {moveFx && <MoveEffect anim={moveFx.anim} by={moveFx.by} playKey={moveFx.key} />}
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
         {megaFx && <MegaEvolveEffect playKey={megaFx} icon={heldItem ? itemSprite(heldItem.id) : null} />}
 
@@ -749,7 +775,7 @@ export default function Adventure({ partner, items }) {
             </div>
             <img
               key={wild.shape}
-              className={`field__wild${hit === 'wild' ? ' is-hit' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
+              className={`field__wild${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
               src={front(wild.shape)}
               style={sizeStyle(spriteHeight(heights, wild.item.id, false))}
               alt={wild.name}
@@ -768,7 +794,7 @@ export default function Adventure({ partner, items }) {
         ) : (
           <img
             key={shown?.id ?? megaLook ?? look}
-            className={`field__partner${hit === 'partner' ? ' is-hit' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            className={`field__partner${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(shown?.id ?? megaLook ?? look)}
             style={sizeStyle(spriteHeight(heights, partner.id, true))}
             alt={shown?.name ?? name}

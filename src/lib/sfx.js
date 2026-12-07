@@ -488,6 +488,116 @@ export function sfxZMove(type) {
   tone(ctx, { type: 'sine', from: 90, to: 35, at: 1.1, length: 0.7, volume: 0.2 })
 }
 
+// ---------- Moves ----------
+
+// a type's own little sound, layered on its moves
+const TYPE_SOUND = {
+  fire: (ctx, at, len) => noiseHit(ctx, { at, length: len, from: 1400, to: 300, volume: 0.22 }),
+  water: (ctx, at, len) => noiseHit(ctx, { at, length: len, from: 600, to: 2600, type: 'bandpass', q: 3, volume: 0.2 }),
+  electric: (ctx, at, len) => {
+    for (let i = 0; i * 0.07 < len; i++) noiseHit(ctx, { at: at + i * 0.07, length: 0.05, from: 9000, to: 2500, type: 'highpass', volume: 0.13 })
+    tone(ctx, { type: 'sawtooth', from: 1200, to: 300, at, length: len, volume: 0.04 })
+  },
+  grass: (ctx, at, len) => noiseHit(ctx, { at, length: len, from: 3000, to: 6000, type: 'highpass', volume: 0.1 }),
+  ice: (ctx, at, len) => {
+    for (let i = 0; i < 4; i++) tone(ctx, { type: 'sine', from: 2200 + i * 330, at: at + (i * len) / 4, length: 0.18, volume: 0.035 })
+  },
+  fighting: (ctx, at) => noiseHit(ctx, { at, length: 0.12, from: 1200, to: 3000, type: 'bandpass', q: 2, volume: 0.14 }),
+  poison: (ctx, at, len) => {
+    for (let i = 0; i < 4; i++) tone(ctx, { type: 'sine', from: 260 + i * 90, to: 700, at: at + (i * len) / 4, length: 0.1, volume: 0.045 })
+  },
+  ground: (ctx, at, len) => tone(ctx, { type: 'sine', from: 70, to: 40, at, length: len, volume: 0.12 }),
+  flying: (ctx, at, len) => noiseHit(ctx, { at, length: len, from: 500, to: 3500, type: 'bandpass', q: 2, volume: 0.18 }),
+  psychic: (ctx, at, len) => {
+    tone(ctx, { type: 'sine', from: 500, to: 1100, at, length: len, volume: 0.05 })
+    tone(ctx, { type: 'sine', from: 510, to: 1080, at, length: len, volume: 0.05 })
+  },
+  bug: (ctx, at, len) => {
+    for (let i = 0; i * 0.06 < len; i++) tone(ctx, { type: 'square', from: 820 + (i % 2) * 90, at: at + i * 0.06, length: 0.04, volume: 0.025 })
+  },
+  rock: (ctx, at, len) => noiseHit(ctx, { at: at + len * 0.6, length: 0.25, from: 1200, to: 80, volume: 0.28 }),
+  ghost: (ctx, at, len) => {
+    tone(ctx, { type: 'sine', from: 420, to: 200, at, length: len, volume: 0.05 })
+    tone(ctx, { type: 'sine', from: 432, to: 196, at, length: len, volume: 0.05 })
+  },
+  dragon: (ctx, at, len) => tone(ctx, { type: 'sawtooth', from: 110, to: 220, at, length: len, volume: 0.07 }),
+  dark: (ctx, at, len) => tone(ctx, { type: 'triangle', from: 180, to: 70, at, length: len, volume: 0.09 }),
+  steel: (ctx, at) => tone(ctx, { type: 'square', from: 1300, to: 1250, at, length: 0.25, volume: 0.03 }),
+  fairy: (ctx, at, len) => tune(ctx, [[88, 1], [91, 1], [96, 2]], { beat: Math.min(0.08, len / 4), type: 'triangle', volume: 0.04, at }),
+  normal: (ctx, at, len) => noiseHit(ctx, { at, length: len, from: 700, to: 2400, type: 'bandpass', q: 1.5, volume: 0.12 }),
+}
+
+/**
+ * A move's own sound (style from lib/moveFx.js): how it travels (a whoosh, a charging ball, a
+ * humming beam, crackling lightning, sound waves…), its type's flavour, and how it lands (a punch
+ * thud, a claw swish, a crunch, a quake…). The hit itself is sfxHit, when it lands.
+ */
+export function sfxMove(style) {
+  const ctx = out()
+  if (!ctx) return
+  const strike = style.strike / 1000
+  switch (style.travel) {
+    case 'lunge':
+      noiseHit(ctx, { length: strike, from: 400, to: 3000, type: 'bandpass', q: 1.5, volume: 0.16 })
+      break
+    case 'orb':
+      tone(ctx, { type: 'sine', from: 300, to: 900, length: strike * 0.5, volume: 0.06 })
+      noiseHit(ctx, { at: strike * 0.3, length: strike * 0.7, from: 600, to: 3000, type: 'bandpass', q: 2, volume: 0.14 })
+      break
+    case 'beam':
+      tone(ctx, { type: 'sawtooth', from: 220, to: 880, length: strike + 0.2, volume: 0.05 })
+      tone(ctx, { type: 'square', from: 1760, to: 1500, length: strike + 0.2, volume: 0.02 })
+      break
+    case 'bolt':
+      noiseHit(ctx, { length: 0.3, from: 9000, to: 1500, type: 'highpass', volume: 0.25 })
+      tone(ctx, { type: 'sawtooth', from: 2000, to: 150, length: 0.28, volume: 0.06 })
+      break
+    case 'rain':
+      for (let i = 0; i < 5; i++) tone(ctx, { type: 'sine', from: 1400 - i * 120, to: 300, at: i * strike * 0.12, length: strike * 0.5, volume: 0.03 })
+      break
+    case 'rise':
+      tone(ctx, { type: 'sine', from: 60, to: 140, length: strike, volume: 0.12 })
+      noiseHit(ctx, { at: strike * 0.4, length: strike * 0.8, from: 300, to: 1500, volume: 0.22 })
+      break
+    case 'rings':
+      for (let i = 0; i < 4; i++) tone(ctx, { type: style.bit === 'note' ? 'square' : 'sine', from: style.bit === 'note' ? note(72 + i * 4) : 700 - i * 60, at: i * 0.09, length: 0.16, volume: 0.04 })
+      break
+    case 'self':
+      tone(ctx, { type: 'triangle', from: 300, to: 900, length: strike, volume: 0.05 })
+      break
+    case 'drain':
+      tone(ctx, { type: 'sine', from: 900, to: 300, at: strike, length: 0.4, volume: 0.06 })
+      break
+    default:
+  }
+  ;(TYPE_SOUND[style.type] ?? TYPE_SOUND.normal)(ctx, style.travel === 'lunge' ? strike * 0.6 : 0.02, Math.max(0.15, strike))
+  switch (style.impact) {
+    case 'fist':
+    case 'foot':
+      noiseHit(ctx, { at: strike, length: 0.16, from: 900, to: 60, volume: 0.4 })
+      tone(ctx, { type: 'sine', from: 130, to: 50, at: strike, length: 0.18, volume: 0.15 })
+      break
+    case 'slash':
+      for (let i = 0; i < 3; i++) noiseHit(ctx, { at: strike + i * 0.06, length: 0.09, from: 7000, to: 2500, type: 'highpass', volume: 0.2 })
+      break
+    case 'bite':
+      noiseHit(ctx, { at: strike + 0.08, length: 0.12, from: 2500, to: 400, type: 'bandpass', q: 3, volume: 0.32 })
+      tone(ctx, { type: 'square', from: 300, to: 120, at: strike + 0.08, length: 0.08, volume: 0.05 })
+      break
+    case 'multi':
+      for (let i = 1; i < Math.min(5, style.hits); i++) noiseHit(ctx, { at: strike + i * 0.16, length: 0.1, from: 2600, to: 300, volume: 0.28 })
+      break
+    case 'quake':
+      noiseHit(ctx, { at: strike, length: 0.6, from: 400, to: 40, volume: 0.45 })
+      tone(ctx, { type: 'sine', from: 60, to: 30, at: strike, length: 0.6, volume: 0.2 })
+      break
+    case 'sparkle':
+      for (let i = 0; i < 5; i++) tone(ctx, { type: 'sine', from: 2400 + i * 300, at: strike + i * 0.05, length: 0.15, volume: 0.03 })
+      break
+    default:
+  }
+}
+
 // ---------- Catching ----------
 
 /** A Poké Ball is thrown: a whoosh, then it pops open and draws the Pokémon in. */

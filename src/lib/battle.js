@@ -270,7 +270,27 @@ export function resolveTurn(state, action, random = Math.random) {
     }
   }
 
+  // Each move also carries what its animation needs (`anim`, see lib/moveFx.js), on the event
+  // that says it was used — unless it missed, failed or did nothing (Z-Moves have their own).
   function act(by, move) {
+    const start = events.length
+    const user = by === 'partner' ? me : foe
+    doMove(by, move)
+    if (move.zMove) return
+    const used = events.slice(start).find((e) => e.by === by && e.text?.startsWith(`${user.name} used`))
+    if (!used || !['move', 'heal', 'stat-up', 'stat-down'].includes(used.kind)) return
+    used.anim = {
+      id: move.id,
+      type: move.type ?? 'normal',
+      category: move.category === 'status' || !move.power ? 'status' : move.category,
+      self: move.category === 'status' && selfTargeted(move),
+      heal: move.healing > 0,
+      drain: move.drain > 0,
+      hits: used.hits ?? 1,
+    }
+  }
+
+  function doMove(by, move) {
     const user = by === 'partner' ? me : foe
     const target = by === 'partner' ? foe : me
     if (by === 'partner' && random() < battle.disobey) {
@@ -358,7 +378,7 @@ export function resolveTurn(state, action, random = Math.random) {
       m >= 2 ? 'It’s super effective!' : m < 1 ? 'It’s not very effective…' : '',
       landed > 1 ? `It hit ${landed} times!` : '',
     ].filter(Boolean)
-    push({ by, kind: 'move', m, crit: crits > 0, moveType: move.type, zMove: Boolean(move.zMove), zEffect: move.zEffect ?? null, text: `${used} ${notes.join(' ')}`.trim() })
+    push({ by, kind: 'move', m, crit: crits > 0, hits: landed, moveType: move.type, zMove: Boolean(move.zMove), zEffect: move.zEffect ?? null, text: `${used} ${notes.join(' ')}`.trim() })
     if (sash) push({ by, kind: 'info', text: `${target.name} hung on using its Focus Sash!` })
     // a berry when HP falls to half (used up)
     if (effect(target) === 'berry' && !target.itemUsed && target.hp > 0 && target.hp <= target.maxHp / 2) {
