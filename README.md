@@ -243,12 +243,14 @@ search by name or number and filter by generation. Each Pokémon's page has:
   gift that's only for code holders — a gift with a `code` in the JSON isn't listed otherwise.
   Gift Pokémon can be shiny (`pokemon.shiny`) and have a set ability (`pokemon.ability: "hidden"`
   or `pokemon.abilitySlot`). Out now: **Pikachu in a Cap (Lv. 50) holding Pikashunium Z**
-  (Thunderbolt, Quick Attack, Iron Tail, Electro Ball; Pikachu in a Cap can't evolve), **Mewtwo
+  (Thunderbolt, Quick Attack, Iron Tail, Electro Ball). Only the original Pikachu and Eevee
+  evolve: Pikachu in a Cap, Cosplay Pikachu, Partner Pikachu / Eevee and other special forms don't, **Mewtwo
   (Lv. 70) with its hidden ability Unnerve, Mewtwonite X and Mewtwonite Y** — give it either stone
   to Mega Evolve into Mega Mewtwo X or Y — and, with the code **BATTLEBOND**, a **shiny Greninja
   (Lv. 50) with Battle Bond** (Water Shuriken, Night Slash, Aerial Ace, Double Team).
-- **Battle Bond** (Greninja's ability): the first time it lands a hit in a battle, it "became fully
-  charged due to its bond with its Trainer" and turns into **Ash-Greninja** until the battle ends —
+- **Battle Bond** (Greninja's ability): the gift is a regular shiny Greninja; the first time it
+  takes damage in a battle (and stays standing), it "became fully charged due to its bond with its
+  Trainer" and turns into **Ash-Greninja**, changing back to normal when the battle ends —
   Ash-Greninja's stats (Atk 145, Sp. Atk 153, Speed 132) and a Water Shuriken that's 20 power and
   always hits 3 times. Its scene (`components/BattleBondEffect.jsx`): the field dims, a column of
   water spirals up around Greninja, a giant water shuriken forms on its back and the water bursts

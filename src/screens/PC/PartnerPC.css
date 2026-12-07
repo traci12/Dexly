@@ -790,6 +790,7 @@
 }
 
 .field__box--partner {
+  z-index: 5; /* over your partner's sprite */
   right: 12px;
   bottom: 12px;
 }
@@ -907,6 +908,7 @@
 
 .field__partner {
   --s: 1.6;
+  z-index: 4; /* in front of the wild Pokémon (its own HP box stays on top) */
   left: calc(50% - 90px);
   bottom: 24px;
   scale: var(--s);
@@ -956,7 +958,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  z-index: 3;
+  z-index: 5;
   width: 220px;
   height: 220px;
   margin: -110px 0 0 -110px;
@@ -1128,7 +1130,7 @@
 .rest {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 7;
   display: grid;
   place-items: center;
   background: radial-gradient(circle at 50% 55%, rgb(255 214 230 / 0.92), rgb(255 182 206 / 0.85) 60%, rgb(240 140 175 / 0.85));
@@ -1766,7 +1768,7 @@
 
 .field__ball {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   left: calc(50% + 90px - 20px); /* on the wild Pokémon's platform */
   bottom: 140px;
   width: 40px;
@@ -1833,7 +1835,7 @@
 /* stars when it's caught */
 .field__stars {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   left: calc(50% + 90px - 24px);
   bottom: 186px;
   color: #ffd23f;

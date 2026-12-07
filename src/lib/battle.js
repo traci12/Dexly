@@ -385,22 +385,23 @@ export function resolveTurn(state, action, random = Math.random) {
     ].filter(Boolean)
     push({ by, kind: 'move', m, crit: crits > 0, hits: landed, moveType: move.type, zMove: Boolean(move.zMove), zEffect: move.zEffect ?? null, text: `${used} ${notes.join(' ')}`.trim() })
     if (sash) push({ by, kind: 'info', text: `${target.name} hung on using its Focus Sash!` })
-    // Battle Bond: after its first hit, its bond with you peaks and it changes form (once per battle)
-    if (user.bond && !user.bonded && dealt > 0 && user.hp > 0) {
-      user.bonded = true
-      const stats = user.bond.stats
-      user.stats = {
-        attack: statAt(stats[1], user.level),
-        defense: statAt(stats[2], user.level),
-        'special-attack': statAt(stats[3], user.level),
-        'special-defense': statAt(stats[4], user.level),
-        speed: statAt(stats[5], user.level) * user.speedMod,
+    // Battle Bond: the first time it takes damage (and stays standing), its bond with you peaks
+    // and it changes form until the battle ends
+    if (target.bond && !target.bonded && dealt > 0 && target.hp > 0) {
+      target.bonded = true
+      const stats = target.bond.stats
+      target.stats = {
+        attack: statAt(stats[1], target.level),
+        defense: statAt(stats[2], target.level),
+        'special-attack': statAt(stats[3], target.level),
+        'special-defense': statAt(stats[4], target.level),
+        speed: statAt(stats[5], target.level) * target.speedMod,
       }
       push({
-        by,
+        by: by === 'partner' ? 'wild' : 'partner',
         kind: 'bond',
-        formId: user.bond.id,
-        text: `${user.name} became fully charged due to its bond with its Trainer! ${user.name} became ${user.bond.name}!`,
+        formId: target.bond.id,
+        text: `${target.name} became fully charged due to its bond with its Trainer! ${target.name} became ${target.bond.name}!`,
       })
     }
     // a berry when HP falls to half (used up)

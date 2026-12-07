@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import useBag from '../../hooks/useBag.js'
-import { abilityAt, abilityList, abilityName, capsuleSwap, patchSwap } from '../../lib/abilities.js'
+import { abilityList, abilityName, abilityOf, capsuleSwap, patchSwap } from '../../lib/abilities.js'
 import { ITEMS, itemSprite, spendItem } from '../../lib/bag.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { partnerName, setPartnerAbility } from '../../lib/partner.js'
@@ -29,7 +29,7 @@ export default function PartnerAbility({ partner }) {
   }, [])
 
   const list = abilityList(dexStats, partner.id, partner.form)
-  const current = abilityAt(list, partner.abilitySlot ?? 1)
+  const current = abilityOf(dexStats, partner)
   const abilityId = current?.name
 
   useEffect(() => {

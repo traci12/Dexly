@@ -77,7 +77,11 @@ const withLevel = (p) => (p ? { level: START_LEVEL, exp: 0, ...p } : p)
 // Pokémon from before abilities get one now: a regular one at random (the Mystery Gift Mewtwo
 // its hidden ability, Unnerve).
 export const randomAbilitySlot = (random = Math.random) => (random() < 0.5 ? 1 : 2)
-const withAbility = (p) => (p && !p.abilitySlot ? { ...p, abilitySlot: p.gift && p.id === 150 ? 3 : randomAbilitySlot() } : p)
+// (The first Battle Bond Greninja gifts were its Battle Bond form: now a regular Greninja with Battle Bond.)
+const withAbility = (p) => {
+  if (p?.form === 10116) p = { ...p, form: null, ability: 'battle-bond' }
+  return p && !p.abilitySlot ? { ...p, abilitySlot: p.gift && p.id === 150 ? 3 : randomAbilitySlot() } : p
+}
 
 let state = withAbility(withLevel(readPref('partner', null)))
 const listeners = new Set()
@@ -240,7 +244,7 @@ export const ownsSpecies = (id, form = null) => same(state, id, form) || box.som
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
 export function addCaught(
-  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null },
+  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null },
   now = new Date(),
 ) {
   // (a Mystery Gift comes even if you already have one)
@@ -268,6 +272,7 @@ export function addCaught(
       held, // a held item it comes with (a Mystery Gift's Pikashunium Z…), or null
       shiny, // a shiny Pokémon (its other colours)
       abilitySlot: abilitySlot ?? randomAbilitySlot(),
+      ...(ability ? { ability } : {}), // a special ability (Battle Bond)
     },
   ])
   return true

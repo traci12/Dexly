@@ -63,6 +63,8 @@ export function receiveGift(gift) {
       held: gift.pokemon.held ?? null,
       shiny: Boolean(gift.pokemon.shiny),
       abilitySlot: gift.pokemon.ability === 'hidden' ? 3 : (gift.pokemon.abilitySlot ?? null),
+      // any other ability named is a special one it has (Battle Bond)
+      ability: gift.pokemon.ability && gift.pokemon.ability !== 'hidden' ? gift.pokemon.ability : null,
       gift: gift.title,
     })
   }

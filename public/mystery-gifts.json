@@ -36,14 +36,13 @@
       "id": "ash-greninja-2026",
       "code": "BATTLEBOND",
       "title": "Shiny Greninja with Battle Bond",
-      "message": "A shiny Greninja with the Battle Bond ability! The first time it lands a hit in a battle, its bond with you peaks and it becomes Ash-Greninja — stronger and faster, with a 3-hit Water Shuriken.",
+      "message": "A shiny Greninja with the Battle Bond ability! In battle, the first time it takes a hit, its bond with you peaks and it becomes Ash-Greninja — stronger and faster, with a 3-hit Water Shuriken — until the battle ends.",
       "pokemon": {
         "id": 658,
-        "form": 10116,
         "species": "Greninja",
         "level": 50,
         "shiny": true,
-        "abilitySlot": 1,
+        "ability": "battle-bond",
         "moves": ["water-shuriken", "night-slash", "aerial-ace", "double-team"]
       },
       "from": "2026-12-07",

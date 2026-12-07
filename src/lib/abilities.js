@@ -16,8 +16,12 @@ export function abilityAt(list, slot) {
   return list[0] ? { name: list[0], slot: 1, hidden: false } : null
 }
 
-/** A Pokémon's ability ({ id, form, abilitySlot }). */
-export const abilityOf = (dexStats, p) => (p ? abilityAt(abilityList(dexStats, p.id, p.form), p.abilitySlot ?? 1) : null)
+/**
+ * A Pokémon's ability ({ id, form, abilitySlot, ability }). `ability` is a special ability that
+ * isn't one of its species' usual ones (the Mystery Gift Greninja's Battle Bond): it can't be changed.
+ */
+export const abilityOf = (dexStats, p) =>
+  !p ? null : p.ability ? { name: p.ability, slot: 0, hidden: false, special: true } : abilityAt(abilityList(dexStats, p.id, p.form), p.abilitySlot ?? 1)
 
 /** A wild Pokémon's ability slot: one of its regular abilities, at random (never hidden). */
 export function wildAbilitySlot(list, random = Math.random) {
@@ -26,13 +30,13 @@ export function wildAbilitySlot(list, random = Math.random) {
 
 /** What an Ability Capsule would change this ability to (the other regular one), or null. */
 export function capsuleSwap(list, current) {
-  if (!list?.[1] || !current || current.hidden) return null
+  if (!list?.[1] || !current || current.hidden || current.special) return null
   return abilityAt(list, current.slot === 1 ? 2 : 1)
 }
 
 /** What an Ability Patch would change it to (regular → hidden, hidden → slot 1), or null. */
 export function patchSwap(list, current) {
-  if (!list?.[2] || !current) return null
+  if (!list?.[2] || !current || current.special) return null
   if (current.hidden) return abilityAt(list, 1)
   return list[2] === current.name ? null : abilityAt(list, 3)
 }

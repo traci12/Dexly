@@ -122,10 +122,11 @@ const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && zMatches(figh
 const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
 const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed
 
-// Battle Bond: a Greninja with the Battle Bond ability becomes Ash-Greninja after its first hit.
+// Battle Bond: a Greninja with the Battle Bond ability becomes Ash-Greninja the first time it
+// takes damage in a battle (and goes back to normal after).
 // { id, name, stats } or null.
 function bondOf(partner, dexStats) {
-  if (abilityOf(dexStats, partner)?.name !== 'battle-bond') return null
+  if (partner.id !== 658 || abilityOf(dexStats, partner)?.name !== 'battle-bond') return null
   const stats = dexStats?.stats[ASH_GRENINJA]
   return stats ? { id: ASH_GRENINJA, name: 'Ash-Greninja', stats } : null
 }

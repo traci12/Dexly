@@ -54,7 +54,8 @@ export function tradeEvolution(dexStats, id) {
 export function withForm(dexStats, evolution, form) {
   if (!evolution || !form) return evolution
   const region = dexStats?.forms?.[form]?.[1]
-  // a special form that isn't regional (Pikachu in a Cap) can't evolve
+  // a special form that isn't regional can't evolve: only the original Pikachu and Eevee evolve,
+  // not Pikachu in a Cap, Cosplay Pikachu, Partner Pikachu / Eevee…
   if (!region) return null
   const next = regionalFormOf(dexStats, evolution.to, region)
   return next ? { ...evolution, form: next, name: `${REGION_ADJECTIVE[region]} ${evolution.name}` } : evolution
