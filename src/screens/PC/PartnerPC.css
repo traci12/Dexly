@@ -3002,3 +3002,28 @@
   object-fit: contain;
   image-rendering: auto;
 }
+
+/* no animated sprite (a still picture): it breathes, bobs and sways so it still feels alive */
+.partner__sprite.is-still {
+  animation: partner-still 2.4s ease-in-out infinite;
+}
+
+.pc-box.is-sleepy .partner__sprite.is-still {
+  animation: partner-sleep 3.6s ease-in-out infinite;
+}
+
+@keyframes partner-still {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-3px) scale(1.02, 0.98) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-6px) scale(0.98, 1.03) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-3px) scale(1.02, 0.98) rotate(2deg);
+  }
+}

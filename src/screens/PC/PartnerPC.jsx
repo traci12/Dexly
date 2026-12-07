@@ -221,6 +221,7 @@ function PCBox({ partner }) {
   const box = useBox()
   const [now] = useState(() => new Date())
   const [event, setEvent] = useState(null) // { emoji, anim, text, key }
+  const [stillPic, setStillPic] = useState(false) // no animated sprite: its still picture (it gets an idle motion)
   const [heartsBurst, setHeartsBurst] = useState(0)
   const [renaming, setRenaming] = useState(false)
   const [releasing, setReleasing] = useState(false)
@@ -336,7 +337,8 @@ function PCBox({ partner }) {
               {emoji}
             </span>
             <img
-              className={`partner__sprite${partner.shiny ? ' is-shiny' : ''}`}
+              className={`partner__sprite${partner.shiny ? ' is-shiny' : ''}${stillPic ? ' is-still' : ''}`}
+              onLoad={(event) => setStillPic(!event.currentTarget.src.endsWith('.gif'))}
               src={gif(partner.form ?? partner.id, partner.shiny)}
               onError={(event) => {
                 // no animated sprite for this form: the still one

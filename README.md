@@ -278,8 +278,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   steel spikes… — and its own sound on top of the Max Move boom. Max Moves have their type's.
 - **Terastallization** (`lib/tera.js`): a Pokémon holding a **Tera Shard** (Poké Mart → Tera
   Shards: one per type, ₽6,000; the **Stellar Tera Shard** is Mystery Gift only) gets a
-  **Terastallize** button in battle with the Tera crystal mark (`components/TeraIcon.jsx`,
-  `src/assets/tera/stellar.webp`; once per battle). Turn it on and pick a move: crystal shards gather into a crystal shell around it that
+  **Terastallize** button in battle with the Tera Orb (`components/TeraIcon.jsx`; once per battle).
+  The Stellar Tera Shard has its own picture (`src/assets/items/stellar-tera-shard.webp`). Turn it on and pick a move: crystal shards gather into a crystal shell around it that
   shatters (`components/TeraEffect.jsx`, `sfxTerastallize`: climbing crystal chimes, a glassy
   shimmer, a shattering chord, then its cry), and it stays Terastallized for the battle — crystal
   glints sweep across it and its **Tera Jewel crown** floats above its head — each type its own
@@ -293,7 +293,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (Terapagos's ability): as a battle starts it transforms into its Terastal Form (with that form's
   stats; crystal scene and its cry), and goes back to normal after the battle.
 - **Still sprites move too:** a Pokémon with no animated sprite (Terapagos, some forms) shows its
-  still picture in battle with a gentle idle motion — breathing, bobbing and swaying.
+  still picture with a gentle idle motion — breathing, bobbing and swaying — in battle and as your
+  partner in the PC Box.
 - **Battle Bond** (Greninja's ability): the gift is a regular shiny Greninja; the first time it
   takes damage in a battle (and stays standing), it "became fully charged due to its bond with its
   Trainer" and turns into **Ash-Greninja**, changing back to normal when the battle ends —

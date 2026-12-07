@@ -93,7 +93,9 @@ export const HOLDABLE_KINDS = new Set(['held', 'zcrystal', 'mega', 'tera'])
 export const ALL_ITEMS = Object.keys(ITEMS)
 export const MART = ALL_ITEMS.filter((id) => !ITEMS[id].event && !ITEMS[id].notSold)
 
-export const itemSprite = (id) => `${ITEM_SPRITES}/${ITEMS[id]?.sprite ?? id}.png`
+// (an item with its own picture in Dexly's assets has `icon`)
+export const itemSprite = (id) => ITEMS[id]?.icon ?? `${ITEM_SPRITES}/${ITEMS[id]?.sprite ?? id}.png`
+export const TERA_ORB = `${ITEM_SPRITES}/tera-orb.png`
 export const formatMoney = (n) => `₽${Math.max(0, Math.round(n)).toLocaleString('en-US')}`
 
 const EMPTY = { money: 0, items: {}, gifts: {}, finds: { day: null, count: 0, last: 0 }, last: null }

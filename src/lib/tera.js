@@ -11,6 +11,8 @@ export const TERA_TYPES = [
   'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy',
 ]
 
+import stellarShard from '../assets/items/stellar-tera-shard.webp'
+
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 
 export const TERAPAGOS = 1024
@@ -37,7 +39,7 @@ export const TERA_SHARDS = {
     kind: 'tera',
     teraType: 'stellar',
     event: true,
-    sprite: 'tera-orb',
+    icon: stellarShard, // its own picture (PokéAPI has none)
     about:
       'Event item (Mystery Gift only). Held: it can Terastallize into the Stellar type once per battle — every move gets stronger, Stellar moves (Tera Blast, Tera Starstorm) most of all.',
   },
