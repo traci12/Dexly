@@ -16,11 +16,14 @@ const EMPTY = {
   evolutions: 0, // your Pokémon that evolved
   prizeMoney: 0, // ₽ won from Trainers
   bestChain: 0, // longest DexNav chain
+  gymWins: 0, // Gym Leaders (and Trial Captains) beaten
+  eliteWins: 0, // Elite Four battles won
+  championships: 0, // Champions beaten
 }
 
 let state = { ...EMPTY, ...readPref('trainerStats', {}) }
 if (!state.since) {
-  state = { ...state, since: new Date().toISOString().slice(0, 10) }
+  state = { ...state, since: new Date().toLocaleDateString('en-CA') } // (local date, YYYY-MM-DD)
   writePref('trainerStats', state)
 }
 const listeners = new Set()

@@ -85,7 +85,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   defeated, lost to Trainers, Trainer win rate, wild battles won, lost to wild Pokémon, got away,
   prize money won; **Collection** — Pokémon caught, owned, shiny Pokémon (owned; plus shinies
   caught and met), Pokédex caught/seen, evolutions, best DexNav chain, highest level, Mystery
-  Gifts. **Ask Rotom** lives here now (it was the tab bar's Rotom button).
+  Gifts; **Pokémon League** — Badges (of 72), Gym Leaders beaten, Elite Four beaten,
+  Championships — and a **Badge case** with every region's 8 Badges (grey until earned, 👑 for a
+  Champion). **Ask Rotom** lives here now (it was the tab bar's Rotom button).
 - **Ask Rotom** (Trainer tab): Rotom pops up, "scans" and recommends a Pokémon, showing its picture, number and types, and types out a comment
   built from its real data — its category and types plus a fun fact (size or weight compared to
   everyday things, or a line from its Pokédex entry). "Show me!" opens it, "Another!" asks
@@ -198,6 +200,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (the time from their average level; the healing scene shows them all), and if your partner
   fainted in a Trainer battle you won, it rests too. While resting you can't scan or battle
   Trainers (a Revive ends it early).
+- **Gyms and the Pokémon League** (`lib/league.js`, `components/LeaguePanel.jsx`, badges
+  `components/BadgeIcon.jsx`): every region but Hisui has **8 Gyms** (Kanto: Brock → Giovanni …
+  Paldea: Katy → Grusha; Alola: 8 Island Trials whose "Badges" are Z-Crystals), shown under the
+  field when you're not battling: your Badge case, the next Gym Leader (in order) with their
+  type and Badge, and **Challenge!** — a Trainer battle with your team against their signature
+  Pokémon (levels climb Gym by Gym, Lv. 12 → 56; they may hold Mega Stones, Z-Crystals, Tera
+  Shards…). Win for a big prize and the Badge (it spins onto the field). With all 8, **Enter!** the
+  **Pokémon League**: the **Elite Four** one after another (Galar: the Champion Cup), then the
+  **Champion** (Blue, Lance, Steven, Cynthia, Alder, Diantha, Kukui, Leon, Geeta) — lose and the
+  League challenge starts over. Beat the Champion to become Champion of that region (👑) and put
+  your team in the Hall of Fame. The Badges are placeholder art (a shape per Gym in its type's
+  colors) until there are real images.
 - **Rotom's "Wait!"** (`components/LeaveNotice.jsx`, `setLeaveGuard` in `hooks/useHashRoute.js`):
   in the middle of a battle — or with a wild Pokémon or a Trainer in sight, an evolution playing,
   or new moves to learn — going to another screen (a tab, a link, the back button) asks first:

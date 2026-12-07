@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import AppTabBar from '../../components/AppTabBar.jsx'
+import BadgeIcon from '../../components/BadgeIcon.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
 import TrainerNameDialog from '../../components/TrainerNameDialog.jsx'
 import useBag from '../../hooks/useBag.js'
@@ -10,7 +11,9 @@ import useDexProgress from '../../hooks/useDexProgress.js'
 import useMysteryGifts from '../../hooks/useMysteryGifts.js'
 import usePartner from '../../hooks/usePartner.js'
 import useTrainerStats from '../../hooks/useTrainerStats.js'
+import { REGIONS } from '../../lib/adventure.js'
 import { formatMoney } from '../../lib/bag.js'
+import { championships, GYM_COUNT, LEAGUES, progressOf, totalBadges, useLeague } from '../../lib/league.js'
 import { partnerName } from '../../lib/partner.js'
 import { loadDexList, SPRITES } from '../../lib/pokeapi.js'
 import { GENDERS, saveTrainerProfile, throwSprite, useTrainerProfile } from '../../lib/trainerProfile.js'
@@ -39,6 +42,7 @@ export default function TrainerScreen() {
   const dex = useDexProgress()
   const stats = useTrainerStats()
   const gifts = useMysteryGifts()
+  const league = useLeague()
   const me = useTrainerProfile()
   const name = me.name
   const look = GENDERS.find((g) => g.id === me.gender)
@@ -81,6 +85,18 @@ export default function TrainerScreen() {
     { label: 'Lost to wild Pokémon', value: count(stats.wildLosses), icon: '🩹' },
     { label: 'Got away', value: count(stats.runs), icon: '💨' },
     { label: 'Prize money won', value: formatMoney(stats.prizeMoney), icon: '💰' },
+  ]
+  const crowns = championships(league)
+  const leagueStats = [
+    { label: 'Badges', value: `${totalBadges(league)}/${Object.keys(LEAGUES).length * GYM_COUNT}`, icon: '🏅' },
+    { label: 'Gym Leaders beaten', value: count(stats.gymWins), icon: '🏟' },
+    { label: 'Elite Four beaten', value: count(stats.eliteWins), icon: '⚔️' },
+    {
+      label: 'Championships',
+      value: count(crowns.length),
+      icon: '👑',
+      hint: crowns.length ? crowns.map((r) => REGIONS.find((x) => x.id === r)?.name).join(', ') : undefined,
+    },
   ]
   const collection = [
     { label: 'Pokémon caught', value: count(stats.catches), icon: '🎯' },
@@ -169,6 +185,39 @@ export default function TrainerScreen() {
         </section>
 
         <StatGrid title="Battles" stats={battles} />
+        <StatGrid title="Pokémon League" stats={leagueStats} />
+        <section className="badge-case" aria-label="Badge case">
+          <h2 className="trainer-stats__title">Badge case</h2>
+          <ul className="badge-case__list">
+            {Object.entries(LEAGUES).map(([region, data]) => {
+              const progress = progressOf(league, region)
+              const earned = Object.keys(progress.badges).length
+              return (
+                <li key={region} className={`badge-case__row${progress.champion ? ' is-champion' : ''}`}>
+                  <span className="badge-case__region">
+                    <b>{REGIONS.find((r) => r.id === region)?.name}</b>
+                    <small>
+                      {progress.champion ? '👑 Champion' : `${earned}/${GYM_COUNT}`}
+                    </small>
+                  </span>
+                  <span className="badge-case__badges">
+                    {data.gyms.map((g, i) => (
+                      <BadgeIcon
+                        key={g.badge}
+                        type={g.type}
+                        index={i}
+                        crystal={data.trials}
+                        earned={Boolean(progress.badges[i])}
+                        size={26}
+                        title={`${g.badge}${progress.badges[i] ? '' : ' (not yet)'}`}
+                      />
+                    ))}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
         <StatGrid title="Collection" stats={collection} />
 
         {/* Ask Rotom: moved here from the tab bar */}

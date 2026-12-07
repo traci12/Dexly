@@ -11,6 +11,19 @@ import { regionalFormOf } from '../../lib/dexStats.js'
 import DexNavScan from './DexNavScan.jsx'
 import WorldMap from './WorldMap.jsx'
 import TrainerSprite from '../../components/TrainerSprite.jsx'
+import BadgeIcon from '../../components/BadgeIcon.jsx'
+import LeaguePanel from '../../components/LeaguePanel.jsx'
+import {
+  advanceElite,
+  crownChampion,
+  earnBadge,
+  leagueOf,
+  leaguePrize,
+  leaderOf,
+  makeLeader,
+  resetElite,
+  useLeague,
+} from '../../lib/league.js'
 import { makeTrainer, trainerPrize } from '../../lib/trainers.js'
 import { memberOwned } from '../../lib/team.js'
 import useTeam from '../../hooks/useTeam.js'
@@ -397,6 +410,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const [shown, setShown] = useState(null) // { id, name } — (a Trainer battle: your Pokémon out now, + level, shiny, speciesId)
   // Trainers: the one you're facing, others the DexNav spotted, and how the Trainer's Pokémon look
   const [trainer, setTrainer] = useState(null)
+  const league = useLeague() // your Badges and League progress, region by region
+  const [badgeFx, setBadgeFx] = useState(null) // a Badge just won: { type, index, crystal, name }
   const [nearby, setNearby] = useState([])
   const [partyOpen, setPartyOpen] = useState(false)
   const [wildLook, setWildLook] = useState(null) // a Trainer's Pokémon's Mega form
@@ -763,8 +778,24 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setPhase('trainer')
     sfxEncounter('pseudo')
     buzzPhone([50, 40, 50])
-    say(`Bzzt! ${t.name} wants to battle you, ${trainerName}! They have ${t.team.length} Pokémon. Win and the prize money is huge! Zzt!`)
+    say(
+      t.league
+        ? t.league.kind === 'gym'
+          ? `Bzzt! ${t.name} accepts your challenge, ${trainerName}! ${t.team.length} Pokémon — win the ${t.league.badge}! Zzt!`
+          : t.league.kind === 'champion'
+            ? `Bzzt! The Champion, ${t.name.replace(/^Champion /, '')}, is waiting! Beat them and become the Champion! KZZZT!`
+            : `Bzzt! ${t.name} of the Pokémon League awaits! ${t.team.length} Pokémon. Zzt!`
+        : `Bzzt! ${t.name} wants to battle you, ${trainerName}! They have ${t.team.length} Pokémon. Win and the prize money is huge! Zzt!`,
+    )
   }
+
+  // Take on a Gym Leader, one of the Elite Four or the Champion of the region you're in
+  const challenge = (kind, index) => {
+    if (resting || !dexStats || !items) return
+    const t = makeLeader({ region, kind, index, items, dexStats })
+    if (t) meetTrainer(t)
+  }
+  const prizeOf = (t) => (t.league ? leaguePrize(t) : trainerPrize(t))
 
   // the battle details of one of your Pokémon (`moves`: its moves' details)
   const specFor = (p, moves) => {
@@ -843,7 +874,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       }),
     )
     const specs = myTeam.map((p, i) => specFor(p, loaded[i]))
-    const foes = await Promise.all(t.team.map((m) => trainerSpec(m, TRAINER_BALL[t.cls])))
+    const foes = await Promise.all(t.team.map((m) => trainerSpec(m, t.ball ?? TRAINER_BALL[t.cls])))
     const start = createBattle({ team: specs, trainer: { ...t, team: foes }, chart, mods })
     setFight(start)
     setMegaArmed(null)
@@ -899,7 +930,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setPartyOpen(false)
     setWild(null)
     if (won) {
-      const prize = trainerPrize(t)
+      const prize = prizeOf(t)
       setPhase('won')
       sfxWin()
       receive({ money: prize }, null, 'prize')
@@ -909,7 +940,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       // your partner fainted in it: it rests with Chansey before you can explore again
       const partnerDown = final?.myParty?.some((f) => f.display?.uid === partner.uid && f.hp <= 0)
       const rest = partnerDown ? ` ${name} fainted, though — Chansey will take care of it: rest for ${clock(startRest())}.` : ''
-      say(`${trainerName} defeated ${t.name}! You got ${formatMoney(prize)} for winning!${rest} KZZZT!`)
+      const leagueLine = t.league ? leagueWin(t) : ''
+      say(`${trainerName} defeated ${t.name}! You got ${formatMoney(prize)} for winning!${leagueLine}${rest} KZZZT!`)
     } else {
       setPhase('lost')
       sfxLose()
@@ -920,9 +952,40 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         level,
         team: myTeam.map((p) => ({ id: p.form ?? p.id, shiny: Boolean(p.shiny) })),
       })
-      say(`${t.name} won… all your Pokémon are out of the fight. Chansey will take care of them — rest for ${clock(seconds)}. Zzt.`)
+      // lost in the League: the challenge starts over from the first of the Elite Four
+      const over = t.league && t.league.kind !== 'gym' ? ' Your League challenge starts over.' : ''
+      if (over) resetElite(t.league.region)
+      say(`${t.name} won… all your Pokémon are out of the fight. Chansey will take care of them — rest for ${clock(seconds)}.${over} Zzt.`)
     }
     setTrainer(null)
+  }
+
+  // A Gym Leader, the Elite Four or the Champion beaten: a Badge, the next League battle, the crown
+  const leagueWin = (t) => {
+    const { region: where, kind, index, type, badge } = t.league
+    if (kind === 'gym') {
+      earnBadge(where, index)
+      bumpStat('gymWins')
+      setBadgeFx({ type, index, crystal: Boolean(leagueOf(where)?.trials), name: badge })
+      later(sfxShiny, 700)
+      later(() => setBadgeFx(null), 3000)
+      return ` You got the ${badge}!`
+    }
+    if (kind === 'elite') {
+      advanceElite(where)
+      bumpStat('eliteWins')
+      const next = index + 1 < 4 ? leaderOf(where, 'elite', index + 1) : leaderOf(where, 'champion', 0)
+      return ` Next up: ${index + 1 < 4 ? next.name : `the Champion, ${next.name}`}!`
+    }
+    crownChampion(
+      where,
+      myTeam.map((p) => ({ id: p.form ?? p.id, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny) })),
+    )
+    bumpStat('championships')
+    setBadgeFx({ type: 'champion', name: 'Champion!' })
+    later(sfxShiny, 700)
+    later(() => setBadgeFx(null), 3000)
+    return ` You're the Champion! Your team enters the Hall of Fame!`
   }
 
   const battle = async () => {
@@ -1576,6 +1639,18 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         {bondFx && <BattleBondEffect playKey={bondFx} />}
         {(wild?.shiny || myShiny) && <ShinySparkles burstKey={shinyBurst} />}
         {sendOut && <SendOutEffect playKey={sendOut.key} ball={sendOut.ball} gender={gender} />}
+        {badgeFx && (
+          <div className="badge-get" aria-live="polite">
+            {badgeFx.type === 'champion' ? (
+              <span className="badge-get__crown" aria-hidden="true">
+                👑
+              </span>
+            ) : (
+              <BadgeIcon type={badgeFx.type} index={badgeFx.index} crystal={badgeFx.crystal} size={96} />
+            )}
+            <b>{badgeFx.name}</b>
+          </div>
+        )}
         {megaFx && <MegaEvolveEffect playKey={megaFx.key} icon={megaFx.stone ? itemSprite(megaFx.stone) : null} />}
 
         {resting && !busy && (
@@ -2111,10 +2186,13 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   <b>{trainer.name}</b>
                   <span className="trainer-prep__balls" aria-label={`${trainer.team.length} Pokémon`}>
                     {trainer.team.map((m, i) => (
-                      <img key={i} className="party-ball-icon" src={itemSprite(TRAINER_BALL[trainer.cls] ?? 'poke-ball')} alt="" width="18" height="18" />
+                      <img key={i} className="party-ball-icon" src={itemSprite(trainer.ball ?? TRAINER_BALL[trainer.cls] ?? 'poke-ball')} alt="" width="18" height="18" />
                     ))}
                   </span>
-                  <small>Win: {formatMoney(trainerPrize(trainer))}</small>
+                  <small>
+                    Win: {formatMoney(prizeOf(trainer))}
+                    {trainer.league?.badge ? ` & the ${trainer.league.badge}` : ''}
+                  </small>
                 </div>
               </div>
               <span className="battle-bag__title">{trainerName}’s team</span>
@@ -2170,6 +2248,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             </button>
           )}
         </div>
+      )}
+      {ready && !mapOpen && !busy && ['idle', 'nothing', 'won', 'lost'].includes(phase) && (
+        <LeaguePanel region={region} league={league} disabled={resting || !items} onChallenge={challenge} />
       )}
       {!ready && <p className="adventure__wait">Loading Pokémon data…</p>}
       {leaving && (

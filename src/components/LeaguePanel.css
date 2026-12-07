@@ -1,0 +1,254 @@
+/* The Adventure's Gym & League panel (LeaguePanel.jsx) */
+.league {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background:
+    linear-gradient(var(--white), var(--white)) padding-box,
+    linear-gradient(135deg, #ffd43b, #ff8a3d) border-box;
+  border-color: transparent;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.league--none {
+  gap: 4px;
+  text-align: center;
+  border: 3px dashed var(--surface-strong);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.league--none small {
+  color: var(--muted);
+}
+
+.league__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.league__head b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.league__count {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+/* the Badge case */
+.league__badges {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 8px 6px;
+  border-radius: 14px;
+  background: linear-gradient(#3a2f2a, #241c18);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.5);
+  list-style: none;
+}
+
+.league__badge {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.league__badge .badge-icon {
+  width: 88%;
+  height: auto;
+  opacity: 0.45;
+}
+
+.league__badge.is-earned .badge-icon {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px rgb(255 236 150 / 0.7));
+  animation: league-shine 3s ease-in-out infinite;
+}
+
+.league__badge.is-next {
+  box-shadow: 0 0 0 2px var(--yellow);
+  animation: league-next 1.4s ease-in-out infinite;
+}
+
+@keyframes league-shine {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px rgb(255 236 150 / 0.5));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgb(255 236 150 / 0.95));
+  }
+}
+
+@keyframes league-next {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--yellow),
+      0 0 10px var(--yellow);
+  }
+}
+
+/* who's next */
+.league__next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--surface-strong);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.league__next--league {
+  background: linear-gradient(135deg, #fff4c7, #ffe0b0);
+}
+
+.league__next.is-locked {
+  background: var(--surface);
+  opacity: 0.8;
+}
+
+.league__crown {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--white);
+  font-size: 24px;
+}
+
+.league__who {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.league__who b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.league__who small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.league__type {
+  padding: 1px 9px;
+  border: 1.5px solid;
+  border-radius: 999px;
+  color: var(--white);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.3);
+}
+
+.league__steps {
+  display: flex;
+  gap: 4px;
+}
+
+.league__steps i {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.15);
+}
+
+.league__steps i.is-done {
+  background: var(--green, #3fb950);
+}
+
+.league__steps i.is-now {
+  background: var(--red);
+}
+
+.league__go {
+  padding: 10px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--red);
+  color: var(--white);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 16px;
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.league__go:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* a Badge won: it drops onto the field and shines */
+.badge-get {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  background: radial-gradient(circle, rgb(255 244 199 / 0.85), rgb(255 255 255 / 0) 65%);
+  pointer-events: none;
+  animation: badge-get-fade 3s ease both;
+}
+
+.badge-get .badge-icon {
+  filter: drop-shadow(0 0 14px #ffe873);
+  animation: badge-get-spin 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.badge-get b {
+  padding: 4px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+@keyframes badge-get-spin {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) scale(0.3) rotateY(540deg);
+  }
+}
+
+@keyframes badge-get-fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.badge-get__crown {
+  font-size: 80px;
+  line-height: 1;
+  filter: drop-shadow(0 0 14px #ffe873);
+  animation: badge-get-spin 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}

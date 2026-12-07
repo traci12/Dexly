@@ -27,7 +27,7 @@ const pick = (list, random) => list[Math.floor(random() * list.length)]
 const ANY_STAGE = { id: 150, form: null }
 
 /** What a Trainer's Pokémon holds: maybe a Mega Stone, Max Soup, a Z-Crystal, a Tera Shard, the Seed of Mastery. */
-function heldFor(speciesId, form, types, dexStats, tough, random) {
+export function heldFor(speciesId, form, types, dexStats, tough, random) {
   const held = []
   const chance = 0.18 + tough * 0.12
   const stones = form ? [] : MEGA_STONES.filter(([, , species]) => species === speciesId)
