@@ -34,7 +34,8 @@ export default function HeldItem({ partner }) {
       return special || masteryFits(savedDexStats(), partner) ? 'Can use Strong Style and Agile Style!' : 'Only for Hisuian Pokémon'
     if (item.effect === 'max-soup')
       return gmaxOf(partner) ? 'Can Gigantamax! (once per battle, for 3 moves)' : special ? 'Can Dynamax! (once per battle, for 3 moves)' : `${name} has no Gigantamax form`
-    return item.about.replace(/^Held: /, '')
+    const about = item.about.replace(/^Held: /, '')
+    return about[0].toUpperCase() + about.slice(1)
   }
   const megaAndSoup = held.some((id) => ITEMS[id]?.kind === 'mega') && held.some((id) => ITEMS[id]?.effect === 'max-soup')
 
@@ -59,6 +60,9 @@ export default function HeldItem({ partner }) {
               <div key={i} className="held-slot is-filled">
                 <img src={itemSprite(id)} alt="" width="34" height="34" />
                 <span className="held-slot__name">{ITEMS[id]?.name ?? id}</span>
+                <small className="held-slot__note" title={note(id)}>
+                  {note(id)}
+                </small>
                 <button type="button" className="held-slot__take" onClick={() => takeHeld(id)} aria-label={`Take ${ITEMS[id]?.name ?? id}`}>
                   Take
                 </button>
@@ -88,17 +92,6 @@ export default function HeldItem({ partner }) {
           )
         })}
       </div>
-      {held.map((id) => (
-        <div key={id} className="held__row">
-          <span className="held__item">
-            <img src={itemSprite(id)} alt="" width="30" height="30" />
-            <span>
-              <b>{ITEMS[id]?.name ?? id}</b>
-              <small>{note(id)}</small>
-            </span>
-          </span>
-        </div>
-      ))}
       {megaAndSoup && (
         <p className="held__hint">
           {special

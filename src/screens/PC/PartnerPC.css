@@ -5103,3 +5103,21 @@
 .held__close {
   justify-self: end;
 }
+
+/* what a held item does, inside its slot (up to 4 lines; the full text on hover) */
+.held-slot.is-filled {
+  align-content: start;
+}
+
+.held-slot__note {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.held-slot__take {
+  margin-top: auto;
+}
