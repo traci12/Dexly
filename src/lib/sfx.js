@@ -449,9 +449,41 @@ export function sfxZMove(type) {
     normal: () => {
       noiseHit(ctx, { length: 0.9, from: 600, to: 3000, type: 'bandpass', q: 2, volume: 0.18 })
     },
+    // 10,000,000 Volt Thunderbolt (≈3 s): a squeaky "Pi-ka…" as it charges with a rising hum and
+    // crackles, "…chuuu!", seven rainbow zaps climbing a scale into the sky, then a colossal thunderclap
+    pikashunium: () => {
+      duckMusic(3.4)
+      tone(ctx, { type: 'square', from: 1500, to: 1700, at: 0.05, length: 0.09, volume: 0.05 }) // pi
+      tone(ctx, { type: 'square', from: 1150, to: 820, at: 0.17, length: 0.13, volume: 0.05 }) // ka
+      tone(ctx, { type: 'sawtooth', from: 70, to: 520, at: 0.1, length: 1.0, volume: 0.07 })
+      tone(ctx, { type: 'sine', from: 140, to: 1040, at: 0.1, length: 1.0, volume: 0.05 })
+      for (let i = 0; i < 12; i++)
+        noiseHit(ctx, {
+          at: 0.12 + i * 0.08,
+          length: 0.05,
+          from: 9000,
+          to: 3000,
+          type: 'highpass',
+          volume: 0.1 + i * 0.01,
+        })
+      tone(ctx, { type: 'triangle', from: 900, to: 1500, at: 0.85, length: 0.35, volume: 0.06 }) // chuuu!
+      ;[60, 62, 64, 65, 67, 69, 71].forEach((n, i) => {
+        const at = 1.08 + i * 0.06
+        tone(ctx, { type: 'sawtooth', from: note(n + 12), to: note(n + 24), at, length: 0.16, volume: 0.045 })
+        noiseHit(ctx, { at, length: 0.1, from: 8000, to: 2500, type: 'highpass', volume: 0.14 })
+      })
+      tone(ctx, { type: 'sawtooth', from: 2400, to: 300, at: 1.6, length: 0.3, volume: 0.06 })
+      // the thunderclap and its long rumble
+      noiseHit(ctx, { at: 1.9, length: 0.25, from: 12000, to: 3000, type: 'highpass', volume: 0.4 })
+      noiseHit(ctx, { at: 1.9, length: 2.2, from: 5000, to: 40, volume: 0.5 })
+      tone(ctx, { type: 'sine', from: 110, to: 28, at: 1.9, length: 1.6, volume: 0.28 })
+      for (let i = 0; i < 6; i++)
+        noiseHit(ctx, { at: 2.05 + i * 0.13, length: 0.07, from: 7000, to: 2000, type: 'highpass', volume: 0.12 })
+    },
   }
   ;(layer[type] ?? layer.normal)()
-  // the impact
+  // the impact (signature Z-Moves bring their own)
+  if (type === 'pikashunium') return
   noiseHit(ctx, { at: 1.1, length: 0.8, from: 6000, to: 80, volume: 0.35 })
   tone(ctx, { type: 'sine', from: 90, to: 35, at: 1.1, length: 0.7, volume: 0.2 })
 }

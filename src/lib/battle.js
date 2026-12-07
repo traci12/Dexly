@@ -1,4 +1,4 @@
-import { zMoveOf } from './held.js'
+import { zMatches, zMoveFor } from './held.js'
 import { multiplier } from './teamAnalysis.js'
 
 // Turn-by-turn battles in the Adventure.
@@ -231,11 +231,12 @@ export function resolveTurn(state, action, random = Math.random) {
     })
   }
 
-  // a Z-Move (once per battle): the move's Z version, with its Z-Crystal's type
-  if (action.z && !me.zUsed && me.item?.zType && myMove.type === me.item.zType && myMove.category !== 'status' && myMove.power) {
+  // a Z-Move (once per battle): the move's Z version, with its Z-Crystal's type (or an exclusive
+  // crystal's signature Z-Move, like Pikashunium Z's 10,000,000 Volt Thunderbolt)
+  if (action.z && !me.zUsed && zMatches(me.item, myMove)) {
     me.zUsed = true
     if (myMove.ppLeft > 0) myMove.ppLeft -= 1
-    myMove = { ...zMoveOf(myMove), ppLeft: 1 }
+    myMove = { ...zMoveFor(me.item, myMove), ppLeft: 1 }
   }
 
   // Quick Claw: now and then it goes first (among moves of the same priority)
@@ -278,7 +279,7 @@ export function resolveTurn(state, action, random = Math.random) {
       return
     }
     if (move.zMove)
-      push({ by, kind: 'zmove', moveType: move.type, text: `${user.name} surrounded itself with its Z-Power! ${user.name} unleashes its full-force Z-Move!` })
+      push({ by, kind: 'zmove', moveType: move.type, zEffect: move.zEffect ?? null, text: `${user.name} surrounded itself with its Z-Power! ${user.name} unleashes its full-force Z-Move!` })
     else if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
     const used = `${user.name} used ${move.name}!`
     const firstTurn = !user.acted
@@ -324,7 +325,7 @@ export function resolveTurn(state, action, random = Math.random) {
     const attack = user.stats[physical ? 'attack' : 'special-attack'] * stageMult(user.stages[physical ? 'attack' : 'special-attack'])
     const defense = target.stats[physical ? 'defense' : 'special-defense'] * stageMult(target.stages[physical ? 'defense' : 'special-defense'])
     const stab = move.type && user.types.includes(move.type) ? 1.5 : 1
-    const critChance = Math.min(0.5, user.crit * (move.critRate ? 3 : 1) * (effect(user) === 'scope-lens' ? 2 : 1))
+    const critChance = Math.min(0.5, user.crit * (move.critRate >= 2 ? 6 : move.critRate ? 3 : 1) * (effect(user) === 'scope-lens' ? 2 : 1))
     // held items that power up moves
     const itemBoost =
       (user.item?.boost && user.item.boost === move.type ? 1.2 : 1) *
@@ -357,7 +358,7 @@ export function resolveTurn(state, action, random = Math.random) {
       m >= 2 ? 'It’s super effective!' : m < 1 ? 'It’s not very effective…' : '',
       landed > 1 ? `It hit ${landed} times!` : '',
     ].filter(Boolean)
-    push({ by, kind: 'move', m, crit: crits > 0, moveType: move.type, zMove: Boolean(move.zMove), text: `${used} ${notes.join(' ')}`.trim() })
+    push({ by, kind: 'move', m, crit: crits > 0, moveType: move.type, zMove: Boolean(move.zMove), zEffect: move.zEffect ?? null, text: `${used} ${notes.join(' ')}`.trim() })
     if (sash) push({ by, kind: 'info', text: `${target.name} hung on using its Focus Sash!` })
     // a berry when HP falls to half (used up)
     if (effect(target) === 'berry' && !target.itemUsed && target.hp > 0 && target.hp <= target.maxHp / 2) {

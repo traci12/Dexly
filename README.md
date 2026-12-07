@@ -201,6 +201,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
     Z-Power has a rising roar and power-up chord (`sfxZPower`), and each type's Z-Move has its own
     sound (roaring flames, swirling water, crackling lightning, chiming ice, a rumbling quake…)
     before a big impact (`sfxZMove`); the damage lands with the impact.
+  - **Event Z-Crystals** (`EVENT_Z_CRYSTALS` in `lib/held.js`): distribution-only — never sold in
+    the Poké Mart or found as a random present; they come only from Mystery Gift. Each powers one
+    move of one Pokémon into its own Z-Move. **Pikashunium Z**: held by Pikachu in a Cap,
+    Thunderbolt becomes **10,000,000 Volt Thunderbolt** (Special, power 195, high critical-hit
+    ratio). Its own animation: the sky goes dark, seven cap-coloured sparks spiral into Pikachu as it
+    charges, it fires seven rainbow bolts into the sky and they crash down on the foe as one colossal
+    thunderbolt with a white-out flash, rainbow shock rings and a shaking field (≈3 s); its own sound:
+    a squeaky "pi-ka" over a rising hum and crackles, seven zaps climbing a scale, then a huge
+    thunderclap and rumble. Any other Pokémon holding it gets no Z-Move.
   - **Mega Stones** (92, from Venusaurite to Baxcalibrite, ₽8,000): when your partner holds its
     own stone, a **Mega Evolve** button appears; turn it on and before your next move it Mega
     Evolves (sprite, types and stats from PokéAPI's Mega forms; HP stays) until the battle
@@ -213,7 +222,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   the gift list fresh from Dexly's site (`public/mystery-gifts.json` — add a gift there and it
   goes out without an app update; `from`/`until` dates optional). Each gift can be received
   once: a Pokémon goes to the PC Box (marked 🎁, even if you already have one) and items to the
-  Bag, with a gift-opening animation. Out now: **Mewtwo (Lv. 70) with Mewtwonite X and
+  Bag, with a gift-opening animation (a gift Pokémon can come holding an item: `pokemon.held`).
+  Out now: **Pikachu in a Cap (Lv. 50) holding Pikashunium Z** (Thunderbolt, Quick Attack, Iron
+  Tail, Electro Ball; Pikachu in a Cap can't evolve) and **Mewtwo (Lv. 70) with Mewtwonite X and
   Mewtwonite Y** — give it either stone to Mega Evolve into Mega Mewtwo X or Y.
 - **Gifts:** once a day, tapping Rotom on the start screen gets you a present after it
   chatters — money, Poké Balls, Potions, now and then a Great/Ultra Ball or a Revive — and each

@@ -45,6 +45,7 @@ export function receiveGift(gift) {
       species: gift.pokemon.species,
       level: gift.pokemon.level ?? 5,
       moves: gift.pokemon.moves ?? [],
+      held: gift.pokemon.held ?? null,
       gift: gift.title,
     })
   }

@@ -25,3 +25,8 @@
     translate: 4px -2px;
   }
 }
+
+/* 10,000,000 Volt Thunderbolt: the field shakes as the giant bolt lands */
+.field.is-thundering {
+  animation: field-quake 0.08s linear 1.86s 12;
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import useBag from '../../hooks/useBag.js'
-import { giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite, MART, takeHeld } from '../../lib/bag.js'
+import { giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite, ALL_ITEMS, takeHeld } from '../../lib/bag.js'
 import { partnerName } from '../../lib/partner.js'
 import { sfxGift } from '../../lib/sfx.js'
 
@@ -12,7 +12,7 @@ export default function HeldItem({ partner }) {
   const bag = useBag()
   const [open, setOpen] = useState(false)
   const held = partner.held ? ITEMS[partner.held] : null
-  const holdable = MART.filter((id) => HOLDABLE_KINDS.has(ITEMS[id].kind) && bag.items[id])
+  const holdable = ALL_ITEMS.filter((id) => HOLDABLE_KINDS.has(ITEMS[id].kind) && bag.items[id])
   const name = partnerName(partner)
 
   // a Mega Stone only works for its own Pokémon (and not a regional form)

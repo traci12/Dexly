@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import useBag from '../../hooks/useBag.js'
 import useBox from '../../hooks/useBox.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
-import { EVOLUTION_KINDS, ITEMS, itemSprite, MART, spendItem } from '../../lib/bag.js'
+import { EVOLUTION_KINDS, ITEMS, itemSprite, ALL_ITEMS, spendItem } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
@@ -51,7 +51,7 @@ export default function EvolveItems({ partner }) {
     }
   }, [])
 
-  const items = MART.filter((id) => EVOLUTION_KINDS.has(ITEMS[id].kind) && bag.items[id])
+  const items = ALL_ITEMS.filter((id) => EVOLUTION_KINDS.has(ITEMS[id].kind) && bag.items[id])
   if (!items.length) return null
 
   const yours = [{ where: 'partner', p: partner }, ...box.map((p, i) => ({ where: i, p }))]

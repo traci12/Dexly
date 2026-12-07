@@ -231,7 +231,7 @@ const same = (p, id, form) => p?.id === id && (p.form ?? null) === (form ?? null
 export const ownsSpecies = (id, form = null) => same(state, id, form) || box.some((p) => same(p, id, form))
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
-export function addCaught({ id, form = null, species, level, moves = [], gift = null }, now = new Date()) {
+export function addCaught({ id, form = null, species, level, moves = [], gift = null, held = null }, now = new Date()) {
   // (a Mystery Gift comes even if you already have one)
   if (!gift && ownsSpecies(id, form)) return false
   const today = dayOf(now)
@@ -254,6 +254,7 @@ export function addCaught({ id, form = null, species, level, moves = [], gift = 
       upsetOn: null,
       lastChange: null,
       moves: moves.slice(0, 4),
+      held, // a held item it comes with (a Mystery Gift's Pikashunium Z…), or null
     },
   ])
   return true

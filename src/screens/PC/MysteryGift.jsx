@@ -89,7 +89,7 @@ export default function MysteryGift() {
                     <img src={art(gift.pokemon.form ?? gift.pokemon.id)} alt="" width="120" height="120" loading="lazy" />
                   )}
                   <span className="mystery-card__items">
-                    {Object.keys(gift.items ?? {}).map((id) => (
+                    {[...(gift.pokemon?.held ? [gift.pokemon.held] : []), ...Object.keys(gift.items ?? {})].map((id) => (
                       <img key={id} src={itemSprite(id)} alt={ITEMS[id]?.name ?? id} title={ITEMS[id]?.name} width="30" height="30" />
                     ))}
                   </span>
@@ -113,7 +113,7 @@ export default function MysteryGift() {
             🎁
           </div>
           <div className="mystery-open__reveal">
-            {opened.pokemon && <img src={`${SPRITES}/other/showdown/${opened.pokemon.id}.gif`} alt="" />}
+            {opened.pokemon && <img src={`${SPRITES}/other/showdown/${opened.pokemon.form ?? opened.pokemon.id}.gif`} alt="" />}
             <span>
               {Object.keys(opened.items ?? {}).map((id) => (
                 <img key={id} src={itemSprite(id)} alt="" width="30" height="30" />

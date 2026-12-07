@@ -9,7 +9,7 @@ import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
-import { zMoveOf } from '../../lib/held.js'
+import { zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
 import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
@@ -98,13 +98,15 @@ const sizeStyle = (height) => (height ? { height: `${height}px`, width: 'auto', 
 
 // a Z-Move strikes this long after it starts (its sound and animation build up first)
 const Z_STRIKE = 1100
+// a signature Z-Move (10,000,000 Volt Thunderbolt) builds up longer: when it strikes, how long it plays
+const SIGNATURE_Z = { pikashunium: { strike: 1900, length: 3000 } }
+const zStrikeAt = (event) => SIGNATURE_Z[event.zEffect]?.strike ?? Z_STRIKE
 
 // a random roll (kept out of render)
 const roll = () => Math.random()
 
 // Can your partner use a Z-Move with this move / at all, or Mega Evolve, right now?
-const canZ = (fight, move) =>
-  Boolean(fight?.me.item?.zType) && !fight.me.zUsed && move.type === fight.me.item.zType && move.category !== 'status' && move.power > 0 && move.ppLeft > 0
+const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && zMatches(fight.me.item, move) && move.ppLeft > 0
 const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
 const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed
 
@@ -365,7 +367,8 @@ export default function Adventure({ partner, items }) {
         types: partnerTypes,
         stats: partnerStats,
         moves: myMoves?.length ? myMoves : basicMoves(partnerTypes),
-        item: heldItem,
+        // an exclusive Z-Crystal (Pikashunium Z) does nothing unless its own Pokémon holds it
+        item: heldItem?.zType && !zFits(heldItem, partner.id, partner.form) ? { ...heldItem, zType: null } : heldItem,
         mega: megaOf(partner, heldItem, dexStats),
       },
       wild: { name: wildName, level: wild.level, types: wild.types, stats: wild.stats, moves: foeMoves?.length ? foeMoves : basicMoves(wild.types) },
@@ -387,7 +390,7 @@ export default function Adventure({ partner, items }) {
   const showEvent = (event) => {
     say(event.text)
     // a Z-Move's damage shows when it strikes, after its build-up
-    if (event.zMove) later(() => setHp({ partner: event.hpPartner, wild: event.hpWild }), Z_STRIKE)
+    if (event.zMove) later(() => setHp({ partner: event.hpPartner, wild: event.hpWild }), zStrikeAt(event))
     else setHp({ partner: event.hpPartner, wild: event.hpWild })
     switch (event.kind) {
       case 'skip':
@@ -450,13 +453,14 @@ export default function Adventure({ partner, items }) {
         // a Z-Move lands with its type's own animation
         const on = event.recoilOn ?? (event.by === 'partner' ? 'wild' : 'partner')
         if (event.zMove) {
-          setZEffect({ type: event.moveType, key: roll() })
-          later(() => setZEffect(null), 2300)
-          sfxZMove(event.moveType)
+          const fx = event.zEffect ?? event.moveType
+          setZEffect({ type: fx, key: roll() })
+          later(() => setZEffect(null), (SIGNATURE_Z[fx]?.length ?? 2100) + 200)
+          sfxZMove(fx)
           later(() => {
             setHit(on)
             later(() => setHit(null), 450)
-          }, Z_STRIKE)
+          }, zStrikeAt(event))
           break
         }
         setHit(on)
@@ -494,7 +498,7 @@ export default function Adventure({ partner, items }) {
         event.kind === 'mega'
           ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
           : event.zMove
-            ? Math.max(2600, eventMs(event.text))
+            ? Math.max(zStrikeAt(event) + 1500, eventMs(event.text))
             : event.kind === 'zmove'
               ? Math.max(1700, eventMs(event.text))
               : eventMs(event.text)
@@ -656,7 +660,7 @@ export default function Adventure({ partner, items }) {
       </div>
 
       {/* The field: wild Pokémon top-right, your partner (from behind) bottom-left */}
-      <div className={`field is-${phase}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}`}>
+      <div className={`field is-${phase}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}${zEffect?.type === 'pikashunium' ? ' is-thundering' : ''}`}>
         <span className="field__region">
           {regionName}
           {/* your device's clock: some Pokémon only evolve by day or at night */}
@@ -836,7 +840,7 @@ export default function Adventure({ partner, items }) {
           {(fight?.me.moves ?? []).map((base, i) => {
             // in Z mode, moves of the Z-Crystal's type show their Z-Move; the others wait
             const zReady = zArmed && canZ(fight, base)
-            const move = zReady ? { ...zMoveOf(base), ppLeft: base.ppLeft, pp: base.pp } : base
+            const move = zReady ? { ...zMoveFor(fight.me.item, base), ppLeft: base.ppLeft, pp: base.pp } : base
             const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []), move)
             const outOfPp = move.ppLeft === 0
             return (

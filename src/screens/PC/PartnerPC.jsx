@@ -15,7 +15,7 @@ import useBox from '../../hooks/useBox.js'
 import usePartner from '../../hooks/usePartner.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
-import { formatMoney, ITEMS, itemSprite, MART, maybePartnerFind } from '../../lib/bag.js'
+import { formatMoney, ITEMS, itemSprite, ALL_ITEMS, maybePartnerFind } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import {
@@ -514,7 +514,7 @@ function CaughtList() {
 // Your Poké Dollars and Bag at a glance
 function BagSummary() {
   const bag = useBag()
-  const owned = MART.filter((id) => bag.items[id])
+  const owned = ALL_ITEMS.filter((id) => bag.items[id])
   return (
     <div className="bag-summary">
       <span className="partner-moves__title">Bag</span>

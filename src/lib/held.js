@@ -191,6 +191,38 @@ export const Z_CRYSTALS = Object.fromEntries(
   ]),
 )
 
+// Exclusive Z-Crystals: event items, given out only through Mystery Gift (never in the Poké Mart).
+// Each turns one move of one Pokémon (and form) into its own signature Z-Move.
+// Pikachu in a Cap: the caps' Pokémon ids (PokéAPI's pokemon table)
+export const CAP_PIKACHU = [10094, 10095, 10096, 10097, 10098, 10099, 10148, 10160]
+export const EVENT_Z_CRYSTALS = {
+  'pikashunium-z': {
+    name: 'Pikashunium Z',
+    price: 0,
+    kind: 'zcrystal',
+    event: true,
+    sprite: 'pikashunium-z--bag',
+    zType: 'electric',
+    zSpecies: 25,
+    zForms: CAP_PIKACHU,
+    zFrom: 'thunderbolt',
+    zMove: { name: '10,000,000 Volt Thunderbolt', power: 195, critRate: 2, zEffect: 'pikashunium' },
+    about:
+      'Event item (Mystery Gift only). Held by Pikachu in a Cap: once per battle, Thunderbolt becomes 10,000,000 Volt Thunderbolt — a high-critical-hit Z-Move.',
+  },
+}
+
+/** Can this Pokémon (species id + form) use its held Z-Crystal at all? Exclusive ones need their Pokémon. */
+export const zFits = (item, id, form) =>
+  Boolean(item?.zType) && (!item.zSpecies || (item.zSpecies === id && (!item.zForms || item.zForms.includes(form))))
+
+/** Does this held Z-Crystal power up this move? Exclusive crystals take one move; the rest, any damaging move of their type. */
+export const zMatches = (item, move) =>
+  Boolean(item?.zType) &&
+  move.category !== 'status' &&
+  move.power > 0 &&
+  (item.zFrom ? move.id === item.zFrom : move.type === item.zType)
+
 /** A Z-Move's power from the move it's made from (the games' table). */
 export function zPower(power) {
   if (!power) return 100
@@ -220,6 +252,9 @@ export const zMoveOf = (move) => ({
   maxHits: null,
   zMove: true,
 })
+
+/** The Z-Move a held Z-Crystal makes of a move: an exclusive crystal's signature move, or the type's Z-Move. */
+export const zMoveFor = (item, move) => (item?.zFrom && item.zMove ? { ...zMoveOf(move), ...item.zMove } : zMoveOf(move))
 
 // ---------- Mega Evolution ----------
 

@@ -6,6 +6,10 @@ import './ZMoveEffect.css'
 // Z-Move lands (about 2 seconds). The wild Pokémon stands upper right, your partner lower left.
 
 const DURATION = 2100
+// signature Z-Moves run longer
+const DURATIONS = { pikashunium: 3000 }
+// 10,000,000 Volt Thunderbolt: the seven caps' colours
+const CAP_COLORS = ['#ff3b3b', '#ff9a1f', '#ffe034', '#45d96a', '#3aa8ff', '#5b5bff', '#c45bff']
 
 const rand = (a, b) => a + Math.random() * (b - a)
 const ease = (t) => 1 - (1 - t) ** 3
@@ -75,6 +79,17 @@ function setup(type, w, h) {
     case 'normal':
     case 'flying':
       return { lines: n(30, () => ({ y: rand(-0.3, 0.3), o: rand(0, 1), l: rand(40, 120) })) }
+    case 'pikashunium':
+      return {
+        orbs: CAP_COLORS.map((color, i) => ({ color, a: (i / CAP_COLORS.length) * Math.PI * 2, r: rand(110, 150) })),
+        sparks: n(60, () => ({
+          a: rand(0, Math.PI * 2),
+          v: rand(60, 220),
+          r: rand(1.5, 4),
+          c: CAP_COLORS[Math.floor(rand(0, 7))],
+        })),
+        stars: n(40, () => ({ x: rand(0, w), y: rand(0, h * 0.7), r: rand(0.6, 1.8), d: rand(0, 6) })),
+      }
     default:
       return {}
   }
@@ -477,6 +492,115 @@ const DRAW = {
   },
 }
 
+// 10,000,000 Volt Thunderbolt (Pikachu in a Cap's own Z-Move): the sky goes dark, seven
+// cap-coloured sparks gather round Pikachu as it charges, it fires seven rainbow bolts into the
+// sky, and they come down on the foe as one colossal thunderbolt, with a white-out flash
+function pikashunium(ctx, t, s, spot, F, w, h) {
+  // (Pikachu is small: it stands below the middle of its spot)
+  const P = { x: spot.x, y: spot.y + 35 * (h / 300) }
+  const fade = 1 - phase(t, 0.9, 1)
+  // night falls, with stars
+  ctx.fillStyle = `rgba(8,10,40,${0.6 * ease(phase(t, 0, 0.15)) * fade})`
+  ctx.fillRect(0, 0, w, h)
+  for (const st of s.stars) {
+    ctx.fillStyle = `rgba(255,255,230,${Math.abs(Math.sin(t * 9 + st.d)) * 0.8 * fade})`
+    ctx.fillRect(st.x, st.y, st.r, st.r)
+  }
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+
+  // 1. charge (0–0.38): seven coloured orbs spiral in to Pikachu; a crackling yellow aura
+  const charge = phase(t, 0, 0.38)
+  if (t < 0.45) {
+    const pulse = 0.75 + 0.25 * Math.sin(t * 80)
+    glow(ctx, P.x, P.y, (40 + 50 * ease(charge)) * pulse, 'rgba(255,255,200,1)', 'rgba(255,220,40,0)', 0.9)
+    s.orbs.forEach((orb) => {
+      const a = orb.a + charge * 7
+      const r = orb.r * (1 - ease(charge)) + 12
+      const x = P.x + Math.cos(a) * r
+      const y = P.y + Math.sin(a) * r * 0.6
+      glow(ctx, x, y, 16, 'rgba(255,255,255,1)', `${orb.color}00`, 1)
+      ctx.fillStyle = orb.color
+      ctx.beginPath()
+      ctx.arc(x, y, 6, 0, Math.PI * 2)
+      ctx.fill()
+    })
+    ctx.strokeStyle = 'rgba(255,240,90,0.9)'
+    ctx.lineWidth = 2
+    for (let i = 0; i < 3; i++) {
+      const a = rand(0, Math.PI * 2)
+      bolt(ctx, P.x, P.y, P.x + Math.cos(a) * rand(40, 80), P.y + Math.sin(a) * rand(30, 60), 10)
+    }
+  }
+
+  // 2. seven rainbow bolts shoot up into the sky (0.36–0.6) and meet high above the foe
+  const sky = { x: F.x, y: -10 }
+  const up = phase(t, 0.36, 0.52)
+  if (up > 0 && t < 0.62) {
+    CAP_COLORS.forEach((color, i) => {
+      const spread = (i - 3) * 26 * (1 - up)
+      const x2 = P.x + (sky.x + spread - P.x) * ease(up)
+      const y2 = P.y + (sky.y - P.y) * ease(up)
+      ctx.strokeStyle = color
+      ctx.lineWidth = 7
+      bolt(ctx, P.x + (i - 3) * 4, P.y - 10, x2, y2, 16)
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)'
+      ctx.lineWidth = 2
+      bolt(ctx, P.x + (i - 3) * 4, P.y - 10, x2, y2, 10)
+    })
+    glow(ctx, sky.x, 20, 40 + 90 * up, 'rgba(255,255,255,1)', 'rgba(255,240,120,0)', up)
+  }
+
+  // 3. the colossal thunderbolt comes down on the foe (0.58–0.86)
+  const down = phase(t, 0.58, 0.64)
+  const strike = phase(t, 0.62, 0.88)
+  if (down > 0 && strike < 1) {
+    const tip = sky.y + (F.y - sky.y) * ease(down)
+    const width = 1 - strike
+    CAP_COLORS.forEach((color, i) => {
+      ctx.strokeStyle = color
+      ctx.lineWidth = (22 - i * 2.4) * (0.5 + width)
+      ctx.globalAlpha = 0.85
+      bolt(ctx, F.x + (i - 3) * 3, sky.y, F.x, tip, 22)
+    })
+    ctx.globalAlpha = 1
+    ctx.strokeStyle = 'rgba(255,255,255,1)'
+    ctx.lineWidth = 6 * (0.5 + width)
+    bolt(ctx, F.x, sky.y, F.x, tip, 14)
+  }
+  if (strike > 0) {
+    // rainbow shock rings and sparks burst from the foe
+    CAP_COLORS.forEach((color, i) => {
+      const k = clamp01(strike * 1.4 - i * 0.05)
+      if (k <= 0 || k >= 1) return
+      ctx.strokeStyle = color
+      ctx.globalAlpha = 1 - k
+      ctx.lineWidth = 5
+      ctx.beginPath()
+      ctx.ellipse(F.x, F.y + 20, 20 + k * 180, 8 + k * 60, 0, 0, Math.PI * 2)
+      ctx.stroke()
+    })
+    ctx.globalAlpha = 1
+    for (const sp of s.sparks) {
+      const d = sp.v * ease(strike)
+      ctx.fillStyle = sp.c
+      ctx.globalAlpha = 1 - strike
+      ctx.beginPath()
+      ctx.arc(F.x + Math.cos(sp.a) * d, F.y + Math.sin(sp.a) * d * 0.7, sp.r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    glow(ctx, F.x, F.y, 80 + 140 * strike, 'rgba(255,255,255,1)', 'rgba(255,230,80,0)', (1 - strike) * fade)
+  }
+  // the white-out as it lands
+  const flash = phase(t, 0.62, 0.66) * (1 - phase(t, 0.66, 0.8))
+  if (flash > 0) {
+    ctx.fillStyle = `rgba(255,255,240,${0.9 * flash})`
+    ctx.fillRect(0, 0, w, h)
+  }
+}
+DRAW.pikashunium = pikashunium
+
 /**
  * Plays the Z-Move animation for `type` once (it re-plays when `playKey` changes).
  * Screen-shaking types also shake the field (see ZMoveEffect.css).
@@ -504,7 +628,7 @@ export default function ZMoveEffect({ type, playKey }) {
     const start = performance.now()
     let frame = 0
     const tick = (now) => {
-      const t = Math.min(1, (now - start) / DURATION)
+      const t = Math.min(1, (now - start) / (DURATIONS[type] ?? DURATION))
       ctx.clearRect(0, 0, w, h)
       draw(ctx, t, state, partner, foe, w, h)
       if (t < 1) frame = requestAnimationFrame(tick)
