@@ -198,6 +198,24 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Style** (blue, with afterimages); a **shiny** Pokémon has golden stars twinkling around it.
   **Terapagos** can only use the **Stellar Tera Shard** — its Tera Type is locked to Stellar, so
   other shards do nothing for it (in battle or in the PC).
+- **Up to 4 held items** (`heldIds` / `heldLimit` in `lib/held.js`; PC Box → Held items, "+ Give an
+  item" / Take for each): a Pokémon holds up to 4 different items and all their effects work
+  together in battle (Leftovers + Life Orb + a type booster…) and show together in the PC Box list
+  (all their icons, and every silhouette, aura, crystal and film at once). Gimmicks combine: a
+  **Z-Move**, **Strong / Agile Style** and **Terastallizing** all work while Mega Evolved or
+  Gigantamaxed (a Z-Move takes over a Max Move for its turn; style works with Z- and Max Moves too);
+  holding a **Mega Stone and Max Soup**, it can Mega Evolve **or** Gigantamax in a battle — once one
+  is used, the other isn't. Holding both Mega Stones (X and Y), you pick **Mega Evolve X** or **Y**.
+  Used-up items (berries, Focus Sash) are removed after the battle. **Aloraichium Z** (Poké Mart →
+  Z-Crystals, ₽8,000): Alolan Raichu's Thunderbolt becomes Stoked Sparksurfer (175, paralyzes).
+- **Special Alolan Raichu "Experimentchu"** (Mystery Gift, a secret code): a one-of-a-kind Alolan
+  Raichu (Lv. 50; Thunderbolt, Psychic, Surf, Quick Attack) holding **Raichunite X, Raichunite Y,
+  Aloraichium Z, Max Soup, the Seed of Mastery and an Electric Tera Shard** — it can hold up to 6
+  — and it breaks every rule: it Mega Evolves (X or Y) as an Alolan form, **Dynamaxes** (grows huge
+  as it is, even as a Mega — it has no Gigantamax form), uses Strong / Agile Style (not being
+  Hisuian), and can do it all in one turn — Mega Evolve, Dynamax, Terastallize, a Z-Move in Strong
+  Style — with every multiplier stacking (its Z- and Max Moves are Plus Moves too: "Stoked
+  Sparksurfer+ in Strong Style!"). Its name can't be changed (★ Special in the PC Box).
 - **Ogerpon's masks** (Poké Mart → Held items, ₽10,000 each): Wellspring, Hearthflame and
   Cornerstone Mask — worn by Ogerpon, its moves are 20% stronger.
 - **Evolution for every Pokémon** (`lib/evolution.js`, rules from PokéAPI's `pokemon_evolution`

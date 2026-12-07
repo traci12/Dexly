@@ -9,12 +9,12 @@ import useTypewriter from '../../hooks/useTypewriter.js'
 import { encounterPool, REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { regionalFormOf } from '../../lib/dexStats.js'
 import DexNavScan from './DexNavScan.jsx'
-import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB } from '../../lib/bag.js'
-import { battleExp, createBattle, effectiveness, enterBattle, PLUS_BOOST, resolveTurn, teraShift } from '../../lib/battle.js'
+import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
+import { battleExp, createBattle, effectiveness, enterBattle, PLUS_BOOST, resolveTurn, teraShift, zCrystalOf } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
-import { megaFits, OGERPON, zFits, zMatches, zMoveFor } from '../../lib/held.js'
+import { heldIds, isExperimentchu, megaFits, OGERPON, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
 import { abilityAt, abilityList, abilityName, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
@@ -39,7 +39,6 @@ import {
   restSeconds,
   addCaught,
   ownsSpecies,
-  setPartnerHeld,
   setPartnerMoves,
   startRest,
 } from '../../lib/partner.js'
@@ -152,15 +151,19 @@ const cry = (id, fallbackId, options) =>
 const roll = () => Math.random()
 
 // Can your partner use a Z-Move with this move / at all, or Mega Evolve, right now?
-const canZ = (fight, move) => Boolean(fight) && !fight.me.dynamax && !fight.me.zUsed && zMatches(fight.me.item, move) && move.ppLeft > 0
+// (holding several items, it can do several at once: a Z-Move, Strong / Agile Style or
+// Terastallizing while Mega Evolved or Gigantamaxed — but Mega Evolution and Gigantamax don't mix,
+// except for Experimentchu, which stacks everything)
+const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && zMatches(zCrystalOf(fight.me), move) && move.ppLeft > 0
 const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
-const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed && !fight.me.dynamax
+const canMega = (fight) =>
+  fight.me.megas.length > 0 && !fight.me.megaUsed && (fight.me.stackAll || (!fight.me.dynamax && !fight.me.gmaxUsed))
 // Gigantamax: holding Max Soup, with a Gigantamax form, once per battle
 // Terastallize: holding a Tera Shard, once per battle
 // Strong / Agile Style: holding the Seed of Mastery (a Hisuian Pokémon)
-const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.dynamax && !fight.me.agileBonus
-const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.me.dynamax
-const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && !fight.me.megaUsed
+const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.agileBonus
+const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed
+const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && (fight.me.stackAll || !fight.me.megaUsed)
 
 // a status condition on the HP box: BRN, PSN, PAR, SLP, FRZ
 // An ability at work: its name slides out by the Pokémon's HP box, like in the games
@@ -266,14 +269,27 @@ function bondOf(partner, dexStats) {
 
 // The Mega Evolution your partner can do in battle: when it holds its own Mega Stone (and isn't
 // a regional form). { id, name, types, stats } or null.
-function megaOf(partner, item, dexStats) {
-  if (!megaFits(item, partner)) return null
-  const types = dexStats?.types[item.megaForm]
-  const stats = dexStats?.stats[item.megaForm]
-  if (!types || !stats) return null
-  const variant = item.name.match(/ ([XYZ])$/)?.[1]
-  const base = partner.species.replace(/^Mega /, '')
-  return { id: item.megaForm, name: `Mega ${base}${variant ? ` ${variant}` : ''}`, types, stats, ability: dexStats.abilities?.[item.megaForm]?.[0] ?? null }
+function megasOf(partner, items, dexStats) {
+  return items
+    .filter((item) => megaFits(item, partner))
+    .map((item) => {
+      const types = dexStats?.types[item.megaForm]
+      const stats = dexStats?.stats[item.megaForm]
+      if (!types || !stats) return null
+      const variant = item.name.match(/ ([XYZ])$/)?.[1]
+      const base = partner.species.replace(/^Mega /, '')
+      return {
+        id: item.megaForm,
+        name: `Mega ${base}${variant ? ` ${variant}` : ''}`,
+        variant,
+        types,
+        stats,
+        ability: dexStats.abilities?.[item.megaForm]?.[0] ?? null,
+        stone: item.id,
+        stoneName: item.name,
+      }
+    })
+    .filter(Boolean)
 }
 
 // A promise's value, or null if it takes longer than `ms`.
@@ -344,7 +360,7 @@ export default function Adventure({ partner, items }) {
   // who's shown on the field while an evolution hasn't been revealed yet (no spoilers)
   const [shown, setShown] = useState(null) // { id, name }
   // Mega Evolution / Z-Move: armed for your next move; the Mega's sprite once it happens
-  const [megaArmed, setMegaArmed] = useState(false)
+  const [megaArmed, setMegaArmed] = useState(null) // which Mega Evolution is on (its index: Mega X / Y), or null
   const [gmaxArmed, setGmaxArmed] = useState(false)
   const [teraArmed, setTeraArmed] = useState(false)
   const [styleArmed, setStyleArmed] = useState(null) // 'strong' / 'agile' for the next move
@@ -460,7 +476,10 @@ export default function Adventure({ partner, items }) {
   const ready = Boolean(dexStats && items)
   // a regional form looks and fights as that form (Alolan Rattata is Dark/Normal…)
   const look = partner.form ?? partner.id
-  const heldItem = partner.held ? { id: partner.held, ...ITEMS[partner.held] } : null
+  // what it holds (up to 4 items, all working at once)
+  const heldItems = heldIds(partner).map((id) => ({ id, ...ITEMS[id] }))
+  const holds = (effect) => heldItems.some((i) => i.effect === effect)
+  const special = isExperimentchu(partner)
   const partnerTypes = dexStats?.types[look] ?? dexStats?.types[partner.id] ?? ['normal']
   const partnerStats = dexStats?.stats[look] ?? dexStats?.stats[partner.id] ?? [45, 49, 49, 65, 65, 45]
   const busy = phase === 'scanning' || phase === 'battle' || phase === 'evolving' || Boolean(learning)
@@ -593,18 +612,21 @@ export default function Adventure({ partner, items }) {
         stats: partnerStats,
         moves: myMoves?.length ? myMoves : basicMoves(partnerTypes),
         // an exclusive Z-Crystal (Pikashunium Z) does nothing unless its own Pokémon holds it
-        item:
-          heldItem?.zType && !zFits(heldItem, partner.id, partner.form)
-            ? { ...heldItem, zType: null }
-            : heldItem?.effect === 'mask' && partner.id !== OGERPON
-              ? { ...heldItem, effect: null } // (only Ogerpon can wear its masks)
-              : heldItem,
-        mega: megaOf(partner, heldItem, dexStats),
+        items: heldItems.map((item) =>
+          item.zType && !zFits(item, partner.id, partner.form)
+            ? { ...item, zType: null }
+            : item.effect === 'mask' && partner.id !== OGERPON
+              ? { ...item, effect: null } // (only Ogerpon can wear its masks)
+              : item,
+        ),
+        megas: megasOf(partner, heldItems, dexStats),
         bond: bondOf(partner, dexStats),
-        gmax: heldItem?.effect === 'max-soup' ? gmaxOf(partner) : null,
-        tera: teraOf(partner, heldItem, dexStats),
+        // Max Soup: its Gigantamax form — or, for Experimentchu, Dynamax (it grows huge as it is)
+        gmax: holds('max-soup') ? (gmaxOf(partner) ?? (special ? { id: null, move: null, type: null, fx: null } : null)) : null,
+        tera: teraOf(partner, heldItems.find((i) => i.kind === 'tera') ?? null, dexStats),
+        stackAll: special,
         isTerapagos: partner.id === TERAPAGOS,
-        mastery: heldItem?.effect === 'seed-of-mastery' && masteryFits(dexStats, partner),
+        mastery: holds('seed-of-mastery') && (special || masteryFits(dexStats, partner)),
         shift: shiftOf(partner, dexStats),
         ability: abilityOf(dexStats, partner)?.name ?? null,
         chainBoost: chain.boosts,
@@ -621,7 +643,7 @@ export default function Adventure({ partner, items }) {
       mods,
     })
     setFight(start)
-    setMegaArmed(false)
+    setMegaArmed(null)
     setZArmed(false)
     setGmaxArmed(false)
     setTeraArmed(false)
@@ -760,7 +782,7 @@ export default function Adventure({ partner, items }) {
       case 'mega':
         // the Mega Evolution scene: the new form appears when the shell of light bursts
         sfxMegaEvolve()
-        setMegaFx(roll())
+        setMegaFx({ key: roll(), stone: event.stone })
         buzzPhone([60, 40, 60, 40, 60, 40, 160])
         later(() => {
           setMegaLook(event.megaId)
@@ -816,11 +838,12 @@ export default function Adventure({ partner, items }) {
         setGmaxFx({ key: roll(), ending: false })
         buzzPhone([80, 50, 80, 50, 300])
         later(() => {
-          setMegaLook(event.formId)
+          // (Dynamax: it grows huge as it is — a Mega stays a Mega)
+          if (event.formId) setMegaLook(event.formId)
           setGiant(true)
           buzzPhone([300])
           // its Gigantamax roar: its cry, deep and booming
-          cry(event.formId, partner.id, { rate: 0.72, echo: true, volume: 1.4 })
+          cry(event.formId ?? look, partner.id, { rate: 0.72, echo: true, volume: 1.4 })
         }, GMAX_BURST)
         later(() => setGmaxFx(null), GMAX_DURATION + 100)
         break
@@ -830,7 +853,8 @@ export default function Adventure({ partner, items }) {
         setGmaxFx({ key: roll(), ending: true })
         later(() => {
           setGiant(false)
-          setMegaLook(null)
+          // (back to its Mega form if it Mega Evolved)
+          setMegaLook(event.formId ?? null)
         }, 350)
         later(() => setGmaxFx(null), GMAX_END_DURATION + 100)
         break
@@ -912,7 +936,7 @@ export default function Adventure({ partner, items }) {
       action = { ball: ITEMS[action.ballId] }
     }
     if (action.move !== undefined) action = { ...action, mega: megaArmed, z: zArmed, gmax: gmaxArmed, tera: teraArmed, style: styleArmed }
-    setMegaArmed(false)
+    setMegaArmed(null)
     setZArmed(false)
     setGmaxArmed(false)
     setTeraArmed(false)
@@ -927,7 +951,7 @@ export default function Adventure({ partner, items }) {
     }
     later(() => {
       // a berry or Focus Sash it used up is gone
-      if (next.over && next.me.itemUsed) setPartnerHeld(null)
+      if (next.over && next.me.used?.length) consumeHeld(next.me.used)
       // (Agile Style: its blue afterimages stay for its second move)
       if (!next.me.agileBonus) setStyleFx(null)
       if (next.over) {
@@ -960,7 +984,7 @@ export default function Adventure({ partner, items }) {
   // `caught`: the wild Pokémon's battle state, when it was caught.
   const finish = (won, caught = null, goldRush = 0) => {
     const wildName = wild.name
-    const exp = Math.round(battleExp(wild, won) * (heldItem?.effect === 'lucky-egg' ? 1.5 : 1))
+    const exp = Math.round(battleExp(wild, won) * (holds('lucky-egg') ? 1.5 : 1))
     setActing(false)
     setFight(null)
     battleEmotion(won)
@@ -982,7 +1006,7 @@ export default function Adventure({ partner, items }) {
       sfxWin()
       later(() => playPokemonCry(partner), 900)
       // (G-Max Gold Rush: more money for each time it was used, up to 3)
-      const prize = battlePrize(wild) * (heldItem?.effect === 'amulet-coin' ? 2 : 1) * (1 + Math.min(3, goldRush))
+      const prize = battlePrize(wild) * (holds('amulet-coin') ? 2 : 1) * (1 + Math.min(3, goldRush))
       receive({ money: prize }, null, 'prize')
       say(`${name} defeated the wild ${wildName}! You got ${formatMoney(prize)}! Bzzt!`)
     } else {
@@ -1147,7 +1171,7 @@ export default function Adventure({ partner, items }) {
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
         {bondFx && <BattleBondEffect playKey={bondFx} />}
         {(wild?.shiny || partner.shiny) && <ShinySparkles burstKey={shinyBurst} />}
-        {megaFx && <MegaEvolveEffect playKey={megaFx} icon={heldItem ? itemSprite(heldItem.id) : null} />}
+        {megaFx && <MegaEvolveEffect playKey={megaFx.key} icon={megaFx.stone ? itemSprite(megaFx.stone) : null} />}
 
         {resting && !busy && (
           <div className="rest" aria-live="polite">
@@ -1333,25 +1357,24 @@ export default function Adventure({ partner, items }) {
             // Gigantamaxed: its moves are Max Moves (and its G-Max Move)
             // Terastallized (or about to): Tera Blast / Tera Starstorm show their new type
             const teraUser = fight?.me.terastal ? fight.me : teraArmed && canTera(fight) ? { ...fight.me, terastal: fight.me.tera.type } : null
-            const move =
-              fight?.me.dynamax || (gmaxArmed && canGmax(fight))
-              ? { ...maxMoveOf(base, fight.me.gmax), ppLeft: base.ppLeft, pp: base.pp }
-              : zReady
-                ? { ...zMoveFor(fight.me.item, base), ppLeft: base.ppLeft, pp: base.pp }
+            // (a Z-Move takes over a Max Move for its turn)
+            const move = zReady
+              ? { ...zMoveFor(zCrystalOf(fight.me), base), ppLeft: base.ppLeft, pp: base.pp }
+              : fight?.me.dynamax || (gmaxArmed && canGmax(fight))
+                ? { ...maxMoveOf(teraUser ? teraMove(base, teraUser) : base, fight.me.gmax), ppLeft: base.ppLeft, pp: base.pp }
                 : teraUser
                   ? teraMove(base, teraUser)
                   : base
             const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []), move)
             // Mega Evolved (or about to): its damaging moves are Plus Moves
             const plus =
-              (fight?.me.megaUsed || (megaArmed && canMega(fight))) &&
+              (fight?.me.megaUsed || (megaArmed !== null && canMega(fight))) &&
               move.power > 0 &&
               move.category !== 'status' &&
-              !zReady &&
-              !fight.me.dynamax
+              (fight.me.stackAll || (!zReady && !fight.me.dynamax && !(gmaxArmed && canGmax(fight))))
             // a move its Tera Type boosts glows (Stellar: its Stellar moves), with the boost
             const teraBoost =
-              teraUser && move.category !== 'status' && move.power > 0 && !fight.me.dynamax && !zReady
+              teraUser && move.category !== 'status' && move.power > 0
                 ? teraUser.terastal === 'stellar'
                   ? move.type === 'stellar' && stabOf(teraUser, 'stellar')
                   : move.type === teraUser.terastal && stabOf(teraUser, move.type)
@@ -1467,11 +1490,7 @@ export default function Adventure({ partner, items }) {
                       key={style}
                       type="button"
                       className={`power-btn power-btn--${style}${styleArmed === style ? ' is-on' : ''}`}
-                      onClick={() => {
-                        setStyleArmed((on) => (on === style ? null : style))
-                        setZArmed(false)
-                        setGmaxArmed(false)
-                      }}
+                      onClick={() => setStyleArmed((on) => (on === style ? null : style))}
                       disabled={acting}
                       aria-pressed={styleArmed === style}
                     >
@@ -1485,12 +1504,7 @@ export default function Adventure({ partner, items }) {
                 <button
                   type="button"
                   className={`power-btn power-btn--tera${teraArmed ? ' is-on' : ''}${fight.me.tera.type === 'stellar' ? ' is-stellar' : ''}`}
-                  onClick={() => {
-                    setTeraArmed((on) => !on)
-                    setGmaxArmed(false)
-                    setMegaArmed(false)
-                    setZArmed(false)
-                  }}
+                  onClick={() => setTeraArmed((on) => !on)}
                   disabled={acting}
                   aria-pressed={teraArmed}
                 >
@@ -1504,48 +1518,50 @@ export default function Adventure({ partner, items }) {
                   className={`power-btn power-btn--gmax${gmaxArmed ? ' is-on' : ''}`}
                   onClick={() => {
                     setGmaxArmed((on) => !on)
-                    setMegaArmed(false)
-                    setZArmed(false)
-                    setTeraArmed(false)
-                    setStyleArmed(null)
+                    // (Mega Evolution or Gigantamax — not both, except Experimentchu)
+                    if (!fight.me.stackAll) setMegaArmed(null)
                   }}
                   disabled={acting}
                   aria-pressed={gmaxArmed}
                 >
                   <img src={itemSprite('dynamax-band')} alt="" width="30" height="30" />
-                  {gmaxArmed ? 'Gigantamax: on — pick a move' : 'Gigantamax'}
+                  {(() => {
+                    const word = fight.me.gmax.id ? 'Gigantamax' : 'Dynamax'
+                    return gmaxArmed ? `${word}: on — pick a move` : word
+                  })()}
                 </button>
               )}
-              {canMega(fight) && (
-                <button
-                  type="button"
-                  className={`power-btn power-btn--mega${megaArmed ? ' is-on' : ''}`}
-                  onClick={() => {
-                    setMegaArmed((on) => !on)
-                    setGmaxArmed(false)
-                    setTeraArmed(false)
-                  }}
-                  disabled={acting}
-                  aria-pressed={megaArmed}
-                >
-                  <img src={itemSprite(heldItem.id)} alt="" width="30" height="30" />
-                  {megaArmed ? 'Mega Evolve: on — pick a move' : 'Mega Evolve'}
-                </button>
-              )}
+              {canMega(fight) &&
+                fight.me.megas.map((option, index) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={`power-btn power-btn--mega${megaArmed === index ? ' is-on' : ''}`}
+                    onClick={() => {
+                      setMegaArmed((on) => (on === index ? null : index))
+                      // (Mega Evolution or Gigantamax — not both, except Experimentchu)
+                      if (!fight.me.stackAll) setGmaxArmed(false)
+                    }}
+                    disabled={acting}
+                    aria-pressed={megaArmed === index}
+                  >
+                    <img src={itemSprite(option.stone)} alt="" width="30" height="30" />
+                    {megaArmed === index
+                      ? `${fight.me.megas.length > 1 ? `Mega ${option.variant ?? ''}`.trim() : 'Mega Evolve'}: on — pick a move`
+                      : fight.me.megas.length > 1
+                        ? `Mega Evolve ${option.variant ?? index + 1}`
+                        : 'Mega Evolve'}
+                  </button>
+                ))}
               {hasZ(fight) && (
                 <button
                   type="button"
                   className={`power-btn power-btn--z${zArmed ? ' is-on' : ''}`}
-                  onClick={() => {
-                    setZArmed((on) => !on)
-                    setGmaxArmed(false)
-                    setTeraArmed(false)
-                    setStyleArmed(null)
-                  }}
+                  onClick={() => setZArmed((on) => !on)}
                   disabled={acting}
                   aria-pressed={zArmed}
                 >
-                  <img src={itemSprite(heldItem.id)} alt="" width="30" height="30" />
+                  <img src={itemSprite(zCrystalOf(fight.me).id)} alt="" width="30" height="30" />
                   {zArmed ? 'Z-Move: on — pick a move' : 'Z-Move'}
                 </button>
               )}

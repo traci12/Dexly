@@ -66,7 +66,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null, chainBoost = null }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, megas = null, items = null, stackAll = false, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null, chainBoost = null }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -90,10 +90,14 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     chainBoost: { ...(chainBoost ?? {}) },
     moves: moves.map((m) => ({ ...m, ppLeft: m.pp })),
     speedMod: speed,
-    item, // the held item's details (lib/held.js), or null
-    itemUsed: false, // a berry or Focus Sash was used up
-    mega, // { id, name, types, stats } when it holds its Mega Stone
+    // its held items' details (lib/held.js; up to 4), all working at once
+    items: (items ?? (item ? [item] : [])).filter(Boolean),
+    used: [], // ids of held items used up (a berry, a Focus Sash)
+    megas: megas ?? (mega ? [mega] : []), // the Mega Evolutions it can choose (Mega X / Y): { id, name, types, stats, stone }
+    mega: null, // the one it Mega Evolved into
     megaUsed: false,
+    // Experimentchu: every gimmick at once — Mega Evolve and Dynamax together, Plus Moves for Z- and Max Moves
+    stackAll,
     zUsed: false,
     bond, // Battle Bond: { id, name, stats } of the form it becomes (Ash-Greninja), or null
     bonded: false,
@@ -123,7 +127,10 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
   }
 }
 
-const effect = (f) => f.item?.effect ?? null
+// its held items: one with this effect (not used up), whether it has one, and its Z-Crystal
+const itemWith = (f, eff) => f.items.find((i) => i.effect === eff && !f.used.includes(i.id)) ?? null
+const has = (f, eff) => Boolean(itemWith(f, eff))
+export const zCrystalOf = (f) => f.items.find((i) => i.zType) ?? null
 
 /**
  * Start a battle. `partner` and `wild` are { name, level, types, stats: [6 base stats], moves }
@@ -370,18 +377,46 @@ export function resolveTurn(state, action, random = Math.random) {
   let myMove = me.moves[action.move]?.ppLeft > 0 ? me.moves[action.move] : me.moves.some((m) => m.ppLeft > 0) ? me.moves.find((m) => m.ppLeft > 0) : { ...STRUGGLE }
   if (myMove.id === 'struggle') push({ by: 'partner', kind: 'info', text: `${me.name} has no moves left!` })
 
+  // Mega Evolution (once per battle, before anyone moves): new types and stats (HP stays). With
+  // two Mega Stones (X and Y) you pick which. Not after it Gigantamaxed (except Experimentchu).
+  const megaPick = me.megas[typeof action.mega === 'number' ? action.mega : 0]
+  if (action.mega !== undefined && action.mega !== false && action.mega !== null && megaPick && !me.megaUsed && (me.stackAll || !me.gmaxUsed)) {
+    me.megaUsed = true
+    me.mega = megaPick
+    const stats = me.mega.stats
+    me.types = me.terastal && me.terastal !== 'stellar' ? me.types : me.mega.types
+    if (me.terastal) me.origTypes = me.mega.types
+    // its Mega form's ability (Mega Lucario: Adaptability, Mega Mawile: Huge Power…)
+    if (me.mega.ability) me.ability = me.mega.ability
+    me.stats = {
+      attack: statAt(stats[1], me.level),
+      defense: statAt(stats[2], me.level),
+      'special-attack': statAt(stats[3], me.level),
+      'special-defense': statAt(stats[4], me.level),
+      speed: statAt(stats[5], me.level) * me.speedMod,
+    }
+    push({
+      by: 'partner',
+      kind: 'mega',
+      megaId: me.mega.id,
+      stone: me.mega.stone ?? null,
+      text: `${me.name}’s ${me.mega.stoneName ?? 'Mega Stone'} is reacting to your Key Stone! ${me.name} has Mega Evolved into ${me.mega.name}!`,
+    })
+  }
+
   // Gigantamax (holding Max Soup, once per battle, when you choose it): HP doubles and its moves
-  // become Max Moves for GMAX_TURNS of its moves, this one included
-  if (action.gmax && me.gmax && !me.gmaxUsed && !me.dynamax && action.move !== undefined) {
+  // become Max Moves for GMAX_TURNS of its moves, this one included. Not after it Mega Evolved
+  // (except Experimentchu, which Dynamaxes — grows huge as it is — even as a Mega)
+  if (action.gmax && me.gmax && !me.gmaxUsed && !me.dynamax && action.move !== undefined && (me.stackAll || !me.megaUsed)) {
     me.gmaxUsed = true
     me.dynamax = { turns: GMAX_TURNS }
     me.hp *= 2
     me.maxHp *= 2
-    push({ by: 'partner', kind: 'gmax', formId: me.gmax.id, text: `${me.name} Gigantamaxed!` })
+    push({ by: 'partner', kind: 'gmax', formId: me.gmax.id ?? (me.megaUsed ? me.mega.id : null), text: `${me.name} ${me.gmax.id ? 'Gigantamaxed' : 'Dynamaxed'}!` })
   }
   // Terastallize (holding a Tera Shard, once per battle, when you choose it): its type becomes
   // its Tera Type (Stellar keeps its types); Terapagos becomes its Stellar Form
-  if (action.tera && me.tera && !me.teraUsed && !me.dynamax && action.move !== undefined) {
+  if (action.tera && me.tera && !me.teraUsed && action.move !== undefined) {
     me.teraUsed = true
     me.terastal = me.tera.type
     me.origTypes = me.types
@@ -404,49 +439,29 @@ export function resolveTurn(state, action, random = Math.random) {
       text: `${me.name} Terastallized into the ${teraName(me.tera.type)} type!`,
     })
   }
-  // Gigantamaxed: the move becomes its Max Move (its PP goes down as usual)
-  if (me.dynamax && action.move !== undefined && myMove.id !== 'struggle') {
+  // Gigantamaxed: the move becomes its Max Move (its PP goes down as usual) — unless it uses its
+  // Z-Move this turn
+  const zNow = action.z && !me.zUsed && zMatches(zCrystalOf(me), myMove)
+  if (me.dynamax && action.move !== undefined && myMove.id !== 'struggle' && !zNow) {
     if (myMove.ppLeft > 0) myMove.ppLeft -= 1
     myMove = { ...maxMoveOf(myMove, me.gmax), ppLeft: 1 }
   }
   me.protecting = false
   foe.protecting = false
 
-  // Mega Evolution (once per battle, before anyone moves): new types and stats (HP stays)
-  if (action.mega && me.mega && !me.megaUsed) {
-    me.megaUsed = true
-    const stats = me.mega.stats
-    me.types = me.mega.types
-    // its Mega form's ability (Mega Lucario: Adaptability, Mega Mawile: Huge Power…)
-    if (me.mega.ability) me.ability = me.mega.ability
-    me.stats = {
-      attack: statAt(stats[1], me.level),
-      defense: statAt(stats[2], me.level),
-      'special-attack': statAt(stats[3], me.level),
-      'special-defense': statAt(stats[4], me.level),
-      speed: statAt(stats[5], me.level) * me.speedMod,
-    }
-    push({
-      by: 'partner',
-      kind: 'mega',
-      megaId: me.mega.id,
-      text: `${me.name}’s ${me.item?.name ?? 'Mega Stone'} is reacting to your Key Stone! ${me.name} has Mega Evolved into ${me.mega.name}!`,
-    })
-  }
-
   // a Z-Move (once per battle): the move's Z version, with its Z-Crystal's type (or an exclusive
   // crystal's signature Z-Move, like Pikashunium Z's 10,000,000 Volt Thunderbolt)
-  if (action.z && !me.zUsed && zMatches(me.item, myMove)) {
+  if (zNow) {
     me.zUsed = true
     if (myMove.ppLeft > 0) myMove.ppLeft -= 1
-    myMove = { ...zMoveFor(me.item, myMove), ppLeft: 1 }
+    myMove = { ...zMoveFor(zCrystalOf(me), myMove), ppLeft: 1 }
   }
 
   // Quick Claw: now and then it goes first (among moves of the same priority)
   // (Prankster, Gale Wings and Triage give some moves priority)
   const myPriority = priorityOf(me, myMove)
   const wildPriority = priorityOf(foe, wildMove)
-  const quick = myPriority === wildPriority && effect(me) === 'quick-claw' && random() < 0.2
+  const quick = myPriority === wildPriority && has(me, 'quick-claw') && random() < 0.2
   if (quick) push({ by: 'partner', kind: 'info', text: `${me.name}’s Quick Claw let it move first!` })
   const myFirst =
     myPriority !== wildPriority
@@ -458,7 +473,7 @@ export function resolveTurn(state, action, random = Math.random) {
   // an opening — the foe then attacks twice in a row; Agile hits softer, but your partner gets
   // two moves in a row (this one, then another you choose) before the foe can act
   me.style =
-    me.mastery && !bonus && action.move !== undefined && !me.dynamax && !myMove.zMove ? (action.style ?? null) : null
+    me.mastery && !bonus && action.move !== undefined ? (action.style ?? null) : null
   if (me.style) {
     push({
       by: 'partner',
@@ -505,7 +520,7 @@ export function resolveTurn(state, action, random = Math.random) {
       me.dynamax = null
       me.hp = Math.max(1, Math.ceil(me.hp / 2))
       me.maxHp /= 2
-      push({ by: 'partner', kind: 'gmax-end', text: `${me.name} returned to its normal size!` })
+      push({ by: 'partner', kind: 'gmax-end', formId: me.megaUsed ? me.mega.id : null, text: `${me.name} returned to its normal size!` })
     }
   }
   return { battle, events }
@@ -559,7 +574,7 @@ export function resolveTurn(state, action, random = Math.random) {
       [me, 'partner'],
       [foe, 'wild'],
     ]) {
-      if (effect(f) === 'leftovers' && f.hp > 0 && f.hp < f.maxHp) {
+      if (has(f, 'leftovers') && f.hp > 0 && f.hp < f.maxHp) {
         f.hp = Math.min(f.maxHp, f.hp + Math.max(1, Math.floor(f.maxHp / 16)))
         push({ by, kind: 'heal', text: `${f.name} restored a little HP using its Leftovers!` })
       }
@@ -617,7 +632,7 @@ export function resolveTurn(state, action, random = Math.random) {
         raise('defense')
         break
       case 'frisk':
-        if (other.item) announce(f, `${f.name} frisked ${other.lower} and found its ${other.item.name}!`)
+        if (other.items.length) announce(f, `${f.name} frisked ${other.lower} and found its ${other.items.map((i) => i.name).join(', ')}!`)
         break
       default:
     }
@@ -641,7 +656,7 @@ export function resolveTurn(state, action, random = Math.random) {
       drain: move.drain > 0,
       maxMove: Boolean(move.maxMove),
       style: by === 'partner' ? user.style : null,
-      plus: by === 'partner' && user.megaUsed && move.power > 0 && move.category !== 'status',
+      plus: by === 'partner' && user.megaUsed && move.power > 0 && move.category !== 'status' && (user.stackAll || (!move.zMove && !move.maxMove)),
       gmaxFx: move.gmaxFx ?? null,
       hits: used.hits ?? 1,
     }
@@ -668,7 +683,7 @@ export function resolveTurn(state, action, random = Math.random) {
       move = { ...move, type: ATE[user.ability], ate: true }
     // Mega Evolved: its damaging moves are Plus Moves — extra damage (not Ash-Greninja: Battle
     // Bond isn't Mega Evolution)
-    if (by === 'partner' && user.megaUsed && move.power > 0 && move.category !== 'status' && !move.zMove && !move.maxMove)
+    if (by === 'partner' && user.megaUsed && move.power > 0 && move.category !== 'status' && (user.stackAll || (!move.zMove && !move.maxMove)))
       move = { ...move, plus: true }
     const styleName = by === 'partner' && user.style ? (user.style === 'strong' ? ' in Strong Style' : ' in Agile Style') : ''
     const used = `${user.name} used ${move.name}${move.plus ? '+' : ''}${styleName}!`
@@ -790,17 +805,17 @@ export function resolveTurn(state, action, random = Math.random) {
     const noCrit = ['battle-armor', 'shell-armor'].includes(defAbility(target, user))
     const critChance = noCrit
       ? 0
-      : Math.min(0.5, user.crit * user.critBoost * (move.critRate >= 2 ? 6 : move.critRate ? 3 : 1) * (effect(user) === 'scope-lens' ? 2 : 1) * (user.ability === 'super-luck' ? 2 : 1))
+      : Math.min(0.5, user.crit * user.critBoost * (move.critRate >= 2 ? 6 : move.critRate ? 3 : 1) * (has(user, 'scope-lens') ? 2 : 1) * (user.ability === 'super-luck' ? 2 : 1))
     const critMult = user.ability === 'sniper' ? 2.25 : 1.5
     // held items that power up moves
     const itemBoost =
-      (user.item?.boost && user.item.boost === move.type ? 1.2 : 1) *
-      (effect(user) === 'muscle-band' && physical ? 1.1 : 1) *
-      (effect(user) === 'wise-glasses' && !physical ? 1.1 : 1) *
-      (effect(user) === 'expert-belt' && m >= 2 ? 1.2 : 1) *
-      (effect(user) === 'life-orb' ? 1.3 : 1) *
+      (user.items.some((i) => i.boost && i.boost === move.type) ? 1.2 : 1) *
+      (has(user, 'muscle-band') && physical ? 1.1 : 1) *
+      (has(user, 'wise-glasses') && !physical ? 1.1 : 1) *
+      (has(user, 'expert-belt') && m >= 2 ? 1.2 : 1) *
+      (has(user, 'life-orb') ? 1.3 : 1) *
       // Ogerpon's masks
-      (effect(user) === 'mask' ? 1.2 : 1) *
+      (has(user, 'mask') ? 1.2 : 1) *
       // a Mega Evolved Pokémon's Plus Moves
       (move.plus ? PLUS_BOOST : 1) *
       // burned: its physical moves do half damage (not with Guts)
@@ -827,9 +842,9 @@ export function resolveTurn(state, action, random = Math.random) {
         sturdy = true
       }
       // Focus Sash: at full HP, it hangs on with 1 HP (used up)
-      if (effect(target) === 'focus-sash' && !target.itemUsed && target.hp === target.maxHp && damage >= target.hp) {
+      if (has(target, 'focus-sash') && target.hp === target.maxHp && damage >= target.hp) {
         damage = target.hp - 1
-        target.itemUsed = true
+        target.used.push(itemWith(target, 'focus-sash').id)
         sash = true
       }
       target.hp = Math.max(0, target.hp - damage)
@@ -866,18 +881,19 @@ export function resolveTurn(state, action, random = Math.random) {
       })
     }
     // a berry when HP falls to half (used up)
-    if (effect(target) === 'berry' && !target.itemUsed && target.hp > 0 && target.hp <= target.maxHp / 2 && user.ability !== 'unnerve') {
-      target.itemUsed = true
-      const heal = target.item.heal ?? Math.floor((target.maxHp * (target.item.healPct ?? 25)) / 100)
+    const berry = itemWith(target, 'berry')
+    if (berry && target.hp > 0 && target.hp <= target.maxHp / 2 && user.ability !== 'unnerve') {
+      target.used.push(berry.id)
+      const heal = berry.heal ?? Math.floor((target.maxHp * (berry.healPct ?? 25)) / 100)
       target.hp = Math.min(target.maxHp, target.hp + heal)
-      push({ by: by === 'partner' ? 'wild' : 'partner', kind: 'heal', text: `${target.name} restored its health using its ${target.item.name}!` })
+      push({ by: by === 'partner' ? 'wild' : 'partner', kind: 'heal', text: `${target.name} restored its health using its ${berry.name}!` })
     }
     // Shell Bell heals a little; Life Orb costs a little HP
-    if (effect(user) === 'shell-bell' && dealt > 0 && user.hp > 0 && user.hp < user.maxHp) {
+    if (has(user, 'shell-bell') && dealt > 0 && user.hp > 0 && user.hp < user.maxHp) {
       user.hp = Math.min(user.maxHp, user.hp + Math.max(1, Math.floor(dealt / 8)))
       push({ by, kind: 'heal', text: `${user.name} restored a little HP using its Shell Bell!` })
     }
-    if (effect(user) === 'life-orb' && dealt > 0 && user.hp > 0 && user.ability !== 'magic-guard' && !sheerForce(user.ability, move)) {
+    if (has(user, 'life-orb') && dealt > 0 && user.hp > 0 && user.ability !== 'magic-guard' && !sheerForce(user.ability, move)) {
       user.hp = Math.max(0, user.hp - Math.max(1, Math.floor(user.maxHp / 10)))
       push({ by, kind: 'move', m: 1, text: `${user.name} lost some of its HP!`, recoilOn: by })
     }
@@ -990,8 +1006,9 @@ export function resolveTurn(state, action, random = Math.random) {
 
   // A held Lum Berry cures a status (or confusion) right away (used up)
   function lumCheck(f) {
-    if (effect(f) !== 'lum' || f.itemUsed || (!f.status && !f.confused) || otherOf(f).ability === 'unnerve') return
-    f.itemUsed = true
+    const lum = itemWith(f, 'lum')
+    if (!lum || (!f.status && !f.confused) || otherOf(f).ability === 'unnerve') return
+    f.used.push(lum.id)
     f.status = null
     f.confused = 0
     f.sleepTurns = 0

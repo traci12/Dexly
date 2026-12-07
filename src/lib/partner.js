@@ -203,7 +203,8 @@ export function setPartnerMoves(moves) {
 }
 
 export function renamePartner(nickname) {
-  if (state) save({ ...state, nickname: nickname?.trim() || null })
+  // (a special Pokémon's name is fixed)
+  if (state && !state.special) save({ ...state, nickname: nickname?.trim() || null })
 }
 
 export function releasePartner() {
@@ -244,7 +245,7 @@ export const ownsSpecies = (id, form = null) => same(state, id, form) || box.som
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
 export function addCaught(
-  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null },
+  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null },
   now = new Date(),
 ) {
   // (a Mystery Gift comes even if you already have one)
@@ -257,7 +258,7 @@ export function addCaught(
       form, // a regional form's Pokémon id (Alolan Rattata…), or null
       gift, // where a Mystery Gift Pokémon came from (its title), or null
       species,
-      nickname: null,
+      nickname, // (a special gift's fixed name: Experimentchu)
       chosenOn: today,
       caughtOn: today,
       level,
@@ -269,10 +270,11 @@ export function addCaught(
       upsetOn: null,
       lastChange: null,
       moves: moves.slice(0, 4),
-      held, // a held item it comes with (a Mystery Gift's Pikashunium Z…), or null
+      held: held ? [held].flat() : null, // held items it comes with (a Mystery Gift's Pikashunium Z…), or null
       shiny, // a shiny Pokémon (its other colours)
       abilitySlot: abilitySlot ?? randomAbilitySlot(),
       ...(ability ? { ability } : {}), // a special ability (Battle Bond)
+      ...(special ? { special } : {}), // a one-of-a-kind Pokémon (Experimentchu: lib/held.js)
     },
   ])
   return true
@@ -286,9 +288,9 @@ function arriving(p, now = new Date()) {
   return { ...withLevel(p), penalties: Math.floor(missed / 3), lastChange: null }
 }
 
-/** What your partner holds (an item id, see lib/held.js), or null. Use giveHeld/takeHeld in bag.js. */
-export function setPartnerHeld(item) {
-  if (state) save({ ...state, held: item ?? null })
+/** What your partner holds (item ids, see lib/held.js). Use giveHeld/takeHeld in bag.js. */
+export function setPartnerHeld(items) {
+  if (state) save({ ...state, held: items?.length ? items : null })
 }
 
 /** Change your partner's ability slot (an Ability Capsule or Ability Patch). */

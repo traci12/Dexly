@@ -234,6 +234,34 @@ export const EVENT_Z_CRYSTALS = {
   },
 }
 
+// Signature Z-Crystals sold at the Poké Mart (Z-Crystals): only their own Pokémon can use them
+export const SIGNATURE_Z_CRYSTALS = {
+  'aloraichium-z': {
+    name: 'Aloraichium Z',
+    price: 8000,
+    kind: 'zcrystal',
+    sprite: 'aloraichium-z--bag',
+    zType: 'electric',
+    zSpecies: 26,
+    zForms: [10100],
+    zFrom: 'thunderbolt',
+    zMove: { name: 'Stoked Sparksurfer', power: 175, ailment: 'paralysis', ailmentChance: 100 },
+    about: 'Held by Alolan Raichu: once per battle, Thunderbolt becomes Stoked Sparksurfer — a Z-Move that also paralyzes.',
+  },
+}
+
+// ---------- Holding several items ----------
+// A Pokémon holds up to 4 items (different ones). Their effects all work together in battle. A
+// Mega Stone and Max Soup can both be held, but in a battle it either Mega Evolves or Gigantamaxes.
+// Experimentchu (a special Alolan Raichu from Mystery Gift) is the exception to everything: it holds
+// up to 6 items, Mega Evolves with Raichunite X or Y, Dynamaxes, and can do it all at once.
+export const EXPERIMENTCHU = 'experimentchu'
+export const isExperimentchu = (p) => p?.special === EXPERIMENTCHU
+/** A Pokémon's held items: item ids (`held` was one id, now a list). */
+export const heldIds = (p) => (Array.isArray(p?.held) ? p.held : p?.held ? [p.held] : [])
+/** How many items it can hold. */
+export const heldLimit = (p) => (isExperimentchu(p) ? 6 : 4)
+
 /** Can this Pokémon (species id + form) use its held Z-Crystal at all? Exclusive ones need their Pokémon. */
 export const zFits = (item, id, form) =>
   Boolean(item?.zType) && (!item.zSpecies || (item.zSpecies === id && (!item.zForms || item.zForms.includes(form))))
@@ -383,7 +411,9 @@ const variantOf = (name) => name.match(/ ([XYZ])$/)?.[1] ?? null
 const LEGENDARY_MEGA_SPECIES = new Set([150, 380, 381, 485, 491, 670, 718, 719, 801, 807])
 
 /** Can this Pokémon ({ id, form }) Mega Evolve with this item? (its own stone; not a regional form) */
-export const megaFits = (item, p) => item?.kind === 'mega' && item.species === p?.id && (p.form ?? null) === (item.form ?? null)
+export const megaFits = (item, p) =>
+  item?.kind === 'mega' &&
+  ((item.species === p?.id && (p.form ?? null) === (item.form ?? null)) || (isExperimentchu(p) && item.species === 26))
 
 export const MEGA_ITEMS = Object.fromEntries(
   MEGA_STONES.map(([id, name, species, form, speciesName]) => [

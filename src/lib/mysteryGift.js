@@ -36,6 +36,7 @@ const summary = (gift, on) => ({
         id: gift.pokemon.id,
         form: gift.pokemon.form ?? null,
         species: gift.pokemon.species,
+        nickname: gift.pokemon.nickname ?? null,
         level: gift.pokemon.level,
         shiny: Boolean(gift.pokemon.shiny),
         held: gift.pokemon.held ?? null,
@@ -104,6 +105,8 @@ export function receiveGift(gift, now = new Date()) {
       abilitySlot: gift.pokemon.ability === 'hidden' ? 3 : (gift.pokemon.abilitySlot ?? null),
       // any other ability named is a special one it has (Battle Bond)
       ability: gift.pokemon.ability && gift.pokemon.ability !== 'hidden' ? gift.pokemon.ability : null,
+      nickname: gift.pokemon.nickname ?? null,
+      special: gift.pokemon.special ?? null,
       gift: gift.title,
     })
   }

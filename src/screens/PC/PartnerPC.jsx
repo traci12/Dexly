@@ -424,14 +424,21 @@ function PCBox({ partner }) {
               <span className="partner-card__lv">Lv. {partner.level}</span>
             </span>
             <span className="partner-card__species">
-              {partner.nickname ? `${partner.species} · ` : ''}EXP {partner.exp}/{expToNext(partner.level)}
+              {partner.special === 'experimentchu' ? 'Special Alolan Raichu · ' : partner.nickname ? `${partner.species} · ` : ''}EXP {partner.exp}/{expToNext(partner.level)}
             </span>
           </div>
-          <button type="button" className="rotom-pick__again partner-card__rename" onClick={() => setRenaming((v) => !v)}>
-            Rename
-          </button>
+          {partner.special ? (
+            // (a one-of-a-kind Pokémon's name is fixed)
+            <span className="partner-card__special" title="A one-of-a-kind Pokémon: its name can't be changed">
+              ★ Special
+            </span>
+          ) : (
+            <button type="button" className="rotom-pick__again partner-card__rename" onClick={() => setRenaming((v) => !v)}>
+              Rename
+            </button>
+          )}
         </div>
-        {renaming && (
+        {renaming && !partner.special && (
           <form
             className="partner-rename"
             onSubmit={(e) => {

@@ -1,4 +1,4 @@
-import { EVENT_Z_CRYSTALS, HELD_ITEMS, MEGA_ITEMS, Z_CRYSTALS } from './held.js'
+import { EVENT_Z_CRYSTALS, HELD_ITEMS, heldIds, heldLimit, MEGA_ITEMS, SIGNATURE_Z_CRYSTALS, Z_CRYSTALS } from './held.js'
 import { CURES } from './conditions.js'
 import { TERA_SHARDS } from './tera.js'
 import seedOfMastery from '../assets/items/seed-of-mastery.webp'
@@ -114,7 +114,7 @@ export const ITEMS = {
   },
 }
 // held items, Z-Crystals and Mega Stones (lib/held.js): Poké Mart only too
-Object.assign(ITEMS, HELD_ITEMS, Z_CRYSTALS, EVENT_Z_CRYSTALS, MEGA_ITEMS, TERA_SHARDS)
+Object.assign(ITEMS, HELD_ITEMS, Z_CRYSTALS, SIGNATURE_Z_CRYSTALS, EVENT_Z_CRYSTALS, MEGA_ITEMS, TERA_SHARDS)
 export const EVOLUTION_KINDS = new Set(['stone', 'evo', 'cable'])
 export const HOLDABLE_KINDS = new Set(['held', 'zcrystal', 'mega', 'tera'])
 // Every item, in Bag order; the Poké Mart sells all but event items (those come only from Mystery
@@ -170,21 +170,28 @@ export function spendItem(id) {
 
 const stash = (id) => save({ ...state, items: { ...state.items, [id]: countOf(id) + 1 } })
 
-/** Give your partner an item from the Bag to hold (what it held goes back in the Bag). */
+/** Give your partner an item from the Bag to hold, alongside what it holds (up to 4 different items). */
 export function giveHeld(id) {
   const partner = getPartner()
-  if (!partner || !HOLDABLE_KINDS.has(ITEMS[id]?.kind) || !spendItem(id)) return false
-  if (partner.held) stash(partner.held)
-  setPartnerHeld(id)
+  const held = heldIds(partner)
+  if (!partner || !HOLDABLE_KINDS.has(ITEMS[id]?.kind) || held.includes(id) || held.length >= heldLimit(partner)) return false
+  if (!spendItem(id)) return false
+  setPartnerHeld([...held, id])
   return true
 }
 
-/** Take your partner's held item back into the Bag. */
-export function takeHeld() {
-  const partner = getPartner()
-  if (!partner?.held) return
-  stash(partner.held)
-  setPartnerHeld(null)
+/** Take one of your partner's held items back into the Bag. */
+export function takeHeld(id) {
+  const held = heldIds(getPartner())
+  if (!held.includes(id)) return
+  stash(id)
+  setPartnerHeld(held.filter((h) => h !== id))
+}
+
+/** Its held items used up in a battle (a berry, a Focus Sash) are gone. */
+export function consumeHeld(ids) {
+  const held = heldIds(getPartner())
+  if (ids.length) setPartnerHeld(held.filter((h) => !ids.includes(h)))
 }
 
 /** Buy `count` of an item at the Poké Mart. Returns false if you can't afford it. */

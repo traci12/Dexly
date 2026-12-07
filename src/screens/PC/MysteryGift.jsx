@@ -5,6 +5,7 @@ import useTypewriter from '../../hooks/useTypewriter.js'
 import { formatMoney, ITEMS, itemSprite } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playPokemonCry } from '../../lib/cry.js'
+import { heldIds } from '../../lib/held.js'
 import { fetchGifts, findCodeGift, isReceived, receivedGifts, receiveGift, refreshReceived } from '../../lib/mysteryGift.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { sfxCaught, sfxGrumble, sfxRadar } from '../../lib/sfx.js'
@@ -94,7 +95,7 @@ export default function MysteryGift() {
       if (gift.pokemon) playPokemonCry(gift.pokemon)
     }, 1300)
     setLine(
-      `You received ${gift.title}!${gift.pokemon ? ` ${gift.pokemon.species} was sent to your PC Box.` : ''}${gift.items ? ' The items are in your Bag.' : ''} Bzzt-bzzt!`,
+      `You received ${gift.title}!${gift.pokemon ? ` ${gift.pokemon.nickname ?? gift.pokemon.species} was sent to your PC Box.` : ''}${gift.items ? ' The items are in your Bag.' : ''} Bzzt-bzzt!`,
     )
   }
 
@@ -151,7 +152,7 @@ export default function MysteryGift() {
                     <img src={art(gift.pokemon.form ?? gift.pokemon.id, gift.pokemon.shiny)} alt="" width="120" height="120" loading="lazy" />
                   )}
                   <span className="mystery-card__items">
-                    {[...(gift.pokemon?.held ? [gift.pokemon.held] : []), ...Object.keys(gift.items ?? {})].map((id) => (
+                    {[...heldIds(gift.pokemon), ...Object.keys(gift.items ?? {})].map((id) => (
                       <img key={id} src={itemSprite(id)} alt={ITEMS[id]?.name ?? id} title={ITEMS[id]?.name} width="30" height="30" />
                     ))}
                   </span>
@@ -183,7 +184,7 @@ export default function MysteryGift() {
         ) : (
           <ul>
             {received.map((g) => {
-              const items = [...(g.pokemon?.held ? [g.pokemon.held] : []), ...Object.keys(g.items ?? {})]
+              const items = [...heldIds(g.pokemon), ...Object.keys(g.items ?? {})]
               return (
                 <li key={g.id} className="mystery-received__gift">
                   {g.pokemon ? (
@@ -197,7 +198,7 @@ export default function MysteryGift() {
                     <b>{g.title ?? fromId(g.id)}</b>
                     {g.pokemon && (
                       <small>
-                        {g.pokemon.species}
+                        {g.pokemon.nickname ?? g.pokemon.species}
                         {g.pokemon.shiny ? ' ✨' : ''} · Lv. {g.pokemon.level}
                       </small>
                     )}
@@ -230,7 +231,7 @@ export default function MysteryGift() {
           <div className="mystery-open__reveal">
             {opened.pokemon && <img src={gifSprite(opened.pokemon)} alt="" className={opened.pokemon.shiny ? 'is-shiny' : undefined} />}
             <span>
-              {[...(opened.pokemon?.held ? [opened.pokemon.held] : []), ...Object.keys(opened.items ?? {})].map((id) => (
+              {[...heldIds(opened.pokemon), ...Object.keys(opened.items ?? {})].map((id) => (
                 <img key={id} src={itemSprite(id)} alt="" width="30" height="30" />
               ))}
             </span>

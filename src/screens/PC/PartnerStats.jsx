@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { hpAt, statAt } from '../../lib/battle.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { ITEMS } from '../../lib/bag.js'
-import { megaFits } from '../../lib/held.js'
+import { heldIds, megaFits } from '../../lib/held.js'
 import { typeStyle } from '../../lib/types.js'
 
 const LABELS = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed']
@@ -32,7 +32,8 @@ export default function PartnerStats({ partner }) {
   const look = partner.form ?? partner.id
   const base = dexStats?.stats[look] ?? dexStats?.stats[partner.id]
   if (!base) return null
-  const item = partner.held ? ITEMS[partner.held] : null
+  // (the first Mega Stone it holds that fits)
+  const item = heldIds(partner).map((id) => ITEMS[id]).find((i) => megaFits(i, partner)) ?? null
   const megaId = megaFits(item, partner) ? item.megaForm : null
   const megaBase = megaId ? dexStats.stats[megaId] : null
   const shown = showMega && megaBase ? megaBase : base

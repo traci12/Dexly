@@ -125,6 +125,24 @@
       },
       "from": "2026-12-07",
       "until": null
+    },
+    {
+      "id": "experimentchu-2026",
+      "code": "XPCHU-XTZR-3ZZB-6Q26",
+      "title": "Special Alolan Raichu Experimentchu",
+      "message": "A one-of-a-kind Alolan Raichu named Experimentchu! It holds Raichunite X and Y, Aloraichium Z, Max Soup, the Seed of Mastery and an Electric Tera Shard — and it can use all of them in the same battle: Mega Evolve (X or Y), Dynamax and grow huge even as a Mega, unleash Stoked Sparksurfer, Terastallize into the Electric type and fight in Strong or Agile Style, with every boost stacking. Its name can't be changed.",
+      "pokemon": {
+        "id": 26,
+        "form": 10100,
+        "species": "Raichu",
+        "nickname": "Experimentchu",
+        "special": "experimentchu",
+        "level": 50,
+        "held": ["raichunite-x", "raichunite-y", "aloraichium-z", "max-soup", "seed-of-mastery", "electric-tera-shard"],
+        "moves": ["thunderbolt", "psychic", "surf", "quick-attack"]
+      },
+      "from": "2026-12-07",
+      "until": null
     }
   ]
 }
