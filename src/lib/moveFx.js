@@ -30,6 +30,7 @@ export const TYPE_COLORS = {
   dark: ['#5a4a42', '#b8a89c', '#1e1612'],
   steel: ['#a8b8c8', '#f4f8fc', '#5a6878'],
   fairy: ['#ff9ad8', '#ffe4f4', '#c8448e'],
+  stellar: ['#7fd8ff', '#ffffff', '#8a6bff'],
 }
 
 // how each type's particles look when they stream or burst
@@ -52,6 +53,7 @@ const TYPE_BIT = {
   dark: 'ball',
   steel: 'shard',
   fairy: 'star',
+  stellar: 'star',
 }
 
 // a special move's usual delivery, by type (when its name doesn't say)
@@ -74,6 +76,7 @@ const TYPE_TRAVEL = {
   dark: 'rings',
   steel: 'beam',
   fairy: 'stream',
+  stellar: 'beam',
 }
 
 // when each delivery lands (ms after the move starts)

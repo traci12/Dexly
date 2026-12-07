@@ -92,3 +92,13 @@
 .field__partner.is-giant.is-lunge {
   animation: lunge-up 620ms cubic-bezier(0.5, 0, 0.5, 1) both;
 }
+
+/* Terastallized: crystal-bright and shining (glints and its Tera Jewel crown: TeraAura) */
+.field__partner.is-tera {
+  filter: saturate(1.35) brightness(1.12) contrast(1.05) drop-shadow(0 0 5px rgb(255 255 255 / 0.9))
+    drop-shadow(0 0 12px rgb(127 216 255 / 0.7));
+}
+
+.zmove-fx.tera-aura {
+  z-index: 5;
+}

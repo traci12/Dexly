@@ -10,6 +10,7 @@ import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
+import { teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR } from '../../lib/tera.js'
 import { megaFits, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
 import { abilityList, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
@@ -62,6 +63,7 @@ import {
   sfxMegaEvolve,
   sfxBattleBond,
   sfxGigantamax,
+  sfxTerastallize,
   sfxGmaxEnd,
   sfxMaxMove,
   sfxShiny,
@@ -78,6 +80,8 @@ import CategoryIcon from '../../components/CategoryIcon.jsx'
 import MegaEvolveEffect, { MEGA_BURST, MEGA_DURATION } from '../../components/MegaEvolveEffect.jsx'
 import MoveEffect from '../../components/MoveEffect.jsx'
 import GigantamaxIcon from '../../components/GigantamaxIcon.jsx'
+import TeraIcon from '../../components/TeraIcon.jsx'
+import TeraEffect, { TeraAura, TERA_BURST, TERA_DURATION } from '../../components/TeraEffect.jsx'
 import GigantamaxEffect, { DynamaxSky, GMAX_BURST, GMAX_DURATION, GMAX_END_DURATION } from '../../components/GigantamaxEffect.jsx'
 import GMaxMoveEffect, { MAX_LENGTH, MAX_STRIKE } from '../../components/GMaxMoveEffect.jsx'
 import BattleBondEffect, { BOND_BURST, BOND_DURATION } from '../../components/BattleBondEffect.jsx'
@@ -135,7 +139,19 @@ const canZ = (fight, move) => Boolean(fight) && !fight.me.dynamax && !fight.me.z
 const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
 const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed && !fight.me.dynamax
 // Gigantamax: holding Max Soup, with a Gigantamax form, once per battle
+// Terastallize: holding a Tera Shard, once per battle
+const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.me.dynamax
 const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && !fight.me.megaUsed
+
+// Terastallization: holding a Tera Shard, its Tera Type (Terapagos Terastallizes into its Stellar
+// Form, with that form's stats). { type, formId, stats } or null.
+function teraOf(partner, item, dexStats) {
+  if (item?.kind !== 'tera') return null
+  if (partner.id === TERAPAGOS && item.teraType === 'stellar') {
+    return { type: 'stellar', formId: TERAPAGOS_STELLAR, stats: dexStats?.stats[TERAPAGOS_STELLAR] ?? null }
+  }
+  return { type: item.teraType, formId: null, stats: null }
+}
 
 // Battle Bond: a Greninja with the Battle Bond ability becomes Ash-Greninja the first time it
 // takes damage in a battle (and goes back to normal after).
@@ -227,6 +243,9 @@ export default function Adventure({ partner, items }) {
   // Mega Evolution / Z-Move: armed for your next move; the Mega's sprite once it happens
   const [megaArmed, setMegaArmed] = useState(false)
   const [gmaxArmed, setGmaxArmed] = useState(false)
+  const [teraArmed, setTeraArmed] = useState(false)
+  const [teraFx, setTeraFx] = useState(null) // the Terastallization scene: { key, type }
+  const [teraOn, setTeraOn] = useState(null) // its Tera Type while Terastallized
   const [zArmed, setZArmed] = useState(false)
   const [megaLook, setMegaLook] = useState(null)
   const [zFlash, setZFlash] = useState(null)
@@ -426,6 +445,8 @@ export default function Adventure({ partner, items }) {
         mega: megaOf(partner, heldItem, dexStats),
         bond: bondOf(partner, dexStats),
         gmax: heldItem?.effect === 'max-soup' ? gmaxOf(partner) : null,
+        tera: teraOf(partner, heldItem, dexStats),
+        isTerapagos: partner.id === TERAPAGOS,
       },
       wild: { name: wildName, level: wild.level, types: wild.types, stats: wild.stats, moves: foeMoves?.length ? foeMoves : basicMoves(wild.types) },
       chart,
@@ -435,6 +456,8 @@ export default function Adventure({ partner, items }) {
     setMegaArmed(false)
     setZArmed(false)
     setGmaxArmed(false)
+    setTeraArmed(false)
+    setTeraOn(null)
     setMegaLook(null)
     setGiant(false)
     if (partner.shiny) {
@@ -514,6 +537,21 @@ export default function Adventure({ partner, items }) {
         later(() => cry(event.megaId, partner.id), MEGA_BURST + 350)
         later(() => setStatFx(null), MEGA_BURST + 900)
         later(() => setMegaFx(null), MEGA_DURATION + 100)
+        break
+      case 'tera':
+        // Terastallize: crystal shards gather into a shell that shatters — it's Terastallized
+        sfxTerastallize()
+        setTeraFx({ key: roll(), type: event.teraType })
+        buzzPhone([40, 40, 40, 40, 200])
+        later(() => {
+          if (event.formId) setMegaLook(event.formId)
+          setTeraOn(event.teraType)
+          buzzPhone([150])
+          setStatFx({ on: 'partner', up: true })
+          cry(event.formId ?? look, partner.id, { volume: 1.2 })
+        }, TERA_BURST)
+        later(() => setStatFx(null), TERA_BURST + 900)
+        later(() => setTeraFx(null), TERA_DURATION + 100)
         break
       case 'gmax':
         // Gigantamax: the Dynamax clouds roll in, energy pours down, and it bursts out huge
@@ -616,10 +654,11 @@ export default function Adventure({ partner, items }) {
       setBallFx({ id: action.ballId, stage: 'ready', shake: 0 })
       action = { ball: ITEMS[action.ballId] }
     }
-    if (action.move !== undefined) action = { ...action, mega: megaArmed, z: zArmed, gmax: gmaxArmed }
+    if (action.move !== undefined) action = { ...action, mega: megaArmed, z: zArmed, gmax: gmaxArmed, tera: teraArmed }
     setMegaArmed(false)
     setZArmed(false)
     setGmaxArmed(false)
+    setTeraArmed(false)
     const { battle: next, events } = resolveTurn(fight, action)
     setFight(next)
     setActing(true)
@@ -631,6 +670,8 @@ export default function Adventure({ partner, items }) {
           ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
           : event.kind === 'gmax'
           ? Math.max(GMAX_DURATION + 400, eventMs(event.text))
+          : event.kind === 'tera'
+          ? Math.max(TERA_DURATION + 300, eventMs(event.text))
           : event.kind === 'bond'
           ? Math.max(BOND_DURATION + 400, eventMs(event.text))
           : event.anim?.maxMove
@@ -651,6 +692,7 @@ export default function Adventure({ partner, items }) {
       if (next.over) {
         setMegaLook(null)
         setGiant(false)
+        setTeraOn(null)
       }
       if (next.over === 'ran') {
         setFight(null)
@@ -828,6 +870,8 @@ export default function Adventure({ partner, items }) {
         {fight?.me.dynamax && <DynamaxSky />}
         {moveFx && <MoveEffect anim={moveFx.anim} by={moveFx.by} playKey={moveFx.key} />}
         {maxFx && <GMaxMoveEffect anim={maxFx.anim} by={maxFx.by} playKey={maxFx.key} />}
+        {teraOn && <TeraAura type={teraOn} />}
+        {teraFx && <TeraEffect playKey={teraFx.key} type={teraFx.type} />}
         {gmaxFx && <GigantamaxEffect playKey={gmaxFx.key} ending={gmaxFx.ending} />}
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
         {bondFx && <BattleBondEffect playKey={bondFx} />}
@@ -928,7 +972,7 @@ export default function Adventure({ partner, items }) {
         ) : (
           <img
             key={shown?.id ?? megaLook ?? look}
-            className={`field__partner${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            className={`field__partner${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(shown?.id ?? megaLook ?? look, partner.shiny)}
             style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, partner.id, true))}
             alt={shown?.name ?? name}
@@ -1005,19 +1049,23 @@ export default function Adventure({ partner, items }) {
             // in Z mode, moves of the Z-Crystal's type show their Z-Move; the others wait
             const zReady = zArmed && canZ(fight, base)
             // Gigantamaxed: its moves are Max Moves (and its G-Max Move)
+            // Terastallized (or about to): Tera Blast / Tera Starstorm show their new type
+            const teraUser = fight?.me.terastal ? fight.me : teraArmed && canTera(fight) ? { ...fight.me, terastal: fight.me.tera.type } : null
             const move =
               fight?.me.dynamax || (gmaxArmed && canGmax(fight))
               ? { ...maxMoveOf(base, fight.me.gmax), ppLeft: base.ppLeft, pp: base.pp }
               : zReady
                 ? { ...zMoveFor(fight.me.item, base), ppLeft: base.ppLeft, pp: base.pp }
-                : base
+                : teraUser
+                  ? teraMove(base, teraUser)
+                  : base
             const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []), move)
             const outOfPp = move.ppLeft === 0
             return (
               <button
                 key={base.id}
                 type="button"
-                className={`move${zReady ? ' is-z' : ''}${fight?.me.dynamax || gmaxArmed ? ' is-max' : ''}`}
+                className={`move${zReady ? ' is-z' : ''}${fight?.me.dynamax || gmaxArmed ? ' is-max' : ''}${teraArmed ? ' is-tera' : ''}`}
                 style={typeStyle(move.type)}
                 aria-label={`${move.name}, ${move.type}, ${move.category === 'status' ? 'status move' : `power ${move.power}`}, PP ${move.ppLeft} of ${move.pp}${hint ? `, ${hint[2]}` : ''}`}
                 onClick={() => choose({ move: i })}
@@ -1085,8 +1133,25 @@ export default function Adventure({ partner, items }) {
               )}
             </div>
           )}
-          {fight && !fight.over && (canMega(fight) || hasZ(fight) || canGmax(fight)) && (
+          {fight && !fight.over && (canMega(fight) || hasZ(fight) || canGmax(fight) || canTera(fight)) && (
             <div className="battle-moves__power">
+              {canTera(fight) && (
+                <button
+                  type="button"
+                  className={`power-btn power-btn--tera${teraArmed ? ' is-on' : ''}${fight.me.tera.type === 'stellar' ? ' is-stellar' : ''}`}
+                  onClick={() => {
+                    setTeraArmed((on) => !on)
+                    setGmaxArmed(false)
+                    setMegaArmed(false)
+                    setZArmed(false)
+                  }}
+                  disabled={acting}
+                  aria-pressed={teraArmed}
+                >
+                  <TeraIcon type={fight.me.tera.type} size={30} />
+                  {teraArmed ? `Terastallize (${teraName(fight.me.tera.type)}): on — pick a move` : 'Terastallize'}
+                </button>
+              )}
               {canGmax(fight) && (
                 <button
                   type="button"
@@ -1095,6 +1160,7 @@ export default function Adventure({ partner, items }) {
                     setGmaxArmed((on) => !on)
                     setMegaArmed(false)
                     setZArmed(false)
+                    setTeraArmed(false)
                   }}
                   disabled={acting}
                   aria-pressed={gmaxArmed}
@@ -1110,6 +1176,7 @@ export default function Adventure({ partner, items }) {
                   onClick={() => {
                     setMegaArmed((on) => !on)
                     setGmaxArmed(false)
+                    setTeraArmed(false)
                   }}
                   disabled={acting}
                   aria-pressed={megaArmed}
@@ -1125,6 +1192,7 @@ export default function Adventure({ partner, items }) {
                   onClick={() => {
                     setZArmed((on) => !on)
                     setGmaxArmed(false)
+                    setTeraArmed(false)
                   }}
                   disabled={acting}
                   aria-pressed={zArmed}

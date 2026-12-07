@@ -513,6 +513,25 @@ export function sfxBattleBond() {
   tone(ctx, { type: 'square', from: note(86), at: 1.78, length: 0.5, volume: 0.04 })
 }
 
+// ---------- Terastallization ----------
+
+/**
+ * Terastallize (≈2.6 s, with the scene): crystal chimes gather and climb, a glassy shimmer, then
+ * the crystal shell shatters with a bright, glittering chord.
+ */
+export function sfxTerastallize() {
+  const ctx = out()
+  if (!ctx) return
+  duckMusic(2.8)
+  for (let i = 0; i < 12; i++) tone(ctx, { type: 'sine', from: note(84 + (i % 6) * 2 + Math.floor(i / 6) * 7), at: 0.1 + i * 0.11, length: 0.35, volume: 0.035 })
+  tone(ctx, { type: 'triangle', from: 300, to: 1200, at: 0.2, length: 1.4, volume: 0.05 })
+  noiseHit(ctx, { at: 0.2, length: 1.4, from: 6000, to: 12000, type: 'highpass', volume: 0.06 })
+  // the shatter
+  noiseHit(ctx, { at: 1.6, length: 0.5, from: 12000, to: 3000, type: 'highpass', volume: 0.4 })
+  for (let i = 0; i < 8; i++) tone(ctx, { type: 'sine', from: 2600 + i * 350, at: 1.62 + i * 0.04, length: 0.25, volume: 0.03 })
+  for (const n of [72, 76, 79, 84]) tone(ctx, { type: 'triangle', from: note(n), at: 1.65, length: 0.9, volume: 0.04 })
+}
+
 // ---------- Gigantamax ----------
 
 /**

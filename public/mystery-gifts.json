@@ -1,9 +1,23 @@
 {
   "gifts": [
     {
+      "id": "terapagos-stellar-2026",
+      "title": "Terapagos with a Stellar Tera Shard",
+      "message": "Terapagos arrived via the internet, holding a Stellar Tera Shard! In battle, tap Terastallize and pick a move: it becomes its Stellar Form, and every move gets stronger — its Stellar moves Tera Starstorm and Tera Blast most of all.",
+      "pokemon": {
+        "id": 1024,
+        "species": "Terapagos",
+        "level": 50,
+        "held": "stellar-tera-shard",
+        "moves": ["tera-starstorm", "tera-blast", "earth-power", "ancient-power"]
+      },
+      "from": "2026-12-07",
+      "until": null
+    },
+    {
       "id": "kubfu-scrolls-2026",
       "title": "Kubfu with the Secret Armor Scrolls & Max Soup",
-      "message": "Kubfu arrived via the internet, holding Max Soup, with the Scroll of Darkness and the Scroll of Waters! Use either scroll from the PC Box to evolve it: Darkness makes Single Strike Urshifu, Waters makes Rapid Strike Urshifu. Holding Max Soup, Urshifu Gigantamaxes at the start of a battle!",
+      "message": "Kubfu arrived via the internet, holding Max Soup, with the Scroll of Darkness and the Scroll of Waters! Use either scroll from the PC Box to evolve it: Darkness makes Single Strike Urshifu, Waters makes Rapid Strike Urshifu. Holding Max Soup, Urshifu can Gigantamax in battle!",
       "pokemon": {
         "id": 891,
         "species": "Kubfu",

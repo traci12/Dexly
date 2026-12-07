@@ -1,4 +1,5 @@
 import { EVENT_Z_CRYSTALS, HELD_ITEMS, MEGA_ITEMS, Z_CRYSTALS } from './held.js'
+import { TERA_SHARDS } from './tera.js'
 import { dayOf, getPartner, setPartnerHeld } from './partner.js'
 import { readPref, writePref } from './prefs.js'
 
@@ -84,9 +85,9 @@ export const ITEMS = {
   },
 }
 // held items, Z-Crystals and Mega Stones (lib/held.js): Poké Mart only too
-Object.assign(ITEMS, HELD_ITEMS, Z_CRYSTALS, EVENT_Z_CRYSTALS, MEGA_ITEMS)
+Object.assign(ITEMS, HELD_ITEMS, Z_CRYSTALS, EVENT_Z_CRYSTALS, MEGA_ITEMS, TERA_SHARDS)
 export const EVOLUTION_KINDS = new Set(['stone', 'evo', 'cable'])
-export const HOLDABLE_KINDS = new Set(['held', 'zcrystal', 'mega'])
+export const HOLDABLE_KINDS = new Set(['held', 'zcrystal', 'mega', 'tera'])
 // Every item, in Bag order; the Poké Mart sells all but event items (those come only from Mystery
 // Gift) and Legendary / Mythical Pokémon's Mega Stones
 export const ALL_ITEMS = Object.keys(ITEMS)

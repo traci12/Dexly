@@ -18,6 +18,8 @@ export const TYPE_COLORS = {
   dark: { bg: '#5a4b4c' },
   steel: { bg: '#5e9db5' },
   fairy: { bg: '#e57fd8' },
+  // Terastallization's Stellar type: a rainbow
+  stellar: { bg: 'linear-gradient(135deg, #ff5d8f, #ffb13b, #5be37a, #4cc3ff, #8a6bff)' },
 }
 
 export function typeStyle(type) {

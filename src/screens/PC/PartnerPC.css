@@ -2980,3 +2980,20 @@
   font-weight: 700;
   color: #8a4dff !important;
 }
+
+.power-btn--tera {
+  background: linear-gradient(135deg, #4cc3ff, #2a6fd6 60%, #1b3f8f);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.power-btn--tera.is-stellar {
+  background: linear-gradient(135deg, #ff5d8f, #ffb13b, #5be37a, #4cc3ff, #8a6bff);
+}
+
+.power-btn--tera.is-on {
+  box-shadow: 0 0 0 3px #fff, 0 0 18px 4px #7fd8ff;
+}
+
+.move.is-tera {
+  box-shadow: 0 4px 0 #3b0a10, 0 0 0 3px #7fd8ff, 0 0 16px 2px rgb(127 216 255 / 0.8);
+}

@@ -1,4 +1,5 @@
 import { maxMoveOf, GMAX_TURNS } from './gmax.js'
+import { stabOf, teraMove, teraName } from './tera.js'
 import { zMatches, zMoveFor } from './held.js'
 import { multiplier } from './teamAnalysis.js'
 
@@ -49,7 +50,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -84,6 +85,11 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     gmaxUsed: false,
     critBoost: 1,
     protecting: false, // Max Guard this turn
+    tera, // its Tera Shard's { type, formId, stats } (lib/tera.js), or null
+    teraUsed: false,
+    terastal: null, // its Tera Type once Terastallized
+    origTypes: null, // its types before it Terastallized
+    isTerapagos,
     burning: 0, // turns left of a G-Max Move's lingering damage (G-Max Wildfire…)
     burnBy: null,
   }
@@ -114,6 +120,7 @@ const speedOf = (f) => f.stats.speed * stageMult(f.stages.speed)
 /** How well a move hits a Pokémon of these types (1 when the type chart isn't loaded). */
 export function effectiveness(chart, move, types) {
   if (!move.type || move.category === 'status' || !move.power) return 1
+  if (move.type === 'stellar') return 1 // Stellar moves hit everything normally
   return chart ? multiplier(chart, move.type, types) : 1
 }
 
@@ -231,6 +238,31 @@ export function resolveTurn(state, action, random = Math.random) {
     me.maxHp *= 2
     push({ by: 'partner', kind: 'gmax', formId: me.gmax.id, text: `${me.name} Gigantamaxed!` })
   }
+  // Terastallize (holding a Tera Shard, once per battle, when you choose it): its type becomes
+  // its Tera Type (Stellar keeps its types); Terapagos becomes its Stellar Form
+  if (action.tera && me.tera && !me.teraUsed && !me.dynamax && action.move !== undefined) {
+    me.teraUsed = true
+    me.terastal = me.tera.type
+    me.origTypes = me.types
+    if (me.tera.type !== 'stellar') me.types = [me.tera.type]
+    if (me.tera.stats) {
+      const stats = me.tera.stats
+      me.stats = {
+        attack: statAt(stats[1], me.level),
+        defense: statAt(stats[2], me.level),
+        'special-attack': statAt(stats[3], me.level),
+        'special-defense': statAt(stats[4], me.level),
+        speed: statAt(stats[5], me.level) * me.speedMod,
+      }
+    }
+    push({
+      by: 'partner',
+      kind: 'tera',
+      teraType: me.tera.type,
+      formId: me.tera.formId ?? null,
+      text: `${me.name} Terastallized into the ${teraName(me.tera.type)} type!`,
+    })
+  }
   // Gigantamaxed: the move becomes its Max Move (its PP goes down as usual)
   if (me.dynamax && action.move !== undefined && myMove.id !== 'struggle') {
     if (myMove.ppLeft > 0) myMove.ppLeft -= 1
@@ -332,7 +364,7 @@ export function resolveTurn(state, action, random = Math.random) {
     if (!used || !['move', 'heal', 'stat-up', 'stat-down'].includes(used.kind)) return
     used.anim = {
       id: move.id,
-      type: move.type ?? 'normal',
+      type: teraMove(move, user).type ?? 'normal',
       category: move.category === 'status' || !move.power ? 'status' : move.category,
       self: move.category === 'status' && selfTargeted(move),
       heal: move.healing > 0,
@@ -356,6 +388,8 @@ export function resolveTurn(state, action, random = Math.random) {
     } else if (move.zMove)
       push({ by, kind: 'zmove', moveType: move.type, zEffect: move.zEffect ?? null, text: `${user.name} surrounded itself with its Z-Power! ${user.name} unleashes its full-force Z-Move!` })
     else if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
+    // Terastallized: Tera Blast (and Terapagos's Tera Starstorm) take its Tera Type
+    move = teraMove(move, user)
     const used = `${user.name} used ${move.name}!`
     const firstTurn = !user.acted
     user.acted = true
@@ -412,7 +446,7 @@ export function resolveTurn(state, action, random = Math.random) {
     const physical = move.category === 'physical'
     const attack = user.stats[physical ? 'attack' : 'special-attack'] * stageMult(user.stages[physical ? 'attack' : 'special-attack'])
     const defense = target.stats[physical ? 'defense' : 'special-defense'] * stageMult(target.stages[physical ? 'defense' : 'special-defense'])
-    const stab = move.type && user.types.includes(move.type) ? 1.5 : 1
+    const stab = stabOf(user, move.type)
     const critChance = Math.min(0.5, user.crit * user.critBoost * (move.critRate >= 2 ? 6 : move.critRate ? 3 : 1) * (effect(user) === 'scope-lens' ? 2 : 1))
     // held items that power up moves
     const itemBoost =

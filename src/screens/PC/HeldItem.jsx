@@ -7,7 +7,7 @@ import { megaFits } from '../../lib/held.js'
 import { partnerName } from '../../lib/partner.js'
 import { sfxGift } from '../../lib/sfx.js'
 
-const KIND_NOTE = { zcrystal: 'Z-Crystal', mega: 'Mega Stone', held: 'Held item' }
+const KIND_NOTE = { zcrystal: 'Z-Crystal', mega: 'Mega Stone', held: 'Held item', tera: 'Tera Shard' }
 
 /** What your partner holds into battle, and giving it something from your Bag (PC Box card). */
 export default function HeldItem({ partner }) {
@@ -21,6 +21,7 @@ export default function HeldItem({ partner }) {
   const note = (id) => {
     const item = ITEMS[id]
     if (item.kind === 'mega') return megaFits(item, partner) ? 'Can Mega Evolve!' : `Not for ${name}`
+    if (item.kind === 'tera') return `Can Terastallize into the ${item.teraType[0].toUpperCase()}${item.teraType.slice(1)} type!`
     if (item.effect === 'max-soup') return gmaxOf(partner) ? 'Can Gigantamax! (once per battle, for 3 moves)' : `${name} has no Gigantamax form`
     return item.about.replace(/^Held: /, '')
   }
