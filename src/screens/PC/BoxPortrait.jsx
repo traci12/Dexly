@@ -8,7 +8,7 @@ import { TERA_CROWNS } from '../../components/teraCrowns.js'
 import { TYPE_COLORS } from '../../lib/types.js'
 
 // A Pokémon's picture in the PC Box list, showing what it holds:
-// - its held items' icons in the corner (it can hold up to 4; their effects all show together)
+// - its held items' icons in the corner (it can hold up to 6; their effects all show together)
 // - the form it can turn into, as a silhouette behind it: its Mega form (holding its Mega Stone),
 //   its Gigantamax form (Max Soup), Ash-Greninja (Battle Bond), Terapagos's Stellar Form (Stellar
 //   Tera Shard), Ogerpon's masked forms (a mask)

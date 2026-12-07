@@ -476,7 +476,7 @@ export default function Adventure({ partner, items }) {
   const ready = Boolean(dexStats && items)
   // a regional form looks and fights as that form (Alolan Rattata is Dark/Normal…)
   const look = partner.form ?? partner.id
-  // what it holds (up to 4 items, all working at once)
+  // what it holds (up to 6 items, all working at once)
   const heldItems = heldIds(partner).map((id) => ({ id, ...ITEMS[id] }))
   const holds = (effect) => heldItems.some((i) => i.effect === effect)
   const special = isExperimentchu(partner)

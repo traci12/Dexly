@@ -234,12 +234,14 @@ export const EVENT_Z_CRYSTALS = {
   },
 }
 
-// Signature Z-Crystals sold at the Poké Mart (Z-Crystals): only their own Pokémon can use them
+// Signature Z-Crystals: only their own Pokémon can use them. Like every exclusive Z-Crystal, never
+// sold at the Poké Mart — only gifts.
 export const SIGNATURE_Z_CRYSTALS = {
   'aloraichium-z': {
     name: 'Aloraichium Z',
-    price: 8000,
+    price: 0,
     kind: 'zcrystal',
+    notSold: true,
     sprite: 'aloraichium-z--bag',
     zType: 'electric',
     zSpecies: 26,
@@ -251,16 +253,16 @@ export const SIGNATURE_Z_CRYSTALS = {
 }
 
 // ---------- Holding several items ----------
-// A Pokémon holds up to 4 items (different ones). Their effects all work together in battle. A
+// A Pokémon holds up to 6 items (different ones). Their effects all work together in battle. A
 // Mega Stone and Max Soup can both be held, but in a battle it either Mega Evolves or Gigantamaxes.
-// Experimentchu (a special Alolan Raichu from Mystery Gift) is the exception to everything: it holds
-// up to 6 items, Mega Evolves with Raichunite X or Y, Dynamaxes, and can do it all at once.
+// Experimentchu (a special Alolan Raichu from Mystery Gift) is the exception to the rest: it Mega
+// Evolves with Raichunite X or Y, Dynamaxes, and can do it all at once.
 export const EXPERIMENTCHU = 'experimentchu'
 export const isExperimentchu = (p) => p?.special === EXPERIMENTCHU
 /** A Pokémon's held items: item ids (`held` was one id, now a list). */
 export const heldIds = (p) => (Array.isArray(p?.held) ? p.held : p?.held ? [p.held] : [])
 /** How many items it can hold. */
-export const heldLimit = (p) => (isExperimentchu(p) ? 6 : 4)
+export const heldLimit = () => 6
 
 /** Can this Pokémon (species id + form) use its held Z-Crystal at all? Exclusive ones need their Pokémon. */
 export const zFits = (item, id, form) =>

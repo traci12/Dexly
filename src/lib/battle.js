@@ -90,7 +90,7 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     chainBoost: { ...(chainBoost ?? {}) },
     moves: moves.map((m) => ({ ...m, ppLeft: m.pp })),
     speedMod: speed,
-    // its held items' details (lib/held.js; up to 4), all working at once
+    // its held items' details (lib/held.js; up to 6), all working at once
     items: (items ?? (item ? [item] : [])).filter(Boolean),
     used: [], // ids of held items used up (a berry, a Focus Sash)
     megas: megas ?? (mega ? [mega] : []), // the Mega Evolutions it can choose (Mega X / Y): { id, name, types, stats, stone }

@@ -12,7 +12,7 @@ import { sfxGift } from '../../lib/sfx.js'
 
 const KIND_NOTE = { zcrystal: 'Z-Crystal', mega: 'Mega Stone', held: 'Held item', tera: 'Tera Shard' }
 
-/** What your partner holds into battle (up to 4 items), and giving it more from your Bag (PC Box card). */
+/** What your partner holds into battle (up to 6 items), and giving it more from your Bag (PC Box card). */
 export default function HeldItem({ partner }) {
   const bag = useBag()
   const [open, setOpen] = useState(false)

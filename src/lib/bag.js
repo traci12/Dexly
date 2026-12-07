@@ -170,7 +170,7 @@ export function spendItem(id) {
 
 const stash = (id) => save({ ...state, items: { ...state.items, [id]: countOf(id) + 1 } })
 
-/** Give your partner an item from the Bag to hold, alongside what it holds (up to 4 different items). */
+/** Give your partner an item from the Bag to hold, alongside what it holds (up to 6 different items). */
 export function giveHeld(id) {
   const partner = getPartner()
   const held = heldIds(partner)
