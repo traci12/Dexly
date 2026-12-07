@@ -2371,7 +2371,8 @@
 
 /* ---------- Mega Evolution & Z-Moves ---------- */
 .battle-moves__power {
-  display: flex;
+  /* one button per row: Strong Style, Agile Style, Terastallize, Dynamax, Mega X / Y, Z-Move */
+  display: grid;
   grid-column: 1 / -1;
   gap: 8px;
 }
@@ -3222,7 +3223,6 @@
 /* ---------- Strong / Agile Style (Seed of Mastery) ---------- */
 .style-btns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
