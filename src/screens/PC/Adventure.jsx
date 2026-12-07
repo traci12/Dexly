@@ -1189,7 +1189,7 @@ export default function Adventure({ partner, items }) {
                   disabled={acting}
                   aria-pressed={teraArmed}
                 >
-                  <TeraIcon type={fight.me.tera.type} size={30} />
+                  <TeraIcon size={30} />
                   {teraArmed ? `Terastallize (${teraName(fight.me.tera.type)}): on — pick a move` : 'Terastallize'}
                 </button>
               )}

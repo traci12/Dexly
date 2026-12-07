@@ -197,7 +197,7 @@ export function TeraAura({ type = 'stellar' }) {
           const cw = (crown.naturalWidth / crown.naturalHeight) * ch
           const top = Math.max(2, y + s.height * 0.1 - ch * 0.85 + bob)
           ctx.save()
-          ctx.shadowColor = colors[0]
+          ctx.shadowColor = type === 'stellar' ? '#33d1ad' : colors[0]
           ctx.shadowBlur = 10
           ctx.drawImage(crown, cx - cw / 2, top, cw, ch)
           ctx.restore()

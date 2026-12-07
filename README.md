@@ -278,13 +278,13 @@ search by name or number and filter by generation. Each Pokémon's page has:
   steel spikes… — and its own sound on top of the Max Move boom. Max Moves have their type's.
 - **Terastallization** (`lib/tera.js`): a Pokémon holding a **Tera Shard** (Poké Mart → Tera
   Shards: one per type, ₽6,000; the **Stellar Tera Shard** is Mystery Gift only) gets a
-  **Terastallize** button in battle with the Tera Jewel mark (`components/TeraIcon.jsx`; once per
-  battle). Turn it on and pick a move: crystal shards gather into a crystal shell around it that
+  **Terastallize** button in battle with the Tera crystal mark (`components/TeraIcon.jsx`,
+  `src/assets/tera/stellar.webp`; once per battle). Turn it on and pick a move: crystal shards gather into a crystal shell around it that
   shatters (`components/TeraEffect.jsx`, `sfxTerastallize`: climbing crystal chimes, a glassy
   shimmer, a shattering chord, then its cry), and it stays Terastallized for the battle — crystal
   glints sweep across it and its **Tera Jewel crown** floats above its head — each type its own
   crown (`src/assets/tera/<type>.webp`: a sword for Steel, a candelabra for Fire, a fountain for
-  Water, balloons for Flying…; the Terastallize button shows it too), Stellar a rainbow jewel.
+  Water, balloons for Flying…), Stellar the Tera crystal.
   Its type becomes its Tera Type and moves of that type get stronger (×1.5, or ×2 if it was already
   its type; it keeps its old types' boost too); Tera Blast becomes its Tera Type (physical when its
   Attack is higher). **Stellar** keeps its types but boosts every move — its own types ×2, others
