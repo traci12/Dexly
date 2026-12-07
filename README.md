@@ -208,14 +208,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
   is used, the other isn't. Holding both Mega Stones (X and Y), you pick **Mega Evolve X** or **Y**.
   Used-up items (berries, Focus Sash) are removed after the battle. **Aloraichium Z** (Poké Mart →
   Z-Crystals, ₽8,000): Alolan Raichu's Thunderbolt becomes Stoked Sparksurfer (175, paralyzes).
-- **Special Alolan Raichu "Experimentchu"** (Mystery Gift, a secret code): a one-of-a-kind Alolan
+- **Special Alolan Raichu "Experimentchu"** (Mystery Gift, a secret code): a one-of-a-kind shiny Alolan
   Raichu (Lv. 50; Thunderbolt, Psychic, Surf, Quick Attack) holding **Raichunite X, Raichunite Y,
   Aloraichium Z, Max Soup, the Seed of Mastery and an Electric Tera Shard** — it can hold up to 6
   — and it breaks every rule: it Mega Evolves (X or Y) as an Alolan form, **Dynamaxes** (grows huge
   as it is, even as a Mega — it has no Gigantamax form), uses Strong / Agile Style (not being
   Hisuian), and can do it all in one turn — Mega Evolve, Dynamax, Terastallize, a Z-Move in Strong
   Style — with every multiplier stacking (its Z- and Max Moves are Plus Moves too: "Stoked
-  Sparksurfer+ in Strong Style!"). Its name can't be changed (★ Special in the PC Box).
+  Sparksurfer+ in Strong Style!"). All its buttons — Mega Evolve, Dynamax, Z-Move, Terastallize and
+  Strong or Agile Style — can be on at once for the same move. Dynamaxed, its Electric Max Move is its
+  own **Max Sparksurf** (Alolan Raichu surfing through a storm; lowers Speed), and its Z-Move becomes
+  **Max Stoked Sparksurfer** (210 power, paralyzes). Its name can't be changed (★ Special in the PC
+  Box).
 - **Ogerpon's masks** (Poké Mart → Held items, ₽10,000 each): Wellspring, Hearthflame and
   Cornerstone Mask — worn by Ogerpon, its moves are 20% stronger.
 - **Evolution for every Pokémon** (`lib/evolution.js`, rules from PokéAPI's `pokemon_evolution`

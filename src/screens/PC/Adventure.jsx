@@ -10,7 +10,7 @@ import { encounterPool, REGIONS, regionById, scanForPokemon } from '../../lib/ad
 import { regionalFormOf } from '../../lib/dexStats.js'
 import DexNavScan from './DexNavScan.jsx'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
-import { battleExp, createBattle, effectiveness, enterBattle, PLUS_BOOST, resolveTurn, teraShift, zCrystalOf } from '../../lib/battle.js'
+import { battleExp, createBattle, effectiveness, enterBattle, maxZMove, PLUS_BOOST, resolveTurn, teraShift, zCrystalOf } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
@@ -622,7 +622,10 @@ export default function Adventure({ partner, items }) {
         megas: megasOf(partner, heldItems, dexStats),
         bond: bondOf(partner, dexStats),
         // Max Soup: its Gigantamax form — or, for Experimentchu, Dynamax (it grows huge as it is)
-        gmax: holds('max-soup') ? (gmaxOf(partner) ?? (special ? { id: null, move: null, type: null, fx: null } : null)) : null,
+        // (Experimentchu: its Electric Max Move is its own, Max Sparksurf)
+        gmax: holds('max-soup')
+          ? (gmaxOf(partner) ?? (special ? { id: null, move: 'Max Sparksurf', type: 'electric', fx: 'voltcrash' } : null))
+          : null,
         tera: teraOf(partner, heldItems.find((i) => i.kind === 'tera') ?? null, dexStats),
         stackAll: special,
         isTerapagos: partner.id === TERAPAGOS,
@@ -1358,8 +1361,12 @@ export default function Adventure({ partner, items }) {
             // Terastallized (or about to): Tera Blast / Tera Starstorm show their new type
             const teraUser = fight?.me.terastal ? fight.me : teraArmed && canTera(fight) ? { ...fight.me, terastal: fight.me.tera.type } : null
             // (a Z-Move takes over a Max Move for its turn)
+            const dynamaxNow = fight?.me.dynamax || (gmaxArmed && canGmax(fight))
+            const zMove = zReady ? { ...zMoveFor(zCrystalOf(fight.me), base), ppLeft: base.ppLeft, pp: base.pp } : null
             const move = zReady
-              ? { ...zMoveFor(zCrystalOf(fight.me), base), ppLeft: base.ppLeft, pp: base.pp }
+              ? fight.me.stackAll && dynamaxNow
+                ? maxZMove(zMove)
+                : zMove
               : fight?.me.dynamax || (gmaxArmed && canGmax(fight))
                 ? { ...maxMoveOf(teraUser ? teraMove(base, teraUser) : base, fight.me.gmax), ppLeft: base.ppLeft, pp: base.pp }
                 : teraUser

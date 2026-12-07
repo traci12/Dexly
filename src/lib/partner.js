@@ -78,8 +78,10 @@ const withLevel = (p) => (p ? { level: START_LEVEL, exp: 0, ...p } : p)
 // its hidden ability, Unnerve).
 export const randomAbilitySlot = (random = Math.random) => (random() < 0.5 ? 1 : 2)
 // (The first Battle Bond Greninja gifts were its Battle Bond form: now a regular Greninja with Battle Bond.)
+// (Experimentchu is shiny — ones received before it was are now too.)
 const withAbility = (p) => {
   if (p?.form === 10116) p = { ...p, form: null, ability: 'battle-bond' }
+  if (p?.special === 'experimentchu' && !p.shiny) p = { ...p, shiny: true }
   return p && !p.abilitySlot ? { ...p, abilitySlot: p.gift && p.id === 150 ? 3 : randomAbilitySlot() } : p
 }
 

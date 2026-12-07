@@ -188,6 +188,15 @@ export function teraShift(state) {
 /** As a battle starts: abilities that work right away (Intimidate, Pressure…). Returns { battle, events }. */
 export const enterBattle = (state, random = Math.random) => resolveTurn(state, { enter: true }, random)
 
+/**
+ * Experimentchu's Z-Move while it's Dynamaxed: Stoked Sparksurfer becomes Max Stoked Sparksurfer —
+ * Alolan Raichu surfing a giant wave of lightning (stronger, still paralyzes). Other Z-Moves get "Max".
+ */
+export const maxZMove = (move) =>
+  move.name === 'Stoked Sparksurfer'
+    ? { ...move, name: 'Max Stoked Sparksurfer', power: 210, maxZ: true }
+    : { ...move, name: `Max ${move.name}`, power: Math.round(move.power * 1.2), maxZ: true }
+
 // Abilities that raise a stat when it knocks a Pokémon out ('best': its highest stat)
 export const KO_BOOST = {
   moxie: 'attack',
@@ -455,6 +464,8 @@ export function resolveTurn(state, action, random = Math.random) {
     me.zUsed = true
     if (myMove.ppLeft > 0) myMove.ppLeft -= 1
     myMove = { ...zMoveFor(zCrystalOf(me), myMove), ppLeft: 1 }
+    // Experimentchu, Dynamaxed: its Z-Move becomes a Max Z-Move of its own
+    if (me.stackAll && me.dynamax) myMove = maxZMove(myMove)
   }
 
   // Quick Claw: now and then it goes first (among moves of the same priority)

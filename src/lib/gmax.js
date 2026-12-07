@@ -94,6 +94,8 @@ export const GMAX_EFFECTS = {
   'G-Max Tartness': { target: { evasion: -1 } },
   'G-Max Befuddle': { target: { speed: -1 } },
   'G-Max Stun Shock': { target: { speed: -1 } },
+  // Experimentchu's own Electric Max Move: Alolan Raichu surfing on its tail through a storm
+  'Max Sparksurf': { target: { speed: -1 } },
   'G-Max Malodor': { target: { attack: -1 } },
   'G-Max Terror': { target: { evasion: -1 } },
   'G-Max Snooze': { target: { speed: -2 } },
