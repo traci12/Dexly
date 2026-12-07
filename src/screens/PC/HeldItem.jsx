@@ -5,6 +5,7 @@ import { giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite, ALL_ITEMS, takeHeld } from
 import { gmaxOf } from '../../lib/gmax.js'
 import { megaFits } from '../../lib/held.js'
 import { masteryFits } from '../../lib/mastery.js'
+import { TERAPAGOS } from '../../lib/tera.js'
 import { savedDexStats } from '../../lib/dexStats.js'
 import { partnerName } from '../../lib/partner.js'
 import { sfxGift } from '../../lib/sfx.js'
@@ -23,6 +24,8 @@ export default function HeldItem({ partner }) {
   const note = (id) => {
     const item = ITEMS[id]
     if (item.kind === 'mega') return megaFits(item, partner) ? 'Can Mega Evolve!' : `Not for ${name}`
+    if (item.kind === 'tera' && partner.id === TERAPAGOS && item.teraType !== 'stellar')
+      return 'Terapagos can only Terastallize with the Stellar Tera Shard'
     if (item.kind === 'tera') return `Can Terastallize into the ${item.teraType[0].toUpperCase()}${item.teraType.slice(1)} type!`
     if (item.effect === 'seed-of-mastery')
       return masteryFits(savedDexStats(), partner) ? 'Can use Strong Style and Agile Style!' : 'Only for Hisuian Pokémon'

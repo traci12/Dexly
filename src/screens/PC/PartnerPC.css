@@ -3980,8 +3980,8 @@
    Pokémon glows red (Strong) or leaves blue afterimages (Agile) */
 .box-art__styles {
   position: absolute;
-  top: 5px;
   right: 0;
+  bottom: 6px;
   left: 0;
   z-index: 3;
   height: 18px;
@@ -4046,5 +4046,180 @@
   100% {
     filter: sepia(0.95) contrast(1.15) brightness(0.92) saturate(0.8) drop-shadow(0 0 3px #ff4a2a)
       drop-shadow(0 0 6px rgb(255 74 42 / 0.6));
+  }
+}
+
+/* (with the Seed of Mastery, its held item moves up so the style band at the bottom shows) */
+.caught-card .box-art.is-vintage .box-art__held {
+  top: 4px;
+  right: 4px;
+  bottom: auto;
+}
+
+/* A Tera Shard: it turns crystalline — glinting facets over its body in the Tera Type's colour,
+   a shine sweeping across, a crystal edge, and crystal shards twinkling up around it */
+.box-art.is-tera .box-art__img {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px var(--tera-a)) drop-shadow(0 0 7px var(--tera-b));
+}
+
+.box-art__crystal {
+  position: relative;
+  z-index: 2;
+  width: 80px;
+  height: 80px;
+  overflow: hidden;
+  background:
+    linear-gradient(58deg, rgb(255 255 255 / 0.55) 0 18%, transparent 18% 48%, rgb(255 255 255 / 0.35) 48% 58%, transparent 58%),
+    linear-gradient(-52deg, transparent 0 34%, rgb(255 255 255 / 0.45) 34% 42%, transparent 42% 74%, rgb(0 0 0 / 0.18) 74%),
+    linear-gradient(170deg, transparent 0 60%, rgb(255 255 255 / 0.3) 60% 66%, transparent 66%),
+    var(--tera-fill);
+  -webkit-mask: var(--aura-mask) center / 80px 80px no-repeat;
+  mask: var(--aura-mask) center / 80px 80px no-repeat;
+  mix-blend-mode: overlay;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.box-art__crystal::after {
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.95) 48%, #fff 50%, rgb(255 255 255 / 0.95) 52%, transparent 60%);
+  transform: translateX(-60%);
+  animation: crystal-sheen 2.8s ease-in-out infinite;
+  content: '';
+}
+
+@keyframes crystal-sheen {
+  0%,
+  20% {
+    transform: translateX(-60%);
+  }
+  70%,
+  100% {
+    transform: translateX(60%);
+  }
+}
+
+.box-art__shards {
+  position: absolute;
+  inset: -2px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.box-art__shards span {
+  position: absolute;
+  bottom: 18%;
+  left: calc(6% + var(--i) * 16%);
+  width: 8px;
+  height: 13px;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.85) 0 45%, transparent 45%),
+    var(--tera-fill);
+  clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
+  opacity: 0;
+  animation: shard-float calc(2.2s + var(--i) * 0.27s) ease-in-out calc(var(--i) * -0.63s) infinite;
+}
+
+.box-art__shards span:nth-child(even) {
+  bottom: 52%;
+  width: 6px;
+  height: 10px;
+}
+
+@keyframes shard-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) rotate(-12deg) scale(0.5);
+  }
+  30%,
+  60% {
+    opacity: 1;
+    transform: translateY(-6px) rotate(8deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) rotate(20deg) scale(0.6);
+  }
+}
+
+/* its crown glints too */
+.box-art.is-tera .box-art__crown {
+  animation: crown-float 2.6s ease-in-out infinite, crown-glint 2.8s ease-in-out infinite;
+}
+
+@keyframes crown-glint {
+  0%,
+  55%,
+  100% {
+    filter: drop-shadow(0 0 3px var(--crown-glow)) drop-shadow(0 0 6px var(--crown-glow));
+  }
+  65% {
+    filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px var(--crown-glow)) brightness(1.4);
+  }
+}
+
+/* Shiny: little four-pointed stars twinkle around it */
+.box-art__shiny {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.box-art__shiny span {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  background: radial-gradient(circle, #fff 0 18%, #ffe14d 45%, #f5a800 85%);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  opacity: 0;
+  animation: shiny-twinkle 1.8s ease-in-out calc(var(--i) * -0.37s) infinite;
+}
+
+.box-art__shiny span:nth-child(1) {
+  top: 8%;
+  left: 14%;
+}
+
+.box-art__shiny span:nth-child(2) {
+  top: 18%;
+  right: 10%;
+  width: 8px;
+  height: 8px;
+}
+
+.box-art__shiny span:nth-child(3) {
+  top: 52%;
+  left: 4%;
+  width: 8px;
+  height: 8px;
+}
+
+.box-art__shiny span:nth-child(4) {
+  right: 18%;
+  bottom: 22%;
+}
+
+.box-art__shiny span:nth-child(5) {
+  top: 2%;
+  left: 58%;
+  width: 7px;
+  height: 7px;
+}
+
+@keyframes shiny-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(0.4) rotate(90deg);
   }
 }

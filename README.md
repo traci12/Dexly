@@ -165,10 +165,14 @@ search by name or number and filter by generation. Each Pokémon's page has:
   **Ash-Greninja** (Battle Bond; blue), **Terapagos's Stellar Form** (Stellar Tera Shard; rainbow)
   and **Ogerpon's masked forms** (a mask; its type's colour). A **Z-Crystal** gives it a blazing
   Super Saiyan aura in the crystal's type colour — its outline flaring up, flame tongues and rising
-  sparks; a **Tera Shard** (when there's no Tera form to show) floats its Tera Jewel crown above
-  it as a silhouette in the Tera Type's colour (Stellar: rainbow); the **Seed of Mastery** puts it
-  in an old film — sepia, grain, flicker and scratches — switching between **Strong Style** (a red
-  brush band, a red glow) and **Agile Style** (blue, with afterimages).
+  sparks; a **Tera Shard** turns it crystalline — glinting facets over its body in the Tera Type's
+  colour, a shine sweeping across, a crystal edge and crystal shards twinkling up around it — with
+  its Tera Jewel crown floating above it as a silhouette in the Tera Type's colour (Stellar:
+  rainbow); the **Seed of Mastery** puts it in an old film — sepia, grain, flicker and scratches —
+  switching between **Strong Style** (a red brush band along the bottom, a red glow) and **Agile
+  Style** (blue, with afterimages); a **shiny** Pokémon has golden stars twinkling around it.
+  **Terapagos** can only use the **Stellar Tera Shard** — its Tera Type is locked to Stellar, so
+  other shards do nothing for it (in battle or in the PC).
 - **Ogerpon's masks** (Poké Mart → Held items, ₽10,000 each): Wellspring, Hearthflame and
   Cornerstone Mask — worn by Ogerpon, its moves are 20% stronger.
 - **Evolution for every Pokémon** (`lib/evolution.js`, rules from PokéAPI's `pokemon_evolution`

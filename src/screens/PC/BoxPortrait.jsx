@@ -13,8 +13,10 @@ import { TYPE_COLORS } from '../../lib/types.js'
 //   its Gigantamax form (Max Soup), Ash-Greninja (Battle Bond), Terapagos's Stellar Form (Stellar
 //   Tera Shard), Ogerpon's masked forms (a mask)
 // - a Z-Crystal: a flickering aura in the crystal's type colour, like a Super Saiyan
-// - a Tera Shard (when it has no Tera form to show): its Tera Jewel crown floating above it, as a
-//   silhouette in the Tera Type's colour
+// - a Tera Shard: it turns crystalline — facets and a shine sweeping across it, crystal shards
+//   twinkling around it — with its Tera Jewel crown floating above it, as a silhouette in the Tera
+//   Type's colour (Terapagos: only the Stellar Tera Shard; its Tera Type is locked to Stellar)
+// - shiny: little stars twinkling around it
 // - the Seed of Mastery: an old-film look (sepia, grain, flicker, scratches), switching between
 //   Strong Style and Agile Style
 // It breathes like the Pokédex's cards, each at its own pace.
@@ -41,23 +43,29 @@ export default function BoxPortrait({ p }) {
   const ghosts = ghostsOf(p, item)
   const aura = item?.zType ? TYPE_COLORS[item.zType]?.bg : null
   const vintage = item?.effect === 'seed-of-mastery'
-  const crown = item?.kind === 'tera' && !ghosts.some((g) => g.kind === 'tera') ? item.teraType : null
+  const crown = item?.kind === 'tera' && (p.id !== TERAPAGOS || item.teraType === 'stellar') ? item.teraType : null
+  const rainbow = `linear-gradient(135deg, ${STELLAR_RAINBOW.join(', ')})`
   const src = still(p.form ?? p.id, p.shiny)
   const seconds = breatheSeconds(null, p.form ?? p.id)
   const style = {
     '--breathe-dur': `${seconds}s`,
     '--breathe-delay': `${breatheOffset(p.form ?? p.id, seconds)}s`,
-    ...(aura ? { '--aura': aura, '--aura-mask': `url("${src}")` } : {}),
+    ...(aura || crown ? { '--aura-mask': `url("${src}")` } : {}),
+    ...(aura ? { '--aura': aura } : {}),
     ...(crown
       ? {
           '--crown-mask': `url("${TERA_CROWNS[crown]}")`,
-          '--crown-color': crown === 'stellar' ? `linear-gradient(135deg, ${STELLAR_RAINBOW.join(', ')})` : TERA_COLORS[crown][0],
+          '--crown-color': crown === 'stellar' ? rainbow : TERA_COLORS[crown][0],
           '--crown-glow': TERA_COLORS[crown][1],
+          '--tera-a': crown === 'stellar' ? '#8a6bff' : TERA_COLORS[crown][0],
+          '--tera-b': TERA_COLORS[crown][1],
+          '--tera-fill':
+            crown === 'stellar' ? rainbow : `linear-gradient(135deg, ${TERA_COLORS[crown][1]}, ${TERA_COLORS[crown][0]})`,
         }
       : {}),
   }
   return (
-    <span className={`box-art${vintage ? ' is-vintage' : ''}${aura ? ' has-aura' : ''}`} style={style}>
+    <span className={`box-art${vintage ? ' is-vintage' : ''}${aura ? ' has-aura' : ''}${crown ? ' is-tera' : ''}`} style={style}>
       {ghosts.map((g) => (
         <img
           key={g.id}
@@ -84,7 +92,22 @@ export default function BoxPortrait({ p }) {
           </span>
         )}
         <img className="box-art__img" src={src} alt="" width="96" height="96" loading="lazy" crossOrigin="anonymous" draggable="false" />
+        {crown && <span className="box-art__crystal" aria-hidden="true" />}
       </span>
+      {crown && (
+        <span className="box-art__shards" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} style={{ '--i': i }} />
+          ))}
+        </span>
+      )}
+      {p.shiny && (
+        <span className="box-art__shiny" aria-hidden="true">
+          {Array.from({ length: 5 }, (_, i) => (
+            <span key={i} style={{ '--i': i }} />
+          ))}
+        </span>
+      )}
       {crown && <span className={`box-art__crown is-${crown}`} aria-hidden="true" />}
       {vintage && <span className="box-art__film" aria-hidden="true" />}
       {vintage && (

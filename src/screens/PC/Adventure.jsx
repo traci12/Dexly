@@ -236,7 +236,9 @@ function shiftOf(partner, dexStats) {
 // Form, with that form's stats). { type, formId, stats } or null.
 function teraOf(partner, item, dexStats) {
   if (item?.kind !== 'tera') return null
-  if (partner.id === TERAPAGOS && item.teraType === 'stellar') {
+  if (partner.id === TERAPAGOS) {
+    // Terapagos's Tera Type is locked to Stellar: other shards do nothing for it
+    if (item.teraType !== 'stellar') return null
     return { type: 'stellar', formId: TERAPAGOS_STELLAR, stats: dexStats?.stats[TERAPAGOS_STELLAR] ?? null }
   }
   return { type: item.teraType, formId: null, stats: null }
