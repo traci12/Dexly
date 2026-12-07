@@ -93,6 +93,7 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     isTerapagos,
     mastery, // holds the Seed of Mastery (a Hisuian Pokémon): it can use Strong and Agile Style
     style: null, // 'strong' / 'agile' this turn
+    agileBonus: false, // after an Agile Style move: its second move comes next, before the foe
     shift, // Tera Shift (Terapagos's ability): { id, name, stats } of its Terastal Form, or null
     burning: 0, // turns left of a G-Max Move's lingering damage (G-Max Wildfire…)
     burnBy: null,
@@ -219,6 +220,9 @@ export function resolveTurn(state, action, random = Math.random) {
 
   const wildIndex = chooseWildMove(battle, random)
   const wildMove = wildIndex >= 0 ? foe.moves[wildIndex] : { ...STRUGGLE }
+  // Agile Style's second move (or whatever you do instead): it goes first, without a style
+  const bonus = me.agileBonus
+  me.agileBonus = false
 
   // Run away: always works if your partner is faster; otherwise it gets likelier each try.
   if (action.run) {
@@ -347,9 +351,10 @@ export function resolveTurn(state, action, random = Math.random) {
         ? quick || speedOf(me) > speedOf(foe)
         : random() < 0.5
   // Strong / Agile Style (Seed of Mastery, like Legends: Arceus): Strong hits harder, but leaves
-  // an opening — the foe then attacks twice in a row; Agile hits softer, but it moves twice in a
-  // row before the foe can act
-  me.style = me.mastery && action.move !== undefined && !me.dynamax && !myMove.zMove ? (action.style ?? null) : null
+  // an opening — the foe then attacks twice in a row; Agile hits softer, but your partner gets
+  // two moves in a row (this one, then another you choose) before the foe can act
+  me.style =
+    me.mastery && !bonus && action.move !== undefined && !me.dynamax && !myMove.zMove ? (action.style ?? null) : null
   if (me.style) {
     push({
       by: 'partner',
@@ -360,8 +365,10 @@ export function resolveTurn(state, action, random = Math.random) {
   }
   const order =
     me.style === 'agile'
-      ? [['partner', myMove], ['partner', myMove, 'again'], ['wild', wildMove]]
-      : me.style === 'strong'
+      ? [['partner', myMove]] // (the foe waits: you choose your second move next)
+      : bonus
+        ? [['partner', myMove], ['wild', wildMove]]
+        : me.style === 'strong'
         ? [['partner', myMove], ['wild', wildMove], ['wild', null, 'again']]
         : myFirst
         ? [['partner', myMove], ['wild', wildMove]]
@@ -369,11 +376,6 @@ export function resolveTurn(state, action, random = Math.random) {
   for (const [by, chosen, again] of order) {
     if (battle.over) break
     let move = chosen
-    if (again && by === 'partner') {
-      // Agile Style: its second move in a row (if it has the PP)
-      if (me.hp <= 0 || (move.ppLeft <= 0 && move.id !== 'struggle' && !move.maxMove)) continue
-      push({ by: 'partner', kind: 'info', text: `${me.name} is quick on its feet — it moves again!` })
-    }
     if (again && by === 'wild') {
       // after a Strong Style move: the foe takes the opening and attacks again
       if (foe.hp <= 0) continue
@@ -382,6 +384,13 @@ export function resolveTurn(state, action, random = Math.random) {
       push({ by: 'wild', kind: 'info', text: `${foe.name} takes the opening after the Strong Style move — it attacks again!` })
     }
     act(by, move)
+  }
+  if (me.style === 'agile' && !battle.over) {
+    // Agile Style: the foe doesn't get to act — choose your second move
+    me.style = null
+    me.agileBonus = true
+    push({ by: 'partner', kind: 'info', text: `${me.name} is quick on its feet — it can move again before ${foe.name.replace(/^The /, 'the ')}!` })
+    return { battle, events }
   }
   me.style = null
   endOfTurn()

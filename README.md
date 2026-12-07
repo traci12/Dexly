@@ -304,15 +304,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
   partner in the PC Box.
 - **Strong Style & Agile Style** (`lib/mastery.js`, like Legends: Arceus): a Hisuian Pokémon — a
   Hisuian form or one first found in Hisui (Wyrdeer, Kleavor, Ursaluna, Basculegion, Sneasler,
-  Overqwil, Enamorus) — holding the **Seed of Mastery** (Mystery Gift only; never sold) gets
+  Overqwil, Enamorus) — holding the **Seed of Mastery** (Mystery Gift only; never sold;
+  `src/assets/items/seed-of-mastery.webp`) gets
   **Strong Style** and **Agile Style** buttons in battle, for any move, every turn. **Strong
   Style**: the move hits ×1.5, but it leaves an opening — the wild Pokémon then attacks twice in a
-  row. **Agile Style**: the move hits ×0.75, but your partner moves twice in a row (the same move;
-  each use costs PP) before the wild Pokémon acts. Choosing one plays a cut-in like Legends:
+  row. **Agile Style**: the move hits ×0.75, but your partner moves twice in a row before the wild
+  Pokémon acts — after the Agile Style move, you choose its second move (any move; no style), then
+  the wild Pokémon moves. Choosing one plays a cut-in like Legends:
   Arceus: the field goes dark and an ink-brush band sweeps across with your partner's face turned to
   you (its official artwork) and "Strong Style" / "Agile Style", in an old-film look — sepia,
   grain, flicker, scratches and a vignette. Strong slams down in red with impact lines and a shake;
-  Agile whips in from the side in blue with speed lines and an afterimage. Then Rotom says
+  Agile whips in from the side in blue with speed lines and an afterimage — and your partner cries
+  out (its cry a little deeper for Strong, quicker for Agile). Then Rotom says
   "Enamorus used Moonblast in Strong Style!", with its sound (`sfxStyle`: a taiko hit and low swell
   / quick whooshes and a bright flick); your partner glows red or leaves blue afterimages that turn,
   and the move buttons show ×1.5 or ×0.75 ×2.

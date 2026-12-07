@@ -1,6 +1,6 @@
 import { EVENT_Z_CRYSTALS, HELD_ITEMS, MEGA_ITEMS, Z_CRYSTALS } from './held.js'
 import { TERA_SHARDS } from './tera.js'
-import seedOfMastery from '../assets/items/seed-of-mastery.svg'
+import seedOfMastery from '../assets/items/seed-of-mastery.webp'
 import { dayOf, getPartner, setPartnerHeld } from './partner.js'
 import { readPref, writePref } from './prefs.js'
 

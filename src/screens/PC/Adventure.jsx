@@ -143,7 +143,7 @@ const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed && !figh
 // Gigantamax: holding Max Soup, with a Gigantamax form, once per battle
 // Terastallize: holding a Tera Shard, once per battle
 // Strong / Agile Style: holding the Seed of Mastery (a Hisuian Pokémon)
-const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.dynamax
+const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.dynamax && !fight.me.agileBonus
 const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.me.dynamax
 const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && !fight.me.megaUsed
 
@@ -631,6 +631,8 @@ export default function Adventure({ partner, items }) {
         later(() => setStyleFx((fx) => (fx ? { ...fx, cutIn: false } : fx)), STYLE_CUT_IN)
         sfxStyle(event.style)
         buzzPhone(event.style === 'strong' ? [120] : [30, 40, 30])
+        // it cries out as its face fills the screen (deeper for Strong, quicker for Agile)
+        later(() => cry(megaLook ?? look, partner.id, { volume: 1.2, rate: event.style === 'strong' ? 0.92 : 1.08 }), 380)
         break
       case 'shift':
         // Tera Shift: crystal light gathers and shatters, revealing its Terastal Form
@@ -800,7 +802,8 @@ export default function Adventure({ partner, items }) {
     later(() => {
       // a berry or Focus Sash it used up is gone
       if (next.over && next.me.itemUsed) setPartnerHeld(null)
-      setStyleFx(null)
+      // (Agile Style: its blue afterimages stay for its second move)
+      if (!next.me.agileBonus) setStyleFx(null)
       if (next.over) {
         setMegaLook(null)
         setGiant(false)
@@ -816,7 +819,7 @@ export default function Adventure({ partner, items }) {
       } else if (next.over) finish(next.over !== 'lost', next.over === 'caught' ? next.foe : null, next.goldRush ?? 0)
       else {
         setActing(false)
-        say(`What will ${name} do?`)
+        say(next.me.agileBonus ? `Agile Style! Choose ${name}’s second move — before the foe can act! Zzt!` : `What will ${name} do?`)
       }
     }, at)
   }
