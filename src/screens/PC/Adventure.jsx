@@ -756,7 +756,7 @@ export default function Adventure({ partner, items }) {
     const moves = await within(movesAt(m.shape, m.level).catch(() => null), 4000)
     const held = m.held.map((id) => ({ id, ...ITEMS[id] })).filter((i) => i.name)
     const has = (effect) => held.some((i) => i.effect === effect)
-    const p = { id: m.speciesId, form: m.form, species: m.name }
+    const p = { id: m.speciesId, form: m.form, species: m.name, abilitySlot: m.abilitySlot }
     return {
       name: m.name,
       level: m.level,
@@ -768,6 +768,7 @@ export default function Adventure({ partner, items }) {
       gmax: has('max-soup') ? gmaxOf(p) : null,
       tera: teraOf(p, held.find((i) => i.kind === 'tera') ?? null, dexStats),
       mastery: has('seed-of-mastery') && masteryFits(dexStats, p),
+      shift: shiftOf(p, dexStats),
       ability: abilityAt(abilityList(dexStats, m.speciesId, m.form), m.abilitySlot ?? 1)?.name ?? null,
       display: { ...m, item: { id: m.speciesId }, rarity: 'normal', shiny: false, held: m.held, ball: trainerBall },
     }
@@ -813,7 +814,7 @@ export default function Adventure({ partner, items }) {
     say(`${t.name} sent out ${foes[0].name}! Go, ${specs[0].name}!`)
     later(() => playPokemonCry({ id: foes[0].display.speciesId, form: foes[0].display.form }), 400)
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
-    const shifted = start.me.shift ? teraShift(start) : { battle: start, events: [] }
+    const shifted = teraShift(start)
     const entered = enterBattle(shifted.battle)
     const opening = [...shifted.events, ...entered.events]
     if (opening.length) later(() => setFight(entered.battle), 1200)
@@ -925,7 +926,7 @@ export default function Adventure({ partner, items }) {
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     // Tera Shift (Terapagos): it transforms into its Terastal Form as the battle starts; then
     // abilities that work right away (Intimidate, Pressure…)
-    const shifted = start.me.shift ? teraShift(start) : { battle: start, events: [] }
+    const shifted = teraShift(start)
     const entered = enterBattle(shifted.battle)
     const opening = [...shifted.events, ...entered.events]
     if (opening.length) later(() => setFight(entered.battle), 900)
@@ -1118,6 +1119,17 @@ export default function Adventure({ partner, items }) {
       case 'shift':
         // Tera Shift: crystal light gathers and shatters, revealing its Terastal Form
         sfxTerastallize()
+        if (event.by === 'wild') {
+          // a Trainer's Terapagos
+          buzzPhone([40, 40, 120])
+          later(() => {
+            setWildLook(event.formId)
+            setStatFx({ on: 'wild', up: true })
+            cry(event.formId, wild?.speciesId ?? event.formId, { volume: 1.2 })
+          }, 600)
+          later(() => setStatFx(null), 1500)
+          break
+        }
         setTeraFx({ key: roll(), type: 'stellar' })
         buzzPhone([40, 40, 40, 40, 200])
         later(() => {

@@ -199,40 +199,55 @@ function trainerPlan(battle, move, random) {
 }
 
 /**
- * Tera Shift (Terapagos's ability): when a battle starts it transforms into its Terastal Form —
- * that form's stats (HP stays as it is). Returns { battle, events } like resolveTurn.
+ * Tera Shift (Terapagos's ability): as it comes into battle it transforms into its Terastal Form —
+ * that form's stats (HP stays as it is) — and stays in it for the rest of the battle. Changes `f`;
+ * returns the event (`by`: 'partner' or 'wild'), or null.
+ */
+function shiftIn(f, by, foe) {
+  if (!f.shift || f.shifted) return null
+  const stats = f.shift.stats
+  f.shifted = true
+  f.stats = {
+    attack: statAt(stats[1], f.level),
+    defense: statAt(stats[2], f.level),
+    'special-attack': statAt(stats[3], f.level),
+    'special-defense': statAt(stats[4], f.level),
+    speed: statAt(stats[5], f.level) * f.speedMod,
+  }
+  return {
+    by,
+    kind: 'shift',
+    formId: f.shift.id,
+    ability: 'tera-shift',
+    abilityOn: by,
+    m: 1,
+    crit: false,
+    hpPartner: hpPct(by === 'partner' ? f : foe),
+    hpWild: hpPct(by === 'partner' ? foe : f),
+    faint: null,
+    text: `${f.name}’s Tera Shift! ${f.name} transformed into its ${f.shift.name}!`,
+  }
+}
+
+/**
+ * Tera Shift for the Pokémon that start a battle (yours, and a Trainer's Terapagos).
+ * Returns { battle, events } like resolveTurn.
  */
 export function teraShift(state) {
+  if (!state.me.shift && !state.foe.shift) return { battle: state, events: [] }
   const me = structuredClone(state.me)
-  if (!me.shift) return { battle: state, events: [] }
-  const stats = me.shift.stats
-  me.stats = {
-    attack: statAt(stats[1], me.level),
-    defense: statAt(stats[2], me.level),
-    'special-attack': statAt(stats[3], me.level),
-    'special-defense': statAt(stats[4], me.level),
-    speed: statAt(stats[5], me.level) * me.speedMod,
+  const foe = structuredClone(state.foe)
+  const events = [shiftIn(me, 'partner', foe), shiftIn(foe, 'wild', me)].filter(Boolean)
+  const mine = state.myIndex ?? 0
+  const theirs = state.foeIndex ?? 0
+  const battle = {
+    ...state,
+    me,
+    foe,
+    myParty: (state.myParty ?? [state.me]).map((f, i) => (i === mine ? me : f)),
+    foeParty: (state.foeParty ?? [state.foe]).map((f, i) => (i === theirs ? foe : f)),
   }
-  const index = state.myIndex ?? 0
-  const battle = { ...state, me, myParty: (state.myParty ?? [state.me]).map((f, i) => (i === index ? me : f)) }
-  return {
-    battle,
-    events: [
-      {
-        by: 'partner',
-        kind: 'shift',
-        formId: me.shift.id,
-        ability: 'tera-shift',
-        abilityOn: 'partner',
-        m: 1,
-        crit: false,
-        hpPartner: hpPct(me),
-        hpWild: hpPct(battle.foe),
-        faint: null,
-        text: `${me.name}’s Tera Shift! ${me.name} transformed into its ${me.shift.name}!`,
-      },
-    ],
-  }
+  return { battle, events }
 }
 
 /** As a battle starts: abilities that work right away (Intimidate, Pressure…). Returns { battle, events }. */
@@ -671,11 +686,13 @@ export function resolveTurn(state, action, random = Math.random) {
       foe = battle.foe = next
       push({ by, kind: 'switch', sendOut: 'wild', info: switchInfo(next), text: `${battle.trainer.name} sent out ${next.species}!` })
     }
-    // abilities that work as it comes in (Intimidate, Pressure, Intrepid Sword…)
+    // Terapagos's Tera Shift, then abilities that work as it comes in (Intimidate, Pressure…)
+    const shifted = shiftIn(next, by, otherOf(next))
+    if (shifted) push(shifted)
     if (otherOf(next).hp > 0) entryAbility(next)
   }
   function switchInfo(f) {
-    return { ...f.display, megaId: f.megaUsed ? f.mega.id : null, terastal: f.terastal ?? null, types: f.types }
+    return { ...f.display, megaId: f.megaUsed ? f.mega.id : f.shifted ? f.shift.id : null, terastal: f.terastal ?? null, types: f.types }
   }
 
   // After a turn in a Trainer battle: the Trainer sends in its next Pokémon when one fainted;

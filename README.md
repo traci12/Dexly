@@ -407,8 +407,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   rainbow glow). **Stellar** keeps its types but boosts every move — its own types ×2, others
   ×1.2, Stellar moves ×1.5 — and turns Tera Blast and Terapagos's Tera Starstorm into Stellar moves
   (Stellar moves hit every type normally); Terapagos becomes its Stellar Form. **Tera Shift**
-  (Terapagos's ability): as a battle starts it transforms into its Terastal Form (with that form's
-  stats; crystal scene and its cry), and goes back to normal after the battle.
+  (Terapagos's ability): as it comes into battle — at the start, or sent in later in a Trainer
+  battle — it transforms into its Terastal Form (with that form's stats; crystal scene and its cry),
+  stays in it if it switches out and back in, and goes back to normal after the battle. A Trainer's
+  Terapagos does it too.
 - **Form cries** (`playPokemonCry` in `lib/cry.js`): your Pokémon, wild Pokémon and gifts cry with
   their form's own cry when it has one — Partner Pikachu's "Pika pika!", regional forms' — else
   their species'.
