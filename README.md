@@ -264,7 +264,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Garbodor, Melmetal, the Galar starters, Corviknight, Orbeetle, Drednaw, Coalossal, Flapple,
   Appletun, Sandaconda, Toxtricity, Centiskorch, Hatterene, Grimmsnarl, Alcremie, Copperajah,
   Duraludon, both Urshifu) holding **Max Soup** (event item) gets a **Gigantamax** button in battle
-  (with the Gigantamax mark, `components/GigantamaxIcon.jsx`; once per battle): turn it on — the
+  (with the Dynamax Band; once per battle): turn it on — the
   move buttons show their Max Moves — and pick a move. It Gigantamaxes first: the sky turns red, Dynamax clouds roll in, energy pours down and it bursts out as its huge
   Gigantamax form (its back sprite, like your other Pokémon) with a red glow and its **Gigantamax
   roar** — its cry, deeper and slower with a booming echo (`components/GigantamaxEffect.jsx`, `sfxGigantamax`: rumble, red
@@ -302,6 +302,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Still sprites move too:** a Pokémon with no animated sprite (Terapagos, some forms) shows its
   still picture with a gentle idle motion — breathing, bobbing and swaying — in battle and as your
   partner in the PC Box.
+- **Plus Moves** (Mega Evolution): once your partner has Mega Evolved, its damaging moves are Plus
+  Moves — ×1.3 damage. The move buttons show "Flamethrower+" with a shifting Mega-rainbow glow and
+  "Plus ×1.3" (as soon as Mega Evolve is turned on); using one bursts pluses and Mega energy from
+  your partner with a bright Mega chime (`sfxPlus`), and Rotom says "Charizard used
+  Flamethrower+!". Battle Bond's Ash-Greninja isn't Mega Evolved, so it doesn't get them.
 - **Strong Style & Agile Style** (`lib/mastery.js`, like Legends: Arceus): a Hisuian Pokémon — a
   Hisuian form or one first found in Hisui (Wyrdeer, Kleavor, Ursaluna, Basculegion, Sneasler,
   Overqwil, Enamorus) — holding the **Seed of Mastery** (Mystery Gift only; never sold;

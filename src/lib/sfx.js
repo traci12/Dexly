@@ -513,6 +513,17 @@ export function sfxBattleBond() {
   tone(ctx, { type: 'square', from: note(86), at: 1.78, length: 0.5, volume: 0.04 })
 }
 
+// ---------- Plus Moves ----------
+
+/** A Mega Evolved Pokémon's Plus Move: a bright rising Mega chime and a shimmering swell. */
+export function sfxPlus() {
+  const ctx = out()
+  if (!ctx) return
+  tune(ctx, [[79, 1], [84, 1], [88, 1], [91, 2]], { beat: 0.06, type: 'triangle', volume: 0.05 })
+  tone(ctx, { type: 'sawtooth', from: 400, to: 1200, length: 0.35, volume: 0.03 })
+  noiseHit(ctx, { length: 0.4, from: 5000, to: 10000, type: 'highpass', volume: 0.08 })
+}
+
 // ---------- Strong / Agile Style ----------
 
 /**

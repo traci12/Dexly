@@ -8,7 +8,7 @@ import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB } from '../../lib/bag.js'
-import { battleExp, createBattle, effectiveness, resolveTurn, teraShift } from '../../lib/battle.js'
+import { battleExp, createBattle, effectiveness, PLUS_BOOST, resolveTurn, teraShift } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
@@ -66,6 +66,7 @@ import {
   sfxGigantamax,
   sfxTerastallize,
   sfxStyle,
+  sfxPlus,
   sfxGmaxEnd,
   sfxMaxMove,
   sfxShiny,
@@ -81,7 +82,6 @@ import { typeStyle } from '../../lib/types.js'
 import CategoryIcon from '../../components/CategoryIcon.jsx'
 import MegaEvolveEffect, { MEGA_BURST, MEGA_DURATION } from '../../components/MegaEvolveEffect.jsx'
 import MoveEffect from '../../components/MoveEffect.jsx'
-import GigantamaxIcon from '../../components/GigantamaxIcon.jsx'
 import TeraIcon from '../../components/TeraIcon.jsx'
 import TeraEffect, { TeraAura, TERA_BURST, TERA_DURATION } from '../../components/TeraEffect.jsx'
 import GigantamaxEffect, { DynamaxSky, GMAX_BURST, GMAX_DURATION, GMAX_END_DURATION } from '../../components/GigantamaxEffect.jsx'
@@ -309,6 +309,7 @@ export default function Adventure({ partner, items }) {
   const [gmaxArmed, setGmaxArmed] = useState(false)
   const [teraArmed, setTeraArmed] = useState(false)
   const [styleArmed, setStyleArmed] = useState(null) // 'strong' / 'agile' for the next move
+  const [plusFx, setPlusFx] = useState(null) // a Plus Move's burst (a key)
   const [styleFx, setStyleFx] = useState(null) // the style banner and aura this turn: { style, key }
   const [teraFx, setTeraFx] = useState(null) // the Terastallization scene: { key, type }
   const [teraOn, setTeraOn] = useState(null) // its Tera Type while Terastallized
@@ -569,6 +570,12 @@ export default function Adventure({ partner, items }) {
       sfxMaxMove(event.anim)
       later(() => land(event), event.anim.id === 'max-guard' ? 500 : MAX_STRIKE)
       return
+    }
+    if (event.anim?.plus) {
+      // a Mega Evolved Pokémon's Plus Move: a burst of Mega energy and pluses first
+      setPlusFx(roll())
+      sfxPlus()
+      later(() => setPlusFx(null), 1400)
     }
     if (event.anim) {
       const style = moveStyle(event.anim)
@@ -986,6 +993,15 @@ export default function Adventure({ partner, items }) {
         {moveFx && <MoveEffect anim={moveFx.anim} by={moveFx.by} playKey={moveFx.key} />}
         {maxFx && <GMaxMoveEffect anim={maxFx.anim} by={maxFx.by} playKey={maxFx.key} />}
         {teraOn && <TeraAura type={teraOn} />}
+        {plusFx && (
+          <div key={plusFx} className="plus-burst" aria-hidden="true">
+            {Array.from({ length: 10 }, (_, i) => (
+              <span key={i} style={{ '--a': `${i * 36}deg`, '--d': `${(i % 3) * 60}ms` }}>
+                +
+              </span>
+            ))}
+          </div>
+        )}
         {styleFx?.cutIn && (
           <StyleCutIn
             key={styleFx.key}
@@ -1186,6 +1202,13 @@ export default function Adventure({ partner, items }) {
                   ? teraMove(base, teraUser)
                   : base
             const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []), move)
+            // Mega Evolved (or about to): its damaging moves are Plus Moves
+            const plus =
+              (fight?.me.megaUsed || (megaArmed && canMega(fight))) &&
+              move.power > 0 &&
+              move.category !== 'status' &&
+              !zReady &&
+              !fight.me.dynamax
             // a move its Tera Type boosts glows (Stellar: its Stellar moves), with the boost
             const teraBoost =
               teraUser && move.category !== 'status' && move.power > 0 && !fight.me.dynamax && !zReady
@@ -1198,13 +1221,16 @@ export default function Adventure({ partner, items }) {
               <button
                 key={base.id}
                 type="button"
-                className={`move${zReady ? ' is-z' : ''}${fight?.me.dynamax || gmaxArmed ? ' is-max' : ''}${teraBoost ? ` is-tera-boost${teraUser.terastal === 'stellar' ? ' is-stellar' : ''}` : ''}${styleArmed && !zReady ? ` is-${styleArmed}-style` : ''}`}
+                className={`move${zReady ? ' is-z' : ''}${fight?.me.dynamax || gmaxArmed ? ' is-max' : ''}${teraBoost ? ` is-tera-boost${teraUser.terastal === 'stellar' ? ' is-stellar' : ''}` : ''}${styleArmed && !zReady ? ` is-${styleArmed}-style` : ''}${plus ? ' is-plus' : ''}`}
                 style={{ ...typeStyle(move.type), '--tera-glow': TERA_COLORS[teraUser?.terastal]?.[0] ?? '#7fd8ff' }}
                 aria-label={`${move.name}, ${move.type}, ${move.category === 'status' ? 'status move' : `power ${move.power}`}, PP ${move.ppLeft} of ${move.pp}${hint ? `, ${hint[2]}` : ''}`}
                 onClick={() => choose({ move: i })}
                 disabled={acting || (outOfPp && !struggling) || (zArmed && !zReady)}
               >
-                <span className="move__name">{move.name}</span>
+                <span className="move__name">
+                  {move.name}
+                  {plus && <span className="move__plus">+</span>}
+                </span>
                 <span className="move__meta">
                   <CategoryIcon category={move.category} size={14} />
                   <span className="move__type">{move.type}</span>
@@ -1217,6 +1243,7 @@ export default function Adventure({ partner, items }) {
                   {styleArmed && !zReady && move.power > 0 && (
                     <span className={`move__style is-${styleArmed}`}>{styleArmed === 'strong' ? '×1.5' : '×0.75 ×2'}</span>
                   )}
+                  {plus && <span className="move__style is-plus">Plus ×{PLUS_BOOST}</span>}
                   {teraBoost && (
                     <span className="move__tera" aria-label={`Tera boost ×${teraBoost}`}>
                       <img src={TERA_ORB} alt="" width="13" height="13" />×{teraBoost}
@@ -1328,7 +1355,7 @@ export default function Adventure({ partner, items }) {
                   disabled={acting}
                   aria-pressed={gmaxArmed}
                 >
-                  <GigantamaxIcon size={30} />
+                  <img src={itemSprite('dynamax-band')} alt="" width="30" height="30" />
                   {gmaxArmed ? 'Gigantamax: on — pick a move' : 'Gigantamax'}
                 </button>
               )}

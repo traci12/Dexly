@@ -153,6 +153,9 @@ export function teraShift(state) {
   }
 }
 
+/** A Mega Evolved Pokémon's Plus Moves hit this much harder. */
+export const PLUS_BOOST = 1.3
+
 export const hpPct = (f) => Math.max(0, Math.round((f.hp / f.maxHp) * 100))
 const speedOf = (f) => f.stats.speed * stageMult(f.stages.speed)
 
@@ -451,6 +454,7 @@ export function resolveTurn(state, action, random = Math.random) {
       drain: move.drain > 0,
       maxMove: Boolean(move.maxMove),
       style: by === 'partner' ? user.style : null,
+      plus: by === 'partner' && user.megaUsed && move.power > 0 && move.category !== 'status',
       gmaxFx: move.gmaxFx ?? null,
       hits: used.hits ?? 1,
     }
@@ -471,8 +475,12 @@ export function resolveTurn(state, action, random = Math.random) {
     else if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
     // Terastallized: Tera Blast (and Terapagos's Tera Starstorm) take its Tera Type
     move = teraMove(move, user)
+    // Mega Evolved: its damaging moves are Plus Moves — extra damage (not Ash-Greninja: Battle
+    // Bond isn't Mega Evolution)
+    if (by === 'partner' && user.megaUsed && move.power > 0 && move.category !== 'status' && !move.zMove && !move.maxMove)
+      move = { ...move, plus: true }
     const styleName = by === 'partner' && user.style ? (user.style === 'strong' ? ' in Strong Style' : ' in Agile Style') : ''
-    const used = `${user.name} used ${move.name}${styleName}!`
+    const used = `${user.name} used ${move.name}${move.plus ? '+' : ''}${styleName}!`
     const firstTurn = !user.acted
     user.acted = true
     if (FIRST_TURN_ONLY.has(move.id) && !firstTurn) {
@@ -537,6 +545,8 @@ export function resolveTurn(state, action, random = Math.random) {
       (effect(user) === 'wise-glasses' && !physical ? 1.1 : 1) *
       (effect(user) === 'expert-belt' && m >= 2 ? 1.2 : 1) *
       (effect(user) === 'life-orb' ? 1.3 : 1) *
+      // a Mega Evolved Pokémon's Plus Moves
+      (move.plus ? PLUS_BOOST : 1) *
       // Strong Style ×1.5, Agile Style ×0.75
       (user.style === 'strong' ? STRONG_STYLE : user.style === 'agile' ? AGILE_STYLE : 1)
     let dealt = 0

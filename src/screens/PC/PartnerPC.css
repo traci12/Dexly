@@ -3422,3 +3422,100 @@
   filter: drop-shadow(-10px 0 0 rgb(95 227 255 / 0.45)) drop-shadow(-20px 0 0 rgb(95 227 255 / 0.22))
     drop-shadow(0 0 8px #5fe3ff);
 }
+
+/* ---------- Plus Moves (a Mega Evolved Pokémon's) ---------- */
+.move.is-plus {
+  box-shadow: 0 4px 0 #3b0a10, 0 0 0 3px #fff, 0 0 14px 3px rgb(255 120 220 / 0.7);
+  animation: plus-glow 2.4s linear infinite;
+}
+
+@keyframes plus-glow {
+  0%,
+  100% {
+    box-shadow: 0 4px 0 #3b0a10, 0 0 0 3px #fff, 0 0 14px 3px #ff6be6;
+  }
+  33% {
+    box-shadow: 0 4px 0 #3b0a10, 0 0 0 3px #fff, 0 0 14px 3px #ffb13b;
+  }
+  66% {
+    box-shadow: 0 4px 0 #3b0a10, 0 0 0 3px #fff, 0 0 14px 3px #4cc3ff;
+  }
+}
+
+.move__plus {
+  margin-left: 2px;
+  background: linear-gradient(135deg, #ff6be6, #ffb13b, #4cc3ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.8px #fff;
+  font-size: 1.15em;
+}
+
+.move__style.is-plus {
+  background: linear-gradient(135deg, #ffe0fa, #fff4d6, #dff4ff);
+  color: #8a2a7a;
+}
+
+/* the burst of pluses and Mega energy from your partner as it uses a Plus Move */
+.plus-burst {
+  position: absolute;
+  left: calc(50% - 90px);
+  bottom: 70px;
+  z-index: 7;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.plus-burst::before {
+  content: '';
+  position: absolute;
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.9), rgb(255 107 230 / 0.5) 45%, transparent 70%);
+  animation: plus-flash 1.1s ease-out both;
+}
+
+.plus-burst span {
+  position: absolute;
+  left: -10px;
+  top: -14px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 26px;
+  color: #fff;
+  -webkit-text-stroke: 2px #c0309e;
+  text-shadow: 0 0 8px #ff6be6;
+  animation: plus-fly 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) var(--d) both;
+}
+
+@keyframes plus-fly {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) rotate(calc(-1 * var(--a))) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-90px) rotate(calc(-1 * var(--a))) scale(1.1);
+  }
+}
+
+@keyframes plus-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
