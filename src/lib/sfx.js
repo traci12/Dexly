@@ -557,6 +557,16 @@ export function sfxStatus(kind) {
   }
 }
 
+// ---------- Abilities ----------
+
+/** An ability's pop-up sliding out: a quick whoosh and a two-note "ding-ding". */
+export function sfxAbility() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 0.18, from: 1200, to: 5000, type: 'bandpass', volume: 0.12 })
+  tune(ctx, [[79, 1], [86, 2]], { at: 0.08, beat: 0.07, type: 'square', volume: 0.035 })
+}
+
 // ---------- Plus Moves ----------
 
 /** A Mega Evolved Pokémon's Plus Move: a bright rising Mega chime and a shimmering swell. */

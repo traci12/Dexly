@@ -356,6 +356,33 @@ search by name or number and filter by generation. Each Pokémon's page has:
   when caught. **Ability Capsule** (₽10,000) switches to the other regular ability; **Ability
   Patch** (₽30,000) switches to the hidden ability, or back — Poké Mart → Abilities, used from
   the PC Box card.
+- **Abilities in battle** (`lib/abilityEffects.js`): your partner's and the wild Pokémon's
+  abilities work in battle, with an **ability pop-up** like the games — a red banner with the
+  Pokémon's name and its ability slides out by its HP box, with a whoosh and a ding (`sfxAbility`).
+  As the battle starts: **Intimidate** (Attack −1; not on Inner Focus, Oblivious, Own Tempo,
+  Scrappy; Guard Dog raises Attack, Rattled Speed), **Pressure**, **Unnerve** (no Berries),
+  **Mold Breaker**/Teravolt/Turboblaze (ignore the other's abilities that would stop their moves),
+  **Intrepid Sword**, **Dauntless Shield**, **Frisk**. Stronger moves: **Blaze/Torrent/Overgrow/
+  Swarm** (×1.5 at ⅓ HP), **Huge Power**/**Pure Power**, **Guts** (no burn penalty), **Hustle**,
+  **Technician**, **Adaptability**, **Iron Fist**, **Strong Jaw**, **Mega Launcher**, **Sharpness**,
+  **Tough Claws**, **Reckless**, **Sheer Force**, **Tinted Lens**, **Sniper**, **Super Luck**,
+  **Skill Link**, **Compound Eyes**, **No Guard**, **Scrappy**, **Pixilate/Refrigerate/Aerilate/
+  Galvanize**, type boosters (Water Bubble, Steelworker, Transistor, Dragon's Maw…), **Protean**/
+  **Libero** (changes type once). Taking less: **Thick Fat**, **Heatproof**, **Multiscale**,
+  **Filter**/Solid Rock, **Fur Coat**, **Ice Scales**, **Fluffy**, **Marvel Scale**, **Battle
+  Armor**/Shell Armor (no crits), **Sturdy** (survives a hit from full HP), **Wonder Guard**.
+  Soaking up moves: **Levitate**, **Volt/Water Absorb**, Dry Skin, Earth Eater, **Flash Fire**,
+  Well-Baked Body, **Lightning Rod**, **Storm Drain**, **Sap Sipper**, **Motor Drive**. On contact:
+  **Static**, **Flame Body**, **Poison Point**, **Effect Spore** (3 in 10), **Rough Skin**/Iron Barbs,
+  **Poison Touch**. Status: **Insomnia**/Vital Spirit, **Limber**, **Immunity**, **Water Veil**,
+  **Magma Armor**, **Own Tempo**/Oblivious, **Inner Focus**, **Early Bird**, **Shed Skin**,
+  **Synchronize**, **Poison Heal**, **Magic Guard**, **Quick Feet**, **Steadfast**, **Rock Head**.
+  Stats: **Clear Body**/White Smoke, **Hyper Cutter**, **Keen Eye**, **Big Pecks**, **Defiant**,
+  **Competitive**, **Contrary**, **Simple**, **Speed Boost**. Turn order: **Prankster**, **Gale
+  Wings**, **Triage**. And **Truant** (loafs every other turn), **Stench**, **Serene Grace**,
+  **Run Away** (always escapes). A Mega Evolved Pokémon gets its Mega form's ability (Mega Lucario:
+  Adaptability, Mega Mawile: Huge Power…). Battle Bond and Tera Shift show their pop-ups too.
+  "Contact" is approximated as physical moves that touch (not Earthquake, Rock Slide, bullets…).
 - **Shiny Pokémon** (`components/ShinySparkles.jsx`): 1 in 256 wild Pokémon is shiny — its other
   colours, a burst of stars and a twinkly chime when it appears (`sfxShiny`), and Rotom gets
   excited. Shiny Pokémon (wild, or yours: caught or gifted) sparkle the whole time in the

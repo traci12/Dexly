@@ -4,6 +4,20 @@ import { ALREADY, INFLICTED, statusOf, typeImmune } from './conditions.js'
 import { stabOf, teraMove, teraName } from './tera.js'
 import { zMatches, zMoveFor } from './held.js'
 import { multiplier } from './teamAnalysis.js'
+import {
+  ABSORB,
+  ATE,
+  attackBoost,
+  contact,
+  CONTACT_STATUS,
+  defenseBoost,
+  INTIMIDATE_PROOF,
+  MOLD_BREAKER,
+  priorityOf,
+  sheerForce,
+  STAT_GUARD,
+  STATUS_IMMUNE,
+} from './abilityEffects.js'
 
 // Turn-by-turn battles in the Adventure.
 //
@@ -149,6 +163,8 @@ export function teraShift(state) {
         by: 'partner',
         kind: 'shift',
         formId: me.shift.id,
+        ability: 'tera-shift',
+        abilityOn: 'partner',
         m: 1,
         crit: false,
         hpPartner: hpPct(me),
@@ -160,11 +176,16 @@ export function teraShift(state) {
   }
 }
 
+/** As a battle starts: abilities that work right away (Intimidate, Pressure…). Returns { battle, events }. */
+export const enterBattle = (state, random = Math.random) => resolveTurn(state, { enter: true }, random)
+
 /** A Mega Evolved Pokémon's Plus Moves hit this much harder. */
 export const PLUS_BOOST = 1.3
 
 export const hpPct = (f) => Math.max(0, Math.round((f.hp / f.maxHp) * 100))
-const speedOf = (f) => f.stats.speed * stageMult(f.stages.speed) * (f.status === 'par' ? 0.5 : 1)
+// (paralysis halves Speed; Quick Feet: ×1.5 with a status instead)
+const speedOf = (f) =>
+  f.stats.speed * stageMult(f.stages.speed) * (f.ability === 'quick-feet' && f.status ? 1.5 : f.status === 'par' ? 0.5 : 1)
 
 /** How well a move hits a Pokémon of these types (1 when the type chart isn't loaded). */
 export function effectiveness(chart, move, types) {
@@ -197,13 +218,17 @@ export function chooseWildMove(battle, random = Math.random) {
   if (!options.length) return -1
   const weights = options.map((m) => {
     if (FIRST_TURN_ONLY.has(m.id) && foe.acted) return 0
+    // (its ability would soak it up: Levitate, Volt Absorb, Flash Fire…)
+    if (ABSORB[me.ability]?.type === m.type && (m.category !== 'status' || me.ability !== 'levitate')) return 0.05
     if (m.category !== 'status' && m.power) {
       const eff = effectiveness(chart, m, me.types)
+      if (me.ability === 'wonder-guard' && eff < 2) return 0.05
       return eff === 0 ? 0.05 : 3 * (eff >= 2 ? 1.6 : eff < 1 ? 0.6 : 1)
     }
     if (m.healing) return foe.hp / foe.maxHp < 0.5 ? 2 : 0
     // a status move: only worth it when it can stick
     const status = statusOf(m)
+    if (status && STATUS_IMMUNE[me.ability]?.includes(status)) return 0
     if (status === 'confusion') return me.confused ? 0 : 0.9
     if (status) return me.status || typeImmune(status, me.types) ? 0 : 1.1
     const target = selfTargeted(m) ? foe : me
@@ -232,6 +257,20 @@ export function resolveTurn(state, action, random = Math.random) {
   const events = []
   const push = (event) =>
     events.push({ m: 1, crit: false, hpPartner: hpPct(me), hpWild: hpPct(foe), faint: null, statusPartner: me.status, statusWild: foe.status, ...event })
+  // abilities: which side a Pokémon is on, the ability pop-up it shows, and a message with it
+  const sideOf = (f) => (f === me ? 'partner' : 'wild')
+  const otherOf = (f) => (f === me ? foe : me)
+  const tag = (f) => ({ ability: f.ability, abilityOn: sideOf(f) })
+  const announce = (f, text, extra = {}) => push({ by: sideOf(f), kind: 'ability', text, ...tag(f), ...extra })
+  // Mold Breaker (and Teravolt, Turboblaze) ignores abilities that would stop its moves
+  const defAbility = (target, user) => (MOLD_BREAKER.has(user.ability) ? null : target.ability)
+
+  // As the battle starts: abilities that work right away (Intimidate, Pressure…), faster first
+  if (action.enter) {
+    battle.turn = state.turn
+    for (const f of speedOf(foe) > speedOf(me) ? [foe, me] : [me, foe]) entryAbility(f)
+    return { battle, events }
+  }
 
   const wildIndex = chooseWildMove(battle, random)
   const wildMove = wildIndex >= 0 ? foe.moves[wildIndex] : { ...STRUGGLE }
@@ -242,7 +281,7 @@ export function resolveTurn(state, action, random = Math.random) {
   // Run away: always works if your partner is faster; otherwise it gets likelier each try.
   if (action.run) {
     battle.runs += 1
-    if (speedOf(me) >= speedOf(foe) || random() < 0.35 + 0.2 * battle.runs) {
+    if (me.ability === 'run-away' || speedOf(me) >= speedOf(foe) || random() < 0.35 + 0.2 * battle.runs) {
       battle.over = 'ran'
       push({ by: 'partner', kind: 'ran', text: 'Got away safely!' })
       return { battle, events }
@@ -353,6 +392,8 @@ export function resolveTurn(state, action, random = Math.random) {
     me.megaUsed = true
     const stats = me.mega.stats
     me.types = me.mega.types
+    // its Mega form's ability (Mega Lucario: Adaptability, Mega Mawile: Huge Power…)
+    if (me.mega.ability) me.ability = me.mega.ability
     me.stats = {
       attack: statAt(stats[1], me.level),
       defense: statAt(stats[2], me.level),
@@ -377,11 +418,14 @@ export function resolveTurn(state, action, random = Math.random) {
   }
 
   // Quick Claw: now and then it goes first (among moves of the same priority)
-  const quick = myMove.priority === wildMove.priority && effect(me) === 'quick-claw' && random() < 0.2
+  // (Prankster, Gale Wings and Triage give some moves priority)
+  const myPriority = priorityOf(me, myMove)
+  const wildPriority = priorityOf(foe, wildMove)
+  const quick = myPriority === wildPriority && effect(me) === 'quick-claw' && random() < 0.2
   if (quick) push({ by: 'partner', kind: 'info', text: `${me.name}’s Quick Claw let it move first!` })
   const myFirst =
-    myMove.priority !== wildMove.priority
-      ? myMove.priority > wildMove.priority
+    myPriority !== wildPriority
+      ? myPriority > wildPriority
       : quick || speedOf(me) !== speedOf(foe)
         ? quick || speedOf(me) > speedOf(foe)
         : random() < 0.5
@@ -451,7 +495,15 @@ export function resolveTurn(state, action, random = Math.random) {
       [me, 'wild'],
       [foe, 'partner'],
     ]) {
-      if (!['brn', 'psn', 'tox'].includes(f.status) || f.hp <= 0) continue
+      if (!['brn', 'psn', 'tox'].includes(f.status) || f.hp <= 0 || f.ability === 'magic-guard') continue
+      // Poison Heal: poison heals it instead
+      if (f.ability === 'poison-heal' && f.status !== 'brn') {
+        if (f.hp < f.maxHp) {
+          f.hp = Math.min(f.maxHp, f.hp + Math.max(1, Math.floor(f.maxHp / 8)))
+          push({ by: sideOf(f), kind: 'heal', text: `${f.name} restored a little HP!`, ...tag(f) })
+        }
+        continue
+      }
       const part = f.status === 'brn' ? 1 / 16 : f.status === 'psn' ? 1 / 8 : Math.min(15, (f.toxicN += 1)) / 16
       f.hp = Math.max(0, f.hp - Math.max(1, Math.floor(f.maxHp * part)))
       push({
@@ -470,7 +522,7 @@ export function resolveTurn(state, action, random = Math.random) {
       [foe, 'partner'],
       [me, 'wild'],
     ]) {
-      if (f.burning > 0 && f.hp > 0) {
+      if (f.burning > 0 && f.hp > 0 && f.ability !== 'magic-guard') {
         f.burning -= 1
         f.hp = Math.max(0, f.hp - Math.max(1, Math.floor(f.maxHp / 8)))
         push({ by, kind: 'move', m: 1, recoilOn: f === me ? 'partner' : 'wild', text: `${f.name} is hurt by ${f.burnBy}!` })
@@ -486,6 +538,63 @@ export function resolveTurn(state, action, random = Math.random) {
         f.hp = Math.min(f.maxHp, f.hp + Math.max(1, Math.floor(f.maxHp / 16)))
         push({ by, kind: 'heal', text: `${f.name} restored a little HP using its Leftovers!` })
       }
+    }
+    for (const f of [me, foe]) {
+      if (f.hp <= 0) continue
+      // Speed Boost: faster every turn
+      if (f.ability === 'speed-boost' && f.stages.speed < 6) changeStats(sideOf(f), { statChanges: [{ stat: 'speed', change: 1 }] }, f, '', tag(f))
+      // Shed Skin: a 1 in 3 chance to shed a status
+      if (f.ability === 'shed-skin' && f.status && random() < 1 / 3) {
+        f.status = null
+        f.sleepTurns = 0
+        push({ by: sideOf(f), kind: 'cure', statusOn: sideOf(f), text: `${f.name} shed its skin and was cured!`, ...tag(f) })
+      }
+    }
+  }
+
+  // An ability that works as the battle starts
+  function entryAbility(f) {
+    const other = otherOf(f)
+    const side = sideOf(f)
+    const raise = (stat) => changeStats(side, { statChanges: [{ stat, change: 1 }] }, f, '', tag(f))
+    switch (f.ability) {
+      case 'intimidate':
+        if (INTIMIDATE_PROOF.has(other.ability)) {
+          announce(f, `${f.name} tried to intimidate ${other.lower}…`)
+          announce(other, `${other.name} isn’t intimidated!`)
+        } else if (other.ability === 'guard-dog') {
+          announce(f, `${f.name} tried to intimidate ${other.lower}…`)
+          changeStats(sideOf(other), { statChanges: [{ stat: 'attack', change: 1 }] }, other, '', tag(other))
+        } else {
+          changeStats(side, { statChanges: [{ stat: 'attack', change: -1 }] }, other, '', tag(f))
+          if (other.ability === 'rattled') changeStats(sideOf(other), { statChanges: [{ stat: 'speed', change: 1 }] }, other, '', tag(other))
+        }
+        break
+      case 'pressure':
+        announce(f, `${f.name} is exerting its Pressure!`)
+        break
+      case 'unnerve':
+        announce(f, `${other.name} is too nervous to eat Berries!`)
+        break
+      case 'mold-breaker':
+        announce(f, `${f.name} breaks the mold!`)
+        break
+      case 'teravolt':
+        announce(f, `${f.name} is radiating a bursting aura!`)
+        break
+      case 'turboblaze':
+        announce(f, `${f.name} is radiating a blazing aura!`)
+        break
+      case 'intrepid-sword':
+        raise('attack')
+        break
+      case 'dauntless-shield':
+        raise('defense')
+        break
+      case 'frisk':
+        if (other.item) announce(f, `${f.name} frisked ${other.lower} and found its ${other.item.name}!`)
+        break
+      default:
     }
   }
 
@@ -529,6 +638,9 @@ export function resolveTurn(state, action, random = Math.random) {
     else if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
     // Terastallized: Tera Blast (and Terapagos's Tera Starstorm) take its Tera Type
     move = teraMove(move, user)
+    // Pixilate, Refrigerate, Aerilate, Galvanize: its Normal moves take another type (and hit harder)
+    if (ATE[user.ability] && move.type === 'normal' && move.category !== 'status' && !move.zMove && !move.maxMove)
+      move = { ...move, type: ATE[user.ability], ate: true }
     // Mega Evolved: its damaging moves are Plus Moves — extra damage (not Ash-Greninja: Battle
     // Bond isn't Mega Evolution)
     if (by === 'partner' && user.megaUsed && move.power > 0 && move.category !== 'status' && !move.zMove && !move.maxMove)
@@ -540,6 +652,12 @@ export function resolveTurn(state, action, random = Math.random) {
     if (FIRST_TURN_ONLY.has(move.id) && !firstTurn) {
       push({ by, kind: 'miss', text: `${used} But it failed!` })
       return
+    }
+    // Protean / Libero: once a battle, it becomes the type of the move it's about to use
+    if ((user.ability === 'protean' || user.ability === 'libero') && !user.proteanUsed && !user.terastal && move.type && move.type !== 'stellar' && !(user.types.length === 1 && user.types[0] === move.type)) {
+      user.proteanUsed = true
+      user.types = [move.type]
+      announce(user, `${user.name}’s type changed to ${teraName(move.type)}!`)
     }
     const aimsAtTarget = move.category !== 'status' || !selfTargeted(move)
     // Max Guard protects it from everything this turn
@@ -553,9 +671,28 @@ export function resolveTurn(state, action, random = Math.random) {
       return
     }
 
-    // accuracy (moves with no accuracy never miss)
-    if (aimsAtTarget && move.accuracy != null) {
-      const chance = move.accuracy * accuracyMult(Math.max(-6, Math.min(6, user.stages.accuracy - target.stages.evasion)))
+    // abilities that soak up a type of move: Levitate, Volt Absorb, Flash Fire, Lightning Rod…
+    const absorb = aimsAtTarget && move.type ? ABSORB[defAbility(target, user)] : null
+    if (absorb && absorb.type === move.type && (move.category !== 'status' || target.ability !== 'levitate')) {
+      const side = sideOf(target)
+      if (absorb.heal && target.hp < target.maxHp) {
+        target.hp = Math.min(target.maxHp, target.hp + Math.max(1, Math.floor(target.maxHp / 4)))
+        push({ by, kind: 'heal', text: `${used} ${target.name} restored HP!`, ...tag(target) })
+      } else if (absorb.flash) {
+        target.flashFire = true
+        push({ by, kind: 'miss', m: 0, text: `${used} The power of ${target.lower}’s Fire-type moves rose!`, ...tag(target) })
+      } else if (absorb.stat) {
+        push({ by, kind: 'miss', m: 0, text: used })
+        changeStats(side, { statChanges: [{ stat: absorb.stat[0], change: absorb.stat[1] }] }, target, '', tag(target))
+      } else push({ by, kind: 'miss', m: 0, text: `${used} It doesn’t affect ${target.lower}…`, ...tag(target) })
+      return
+    }
+
+    // accuracy (moves with no accuracy never miss; nor does anything with No Guard around)
+    const noGuard = user.ability === 'no-guard' || target.ability === 'no-guard'
+    if (aimsAtTarget && move.accuracy != null && !noGuard) {
+      const accAbility = (user.ability === 'compound-eyes' ? 1.3 : 1) * (user.ability === 'hustle' && move.category === 'physical' ? 0.8 : 1)
+      const chance = move.accuracy * accAbility * accuracyMult(Math.max(-6, Math.min(6, user.stages.accuracy - target.stages.evasion)))
       if (random() * 100 >= chance) {
         push({ by, kind: 'miss', text: `${used} But it missed!` })
         return
@@ -566,7 +703,7 @@ export function resolveTurn(state, action, random = Math.random) {
     if (move.category === 'status' || !move.power) {
       // Rest: it falls asleep for 2 turns and is fully healed (and cured)
       if (move.id === 'rest') {
-        if (user.hp >= user.maxHp || user.status === 'slp') {
+        if (user.hp >= user.maxHp || user.status === 'slp' || STATUS_IMMUNE[user.ability]?.includes('slp')) {
           push({ by, kind: 'info', text: `${used} But it failed!` })
           return
         }
@@ -596,20 +733,40 @@ export function resolveTurn(state, action, random = Math.random) {
     }
 
     // attacks
-    const m = move.type ? effectiveness(chart, move, target.types) : 1
+    // (Scrappy: its Normal and Fighting moves hit Ghost types)
+    const scrappy = user.ability === 'scrappy' && (move.type === 'normal' || move.type === 'fighting')
+    const m = move.type ? effectiveness(chart, move, scrappy ? target.types.filter((t) => t !== 'ghost') : target.types) : 1
     if (m === 0) {
       push({ by, kind: 'miss', m: 0, text: `${used} It doesn’t affect ${target.lower}…` })
+      return
+    }
+    // Wonder Guard: only super-effective moves hurt it
+    if (defAbility(target, user) === 'wonder-guard' && m < 2 && move.type) {
+      push({ by, kind: 'miss', m: 0, text: `${used} It doesn’t affect ${target.lower}…`, ...tag(target) })
       return
     }
     // Ash-Greninja's Water Shuriken: stronger, and always 3 hits
     const shuriken = user.bonded && move.id === 'water-shuriken'
     const power = shuriken ? 20 : move.power
-    const hits = shuriken ? 3 : move.minHits ? move.minHits + Math.floor(random() * ((move.maxHits ?? move.minHits) - move.minHits + 1)) : 1
+    // (Skill Link: multi-hit moves always hit the most times)
+    const hits = shuriken
+      ? 3
+      : move.minHits
+        ? user.ability === 'skill-link'
+          ? (move.maxHits ?? move.minHits)
+          : move.minHits + Math.floor(random() * ((move.maxHits ?? move.minHits) - move.minHits + 1))
+        : 1
     const physical = move.category === 'physical'
     const attack = user.stats[physical ? 'attack' : 'special-attack'] * stageMult(user.stages[physical ? 'attack' : 'special-attack'])
     const defense = target.stats[physical ? 'defense' : 'special-defense'] * stageMult(target.stages[physical ? 'defense' : 'special-defense'])
-    const stab = stabOf(user, move.type)
-    const critChance = Math.min(0.5, user.crit * user.critBoost * (move.critRate >= 2 ? 6 : move.critRate ? 3 : 1) * (effect(user) === 'scope-lens' ? 2 : 1))
+    // (Adaptability: its same-type bonus is ×2)
+    const stab = stabOf(user, move.type) * (user.ability === 'adaptability' && stabOf(user, move.type) === 1.5 ? 4 / 3 : 1)
+    // (Super Luck: crits more; Battle Armor / Shell Armor: never takes one; Sniper: they hit harder)
+    const noCrit = ['battle-armor', 'shell-armor'].includes(defAbility(target, user))
+    const critChance = noCrit
+      ? 0
+      : Math.min(0.5, user.crit * user.critBoost * (move.critRate >= 2 ? 6 : move.critRate ? 3 : 1) * (effect(user) === 'scope-lens' ? 2 : 1) * (user.ability === 'super-luck' ? 2 : 1))
+    const critMult = user.ability === 'sniper' ? 2.25 : 1.5
     // held items that power up moves
     const itemBoost =
       (user.item?.boost && user.item.boost === move.type ? 1.2 : 1) *
@@ -619,19 +776,29 @@ export function resolveTurn(state, action, random = Math.random) {
       (effect(user) === 'life-orb' ? 1.3 : 1) *
       // a Mega Evolved Pokémon's Plus Moves
       (move.plus ? PLUS_BOOST : 1) *
-      // burned: its physical moves do half damage
-      (physical && user.status === 'brn' ? 0.5 : 1) *
+      // burned: its physical moves do half damage (not with Guts)
+      (physical && user.status === 'brn' && user.ability !== 'guts' ? 0.5 : 1) *
+      // abilities: Blaze, Technician, Huge Power, Thick Fat, Multiscale, Tinted Lens…
+      attackBoost(user, move, physical) *
+      (defAbility(target, user) ? defenseBoost(target, move, physical, m) : 1) *
+      (user.ability === 'tinted-lens' && m < 1 ? 2 : 1) *
       // Strong Style ×1.5, Agile Style ×0.75
       (user.style === 'strong' ? STRONG_STYLE : user.style === 'agile' ? AGILE_STYLE : 1)
     let dealt = 0
     let sash = false
+    let sturdy = false
     let crits = 0
     let landed = 0
     for (let i = 0; i < hits && target.hp > 0; i++) {
       const crit = random() < critChance
       const base = Math.floor(Math.floor((Math.floor((2 * user.level) / 5 + 2) * power * attack) / defense) / 50) + 2
       const spread = 0.85 + random() * 0.15
-      let damage = Math.max(1, Math.floor(base * stab * m * spread * (crit ? 1.5 : 1) * itemBoost * (by === 'partner' ? 1.1 : 1)))
+      let damage = Math.max(1, Math.floor(base * stab * m * spread * (crit ? critMult : 1) * itemBoost * (by === 'partner' ? 1.1 : 1)))
+      // Sturdy: at full HP, it can't be knocked out in one hit
+      if (defAbility(target, user) === 'sturdy' && target.hp === target.maxHp && damage >= target.hp && target.hp > 1) {
+        damage = target.hp - 1
+        sturdy = true
+      }
       // Focus Sash: at full HP, it hangs on with 1 HP (used up)
       if (effect(target) === 'focus-sash' && !target.itemUsed && target.hp === target.maxHp && damage >= target.hp) {
         damage = target.hp - 1
@@ -650,6 +817,7 @@ export function resolveTurn(state, action, random = Math.random) {
     ].filter(Boolean)
     push({ by, kind: 'move', m, crit: crits > 0, hits: landed, moveType: move.type, zMove: Boolean(move.zMove), zEffect: move.zEffect ?? null, text: `${used} ${notes.join(' ')}`.trim() })
     if (sash) push({ by, kind: 'info', text: `${target.name} hung on using its Focus Sash!` })
+    if (sturdy) announce(target, `${target.name} endured the hit!`)
     // Battle Bond: the first time it takes damage (and stays standing), its bond with you peaks
     // and it changes form until the battle ends
     if (target.bond && !target.bonded && dealt > 0 && target.hp > 0) {
@@ -666,11 +834,12 @@ export function resolveTurn(state, action, random = Math.random) {
         by: by === 'partner' ? 'wild' : 'partner',
         kind: 'bond',
         formId: target.bond.id,
+        ...tag(target),
         text: `${target.name} became fully charged due to its bond with its Trainer! ${target.name} became ${target.bond.name}!`,
       })
     }
     // a berry when HP falls to half (used up)
-    if (effect(target) === 'berry' && !target.itemUsed && target.hp > 0 && target.hp <= target.maxHp / 2) {
+    if (effect(target) === 'berry' && !target.itemUsed && target.hp > 0 && target.hp <= target.maxHp / 2 && user.ability !== 'unnerve') {
       target.itemUsed = true
       const heal = target.item.heal ?? Math.floor((target.maxHp * (target.item.healPct ?? 25)) / 100)
       target.hp = Math.min(target.maxHp, target.hp + heal)
@@ -681,7 +850,7 @@ export function resolveTurn(state, action, random = Math.random) {
       user.hp = Math.min(user.maxHp, user.hp + Math.max(1, Math.floor(dealt / 8)))
       push({ by, kind: 'heal', text: `${user.name} restored a little HP using its Shell Bell!` })
     }
-    if (effect(user) === 'life-orb' && dealt > 0 && user.hp > 0) {
+    if (effect(user) === 'life-orb' && dealt > 0 && user.hp > 0 && user.ability !== 'magic-guard' && !sheerForce(user.ability, move)) {
       user.hp = Math.max(0, user.hp - Math.max(1, Math.floor(user.maxHp / 10)))
       push({ by, kind: 'move', m: 1, text: `${user.name} lost some of its HP!`, recoilOn: by })
     }
@@ -690,7 +859,7 @@ export function resolveTurn(state, action, random = Math.random) {
     if (move.drain > 0 && user.hp < user.maxHp) {
       user.hp = Math.min(user.maxHp, user.hp + Math.max(1, Math.floor((dealt * move.drain) / 100)))
       push({ by, kind: 'heal', text: `${target.name} had its energy drained!` })
-    } else if (move.drain < 0) {
+    } else if (move.drain < 0 && (move.id === 'struggle' || (user.ability !== 'rock-head' && user.ability !== 'magic-guard'))) {
       const recoil = move.id === 'struggle' ? Math.floor(user.maxHp / 4) : Math.floor((dealt * -move.drain) / 100)
       user.hp = Math.max(0, user.hp - Math.max(1, recoil))
       push({ by, kind: 'move', m: 1, text: `${user.name} is damaged by recoil!`, recoilOn: by })
@@ -720,33 +889,58 @@ export function resolveTurn(state, action, random = Math.random) {
       }
     }
 
-    if (move.statChanges.length && random() * 100 < (move.statChance || 100)) {
+    // (Sheer Force: no added effects; Serene Grace: they happen twice as often)
+    const sheer = sheerForce(user.ability, move)
+    const grace = user.ability === 'serene-grace' ? 2 : 1
+    if (move.statChanges.length && !(sheer && move.statChance < 100) && random() * 100 < (move.statChance || 100) * grace) {
       const who = changesUser(move) ? user : target
       if (who.hp > 0) changeStats(by, move, who, '')
     }
     // a chance to burn, poison, paralyze, freeze, put to sleep or confuse; to make it flinch
     if (dealt > 0 && target.hp > 0) {
       const status = statusOf(move)
-      if (status && random() * 100 < (move.ailmentChance || 100)) inflict(by, target, status, '', move, true)
-      if (move.flinchChance && random() * 100 < move.flinchChance) target.flinch = true
+      if (status && !sheer && random() * 100 < (move.ailmentChance || 100) * grace) inflict(by, target, status, '', move, true)
+      // (Stench: a 1 in 10 chance to flinch; Inner Focus: never flinches)
+      const flinch = sheer ? 0 : (move.flinchChance || (user.ability === 'stench' ? 10 : 0)) * grace
+      if (flinch && random() * 100 < flinch && defAbility(target, user) !== 'inner-focus') target.flinch = true
       // a Fire move thaws a frozen Pokémon
       if (target.status === 'frz' && move.type === 'fire') {
         target.status = null
         push({ by, kind: 'cure', statusOn: by === 'partner' ? 'wild' : 'partner', text: `${target.name} thawed out!` })
       }
     }
+    // touching it: Static, Flame Body, Poison Point, Effect Spore (3 in 10); Rough Skin, Iron Barbs
+    if (dealt > 0 && contact(move) && user.hp > 0) {
+      const side = sideOf(target)
+      const given = CONTACT_STATUS[target.ability]
+      if (given && random() < 0.3) {
+        const status = given === 'spore' ? ['psn', 'par', 'slp'][Math.floor(random() * 3)] : given
+        if (!(given === 'spore' && user.types.includes('grass'))) inflict(side, user, status, '', null, true, tag(target))
+      }
+      if ((target.ability === 'rough-skin' || target.ability === 'iron-barbs') && user.ability !== 'magic-guard') {
+        user.hp = Math.max(0, user.hp - Math.max(1, Math.floor(user.maxHp / 8)))
+        push({ by: side, kind: 'move', m: 1, recoilOn: by, text: `${user.name} was hurt!`, ...tag(target) })
+      }
+      // Poison Touch: its own touch may poison
+      if (user.ability === 'poison-touch' && target.hp > 0 && random() < 0.3) inflict(by, target, 'psn', '', null, true, tag(user))
+    }
     faintCheck(target, user)
   }
 
   // Give `target` a status (`quiet`: a move's side effect — no message when it can't)
-  function inflict(by, target, status, used, move, quiet = false) {
+  // (`extra`: the ability pop-up when an ability gave it — Static, Flame Body…)
+  function inflict(by, target, status, used, move, quiet = false, extra = {}) {
     const on = target === me ? 'partner' : 'wild'
-    const fail = (text) => !quiet && push({ by, kind: 'info', text: `${used} ${text}`.trim() })
+    const fail = (text, more = {}) => !quiet && push({ by, kind: 'info', text: `${used} ${text}`.trim(), ...more })
     if (target.hp <= 0) return false
+    // abilities that keep a status away (Insomnia, Limber, Own Tempo…), unless it's a Mold Breaker's move
+    const inflicter = by === 'partner' ? me : foe
+    if (STATUS_IMMUNE[target.ability]?.includes(status) && (inflicter === target || !MOLD_BREAKER.has(inflicter.ability)))
+      return fail(`It doesn’t affect ${target.lower}…`, tag(target))
     if (status === 'confusion') {
       if (target.confused > 0) return fail(`${target.name} ${ALREADY.confusion}`)
       target.confused = 2 + Math.floor(random() * 4)
-      push({ by, kind: 'status', status: 'confusion', statusOn: on, text: `${used} ${target.name} ${INFLICTED.confusion}`.trim() })
+      push({ by, kind: 'status', status: 'confusion', statusOn: on, text: `${used} ${target.name} ${INFLICTED.confusion}`.trim(), ...extra })
       lumCheck(target)
       return true
     }
@@ -756,16 +950,20 @@ export function resolveTurn(state, action, random = Math.random) {
     if (typeImmune(status, types) || (move?.id === 'thunder-wave' && types.includes('ground')))
       return fail(`It doesn’t affect ${target.lower}…`)
     target.status = status
-    if (status === 'slp') target.sleepTurns = 1 + Math.floor(random() * 3)
+    // (Early Bird: it wakes up twice as fast)
+    if (status === 'slp') target.sleepTurns = Math.floor((1 + Math.floor(random() * 3)) / (target.ability === 'early-bird' ? 2 : 1))
     if (status === 'tox') target.toxicN = 0
-    push({ by, kind: 'status', status, statusOn: on, text: `${used} ${target.name} ${INFLICTED[status]}`.trim() })
+    push({ by, kind: 'status', status, statusOn: on, text: `${used} ${target.name} ${INFLICTED[status]}`.trim(), ...extra })
+    // Synchronize: a burn, poison or paralysis from the other Pokémon is passed back to it
+    if (target.ability === 'synchronize' && inflicter !== target && ['brn', 'psn', 'tox', 'par'].includes(status))
+      inflict(on, inflicter, status, '', null, true, tag(target))
     lumCheck(target)
     return true
   }
 
   // A held Lum Berry cures a status (or confusion) right away (used up)
   function lumCheck(f) {
-    if (effect(f) !== 'lum' || f.itemUsed || (!f.status && !f.confused)) return
+    if (effect(f) !== 'lum' || f.itemUsed || (!f.status && !f.confused) || otherOf(f).ability === 'unnerve') return
     f.itemUsed = true
     f.status = null
     f.confused = 0
@@ -776,9 +974,19 @@ export function resolveTurn(state, action, random = Math.random) {
   // Before a Pokémon moves: is it asleep, frozen, paralyzed, flinching or confused?
   function canMove(by, user, move) {
     const on = by
+    // Truant: it loafs around every other turn
+    if (user.ability === 'truant') {
+      user.truant = !user.truant
+      if (!user.truant) {
+        push({ by, kind: 'skip', text: `${user.name} is loafing around!`, ...tag(user) })
+        return false
+      }
+    }
     if (user.flinch) {
       user.flinch = false
       push({ by, kind: 'skip', statusFx: 'flinch', statusOn: on, text: `${user.name} flinched and couldn’t move!` })
+      // Steadfast: flinching makes it faster
+      if (user.ability === 'steadfast') changeStats(by, { statChanges: [{ stat: 'speed', change: 1 }] }, user, '', tag(user))
       return false
     }
     if (user.status === 'slp') {
@@ -824,15 +1032,37 @@ export function resolveTurn(state, action, random = Math.random) {
     return true
   }
 
-  function changeStats(by, move, who, prefix) {
-    const lines = move.statChanges.map(({ stat, change }) => {
+  // (`extra`: the ability pop-up when an ability did it — Intimidate, Speed Boost…)
+  function changeStats(by, move, who, prefix, extra = {}) {
+    const side = sideOf(who)
+    const byFoe = by !== side
+    // Contrary turns changes around; Simple doubles them
+    const flip = who.ability === 'contrary' ? -1 : 1
+    const times = who.ability === 'simple' ? 2 : 1
+    const changes = move.statChanges.map(({ stat, change }) => ({ stat, change: change * flip * times }))
+    // Clear Body, Hyper Cutter, Keen Eye…: the other Pokémon can't lower these stats
+    const guard = STAT_GUARD[who.ability]
+    const blocked = (c) => byFoe && c.change < 0 && guard && (guard === 'all' || guard === c.stat)
+    const kept = changes.filter((c) => !blocked(c))
+    if (kept.length < changes.length) {
+      const what = guard === 'all' ? 'stats' : STAT_NAMES[guard]
+      if (!kept.length) push({ by: side, kind: 'ability', text: [prefix, `${who.name}’s ${what} ${guard === 'all' ? 'were' : 'was'} not lowered!`].filter(Boolean).join(' '), ...tag(who) })
+      else announce(who, `${who.name}’s ${what} ${guard === 'all' ? 'were' : 'was'} not lowered!`)
+    }
+    if (!kept.length) return
+    let lowered = false
+    const lines = kept.map(({ stat, change }) => {
       const before = who.stages[stat] ?? 0
       const after = Math.max(-6, Math.min(6, before + change))
       who.stages[stat] = after
+      if (after < before) lowered = true
       return stageText(who, stat, change, after - before)
     })
-    const up = move.statChanges.every((c) => c.change > 0)
-    push({ by, kind: up ? 'stat-up' : 'stat-down', text: [prefix, ...lines].filter(Boolean).join(' '), statOn: who === me ? 'partner' : 'wild' })
+    const up = kept.every((c) => c.change > 0)
+    push({ by, kind: up ? 'stat-up' : 'stat-down', text: [prefix, ...lines].filter(Boolean).join(' '), statOn: side, ...extra })
+    // Defiant / Competitive: having a stat lowered by the other Pokémon sharply raises Attack / Sp. Atk
+    if (byFoe && lowered && (who.ability === 'defiant' || who.ability === 'competitive') && who.hp > 0)
+      changeStats(side, { statChanges: [{ stat: who.ability === 'defiant' ? 'attack' : 'special-attack', change: 2 }] }, who, '', tag(who))
   }
 
   function faintCheck(target, user) {

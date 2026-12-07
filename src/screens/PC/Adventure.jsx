@@ -8,13 +8,13 @@ import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB } from '../../lib/bag.js'
-import { battleExp, createBattle, effectiveness, PLUS_BOOST, resolveTurn, teraShift } from '../../lib/battle.js'
+import { battleExp, createBattle, effectiveness, enterBattle, PLUS_BOOST, resolveTurn, teraShift } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
 import { megaFits, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
-import { abilityList, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
+import { abilityAt, abilityList, abilityName, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
 import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
@@ -67,6 +67,7 @@ import {
   sfxTerastallize,
   sfxStyle,
   sfxStatus,
+  sfxAbility,
   sfxPlus,
   sfxGmaxEnd,
   sfxMaxMove,
@@ -151,6 +152,16 @@ const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !figh
 const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && !fight.me.megaUsed
 
 // a status condition on the HP box: BRN, PSN, PAR, SLP, FRZ
+// An ability at work: its name slides out by the Pokémon's HP box, like in the games
+function AbilityPopup({ who, name, side }) {
+  return (
+    <span className={`ability-popup ability-popup--${side}`} role="status">
+      <span className="ability-popup__who">{who}’s</span>
+      <b className="ability-popup__name">{name}</b>
+    </span>
+  )
+}
+
 function StatusBadge({ status }) {
   return (
     <span className={`status-badge is-${status}`} title={status === 'tox' ? 'Badly poisoned' : undefined}>
@@ -162,6 +173,8 @@ function StatusBadge({ status }) {
 // official artwork (facing you), for the style cut-in
 const artwork = (id, shiny = false) => `${SPRITES}/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`
 const STYLE_CUT_IN = 1700
+// how long an ability's pop-up shows
+const ABILITY_POPUP = 1500
 
 /**
  * The Strong / Agile Style cut-in (like Legends: Arceus): the field goes dark, an ink-brush band
@@ -247,7 +260,7 @@ function megaOf(partner, item, dexStats) {
   if (!types || !stats) return null
   const variant = item.name.match(/ ([XYZ])$/)?.[1]
   const base = partner.species.replace(/^Mega /, '')
-  return { id: item.megaForm, name: `Mega ${base}${variant ? ` ${variant}` : ''}`, types, stats }
+  return { id: item.megaForm, name: `Mega ${base}${variant ? ` ${variant}` : ''}`, types, stats, ability: dexStats.abilities?.[item.megaForm]?.[0] ?? null }
 }
 
 // A promise's value, or null if it takes longer than `ms`.
@@ -324,6 +337,7 @@ export default function Adventure({ partner, items }) {
   const [styleArmed, setStyleArmed] = useState(null) // 'strong' / 'agile' for the next move
   const [cond, setCond] = useState({ partner: null, wild: null }) // status conditions shown
   const [statusFx, setStatusFx] = useState(null) // a status burst: { on, kind, key }
+  const [abilityFx, setAbilityFx] = useState(null) // an ability's pop-up: { on, name, key }
   const [plusFx, setPlusFx] = useState(null) // a Plus Move's burst (a key)
   const [styleFx, setStyleFx] = useState(null) // the style banner and aura this turn: { style, key }
   const [teraFx, setTeraFx] = useState(null) // the Terastallization scene: { key, type }
@@ -537,8 +551,16 @@ export default function Adventure({ partner, items }) {
         isTerapagos: partner.id === TERAPAGOS,
         mastery: heldItem?.effect === 'seed-of-mastery' && masteryFits(dexStats, partner),
         shift: shiftOf(partner, dexStats),
+        ability: abilityOf(dexStats, partner)?.name ?? null,
       },
-      wild: { name: wildName, level: wild.level, types: wild.types, stats: wild.stats, moves: foeMoves?.length ? foeMoves : basicMoves(wild.types) },
+      wild: {
+        name: wildName,
+        level: wild.level,
+        types: wild.types,
+        stats: wild.stats,
+        moves: foeMoves?.length ? foeMoves : basicMoves(wild.types),
+        ability: abilityAt(abilityList(dexStats, wild.item.id, wild.form), wild.abilitySlot ?? 1)?.name ?? null,
+      },
       chart,
       mods,
     })
@@ -550,6 +572,7 @@ export default function Adventure({ partner, items }) {
     setStyleArmed(null)
     setStyleFx(null)
     setCond({ partner: null, wild: null })
+    setAbilityFx(null)
     setTeraOn(null)
     setMegaLook(null)
     setGiant(false)
@@ -558,26 +581,61 @@ export default function Adventure({ partner, items }) {
       later(sfxShiny, 500)
     }
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
-    // Tera Shift (Terapagos): it transforms into its Terastal Form as the battle starts
-    const shifted = start.me.shift ? teraShift(start) : null
-    if (shifted) {
-      later(() => {
-        setFight(shifted.battle)
-        showEvent(shifted.events[0])
-      }, 900)
+    // Tera Shift (Terapagos): it transforms into its Terastal Form as the battle starts; then
+    // abilities that work right away (Intimidate, Pressure…)
+    const shifted = start.me.shift ? teraShift(start) : { battle: start, events: [] }
+    const entered = enterBattle(shifted.battle)
+    const opening = [...shifted.events, ...entered.events]
+    if (opening.length) later(() => setFight(entered.battle), 900)
+    let at = 900
+    for (const event of opening) {
+      later(() => showEvent(event), at)
+      at += eventDelay(event)
     }
     later(
       () => {
         setActing(false)
         say(`What will ${name} do?`)
       },
-      shifted ? 900 + TERA_DURATION + 900 : 700,
+      opening.length ? at : 700,
     )
   }
+
+  // How long one thing that happened in a turn takes to show
+  const eventDelay = (event) =>
+    event.kind === 'mega'
+      ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
+      : event.kind === 'gmax'
+      ? Math.max(GMAX_DURATION + 400, eventMs(event.text))
+      : event.kind === 'style'
+      ? Math.max(STYLE_CUT_IN + 150, eventMs(event.text))
+      : event.kind === 'tera' || event.kind === 'shift'
+      ? Math.max(TERA_DURATION + 300, eventMs(event.text))
+      : event.kind === 'bond'
+      ? Math.max(BOND_DURATION + 400, eventMs(event.text))
+      : event.anim?.maxMove
+        ? Math.max(eventMs(event.text), MAX_LENGTH) + 200
+      : event.anim
+        ? eventMs(event.text) + moveStyle(event.anim).strike
+      : event.kind === 'gmax-end'
+        ? Math.max(eventMs(event.text), GMAX_END_DURATION + 300)
+        : event.zMove
+        ? Math.max(zStrikeAt(event) + 1500, eventMs(event.text))
+        : event.kind === 'zmove'
+          ? Math.max(1700, eventMs(event.text))
+          : event.ability
+            ? Math.max(ABILITY_POPUP, eventMs(event.text))
+            : eventMs(event.text)
 
   // Show one thing that happened in a turn: the message, HP, a hit, a sound.
   const showEvent = (event) => {
     say(event.text)
+    // an ability at work: its pop-up slides out by the Pokémon's name
+    if (event.ability) {
+      setAbilityFx({ on: event.abilityOn, name: abilityName(event.ability), key: roll() })
+      sfxAbility()
+      later(() => setAbilityFx((fx) => (fx?.name === abilityName(event.ability) ? null : fx)), ABILITY_POPUP + 300)
+    }
     // every move plays its own animation and sound first; what it does shows when it lands
     if (event.anim?.maxMove) {
       // a Max Move / G-Max Move: its own huge animation
@@ -809,28 +867,7 @@ export default function Adventure({ partner, items }) {
     let at = 0
     for (const event of events) {
       later(() => showEvent(event), at)
-      at +=
-        event.kind === 'mega'
-          ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
-          : event.kind === 'gmax'
-          ? Math.max(GMAX_DURATION + 400, eventMs(event.text))
-          : event.kind === 'style'
-          ? Math.max(STYLE_CUT_IN + 150, eventMs(event.text))
-          : event.kind === 'tera'
-          ? Math.max(TERA_DURATION + 300, eventMs(event.text))
-          : event.kind === 'bond'
-          ? Math.max(BOND_DURATION + 400, eventMs(event.text))
-          : event.anim?.maxMove
-            ? Math.max(eventMs(event.text), MAX_LENGTH) + 200
-          : event.anim
-            ? eventMs(event.text) + moveStyle(event.anim).strike
-          : event.kind === 'gmax-end'
-            ? Math.max(eventMs(event.text), GMAX_END_DURATION + 300)
-            : event.zMove
-            ? Math.max(zStrikeAt(event) + 1500, eventMs(event.text))
-            : event.kind === 'zmove'
-              ? Math.max(1700, eventMs(event.text))
-              : eventMs(event.text)
+      at += eventDelay(event)
     }
     later(() => {
       // a berry or Focus Sash it used up is gone
@@ -1096,6 +1133,7 @@ export default function Adventure({ partner, items }) {
               </span>
             )}
             <div className="field__box field__box--wild">
+              {abilityFx?.on === 'wild' && <AbilityPopup key={abilityFx.key} who={wild.name} name={abilityFx.name} side="wild" />}
               <span className="field__name">
                 {wild.name}
                 {fight && cond.wild && <StatusBadge status={cond.wild} />}
@@ -1159,6 +1197,7 @@ export default function Adventure({ partner, items }) {
         )}
 
         <div className="field__box field__box--partner">
+          {abilityFx?.on === 'partner' && <AbilityPopup key={abilityFx.key} who={shown?.name ?? name} name={abilityFx.name} side="partner" />}
           <span className="field__name">
             {shown?.name ?? name} <span title={mood.label}>{mood.emoji}</span>
             {fight && cond.partner && <StatusBadge status={cond.partner} />}
