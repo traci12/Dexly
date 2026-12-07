@@ -211,7 +211,7 @@
   gap: 8px;
   background: radial-gradient(circle, rgb(255 244 199 / 0.85), rgb(255 255 255 / 0) 65%);
   pointer-events: none;
-  animation: badge-get-fade 3s ease both;
+  animation: badge-get-fade 4s ease both;
 }
 
 .badge-get .badge-icon {
@@ -247,6 +247,9 @@
 }
 
 .badge-get__crown {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 80px;
   line-height: 1;
   filter: drop-shadow(0 0 14px #ffe873);

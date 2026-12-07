@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import BadgeIcon from '../../components/BadgeIcon.jsx'
+import RibbonIcon from '../../components/RibbonIcon.jsx'
+import { RIBBONS } from '../../lib/ribbons.js'
 import RotomPick from '../../components/RotomPick.jsx'
 import TrainerNameDialog from '../../components/TrainerNameDialog.jsx'
 import useBag from '../../hooks/useBag.js'
@@ -98,6 +100,10 @@ export default function TrainerScreen() {
       hint: crowns.length ? crowns.map((r) => REGIONS.find((x) => x.id === r)?.name).join(', ') : undefined,
     },
   ]
+  // ribbons on the Pokémon you own: how many of each
+  const ribbonCounts = RIBBONS.map((r) => ({ ...r, count: owned.filter((p) => p.ribbons?.includes(r.id)).length }))
+  const ribbonTotal = ribbonCounts.reduce((sum, r) => sum + r.count, 0)
+  leagueStats.push({ label: 'Champion Ribbons', value: count(ribbonTotal), icon: '🎀', hint: 'On the Pokémon you own' })
   const collection = [
     { label: 'Pokémon caught', value: count(stats.catches), icon: '🎯' },
     { label: 'Pokémon owned', value: count(owned.length), icon: '📦' },
@@ -217,6 +223,30 @@ export default function TrainerScreen() {
               )
             })}
           </ul>
+        </section>
+        <section className="ribbon-case" aria-label="Ribbons">
+          <h2 className="trainer-stats__title">Ribbons</h2>
+          {ribbonTotal ? (
+            <ul className="ribbon-case__list">
+              {ribbonCounts
+                .filter((r) => r.count)
+                .map((r) => (
+                  <li key={r.id} className="ribbon-case__item">
+                    <RibbonIcon id={r.id} size={40} />
+                    <span>
+                      <b>{r.name}</b>
+                      <small>
+                        On {r.count} Pokémon
+                      </small>
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="ribbon-case__empty">
+              Beat a region’s Elite Four and Champion: every Pokémon on your team gets that region’s Champion Ribbon.
+            </p>
+          )}
         </section>
         <StatGrid title="Collection" stats={collection} />
 

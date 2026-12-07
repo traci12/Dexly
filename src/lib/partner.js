@@ -332,6 +332,25 @@ export function evolveOwned(which, to, name, form = null) {
   }
 }
 
+/**
+ * Give a ribbon (lib/ribbons.js) to your Pokémon with these `uids` — your partner and/or Box —
+ * those that don't have it yet. Returns how many got it.
+ */
+export function awardRibbon(uids, ribbonId) {
+  const wanted = new Set(uids)
+  const give = (p) => (wanted.has(p.uid) && !p.ribbons?.includes(ribbonId) ? { ...p, ribbons: [...(p.ribbons ?? []), ribbonId] } : p)
+  let given = 0
+  if (state && wanted.has(state.uid) && !state.ribbons?.includes(ribbonId)) {
+    save(give(state))
+    given++
+  }
+  if (box.some((p) => wanted.has(p.uid) && !p.ribbons?.includes(ribbonId))) {
+    given += box.filter((p) => wanted.has(p.uid) && !p.ribbons?.includes(ribbonId)).length
+    saveBox(box.map(give))
+  }
+  return given
+}
+
 /** Make the Pokémon at `index` in the Box your partner; your partner goes into the Box. */
 export function switchPartner(index) {
   const next = box[index]

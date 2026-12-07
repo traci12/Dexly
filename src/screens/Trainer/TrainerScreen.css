@@ -352,3 +352,49 @@
 .badge-case__badges .badge-icon:not(.is-earned) {
   opacity: 0.35;
 }
+
+/* Ribbons your Pokémon have earned */
+.ribbon-case__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ribbon-case__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--surface-strong);
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+.ribbon-case__item span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.ribbon-case__item b {
+  font-size: 13px;
+}
+
+.ribbon-case__item small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ribbon-case__empty {
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px dashed var(--surface-strong);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+}

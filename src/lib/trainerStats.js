@@ -19,6 +19,7 @@ const EMPTY = {
   gymWins: 0, // Gym Leaders (and Trial Captains) beaten
   eliteWins: 0, // Elite Four battles won
   championships: 0, // Champions beaten
+  ribbons: 0, // ribbons your Pokémon have earned
 }
 
 let state = { ...EMPTY, ...readPref('trainerStats', {}) }

@@ -13,6 +13,8 @@ import WorldMap from './WorldMap.jsx'
 import TrainerSprite from '../../components/TrainerSprite.jsx'
 import BadgeIcon from '../../components/BadgeIcon.jsx'
 import LeaguePanel from '../../components/LeaguePanel.jsx'
+import RibbonIcon from '../../components/RibbonIcon.jsx'
+import { championRibbon } from '../../lib/ribbons.js'
 import {
   advanceElite,
   crownChampion,
@@ -57,6 +59,7 @@ import {
   restLeft,
   restSeconds,
   addCaught,
+  awardRibbon,
   ownsSpecies,
   setPartnerMoves,
   startRest,
@@ -968,7 +971,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       bumpStat('gymWins')
       setBadgeFx({ type, index, crystal: Boolean(leagueOf(where)?.trials), name: badge })
       later(sfxShiny, 700)
-      later(() => setBadgeFx(null), 3000)
+      later(() => setBadgeFx(null), 4000)
       return ` You got the ${badge}!`
     }
     if (kind === 'elite') {
@@ -979,13 +982,17 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     }
     crownChampion(
       where,
-      myTeam.map((p) => ({ id: p.form ?? p.id, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny) })),
+      myTeam.map((p) => ({ uid: p.uid, id: p.form ?? p.id, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny) })),
     )
     bumpStat('championships')
-    setBadgeFx({ type: 'champion', name: 'Champion!' })
+    // every Pokémon on your team gets this region's Champion Ribbon
+    const ribbon = championRibbon(where)
+    const given = ribbon ? awardRibbon(myTeam.map((p) => p.uid), ribbon.id) : 0
+    if (given) bumpStat('ribbons', given)
+    setBadgeFx({ type: 'champion', name: 'Champion!', ribbon: ribbon?.id ?? null })
     later(sfxShiny, 700)
-    later(() => setBadgeFx(null), 3000)
-    return ` You're the Champion! Your team enters the Hall of Fame!`
+    later(() => setBadgeFx(null), 4000)
+    return ` You're the Champion! Your team enters the Hall of Fame${ribbon ? ` and gets the ${ribbon.name}` : ''}!`
   }
 
   const battle = async () => {
@@ -1644,6 +1651,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             {badgeFx.type === 'champion' ? (
               <span className="badge-get__crown" aria-hidden="true">
                 👑
+                {badgeFx.ribbon && <RibbonIcon id={badgeFx.ribbon} size={64} />}
               </span>
             ) : (
               <BadgeIcon type={badgeFx.type} index={badgeFx.index} crystal={badgeFx.crystal} size={96} />

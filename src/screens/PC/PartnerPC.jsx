@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import EvolveItems, { BoxEvolutions, EvolveSceneHost } from './EvolveItems.jsx'
+import RibbonIcon from '../../components/RibbonIcon.jsx'
+import { ribbonsOf } from '../../lib/ribbons.js'
 import BoxPortrait from './BoxPortrait.jsx'
 import HeldItem from './HeldItem.jsx'
 import PartnerAbility from './PartnerAbility.jsx'
@@ -343,6 +345,13 @@ function PCBox({ partner }) {
             <span className="partner-card__species">
               {partner.special === 'experimentchu' ? 'Special Alolan Raichu · ' : partner.nickname ? `${partner.species} · ` : ''}EXP {partner.exp}/{expToNext(partner.level)}
             </span>
+            {ribbonsOf(partner).length > 0 && (
+              <span className="partner-card__ribbons" aria-label="Ribbons">
+                {ribbonsOf(partner).map((r) => (
+                  <RibbonIcon key={r.id} id={r.id} size={26} />
+                ))}
+              </span>
+            )}
           </div>
           {partner.special ? (
             // (a one-of-a-kind Pokémon's name is fixed)
@@ -485,6 +494,13 @@ function CaughtList() {
                   </span>
                 )}
               </span>
+              {ribbonsOf(p).length > 0 && (
+                <span className="caught-card__ribbons">
+                  {ribbonsOf(p).map((r) => (
+                    <RibbonIcon key={r.id} id={r.id} size={20} />
+                  ))}
+                </span>
+              )}
               <button type="button" onClick={() => swap(i)}>
                 Make partner
               </button>

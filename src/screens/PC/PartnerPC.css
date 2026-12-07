@@ -5658,3 +5658,21 @@
   width: 18px;
   height: 18px;
 }
+
+/* ribbons a Pokémon has earned (Champion Ribbons…) */
+.caught-card__ribbons,
+.partner-card__ribbons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+
+.partner-card__ribbons {
+  justify-content: flex-start;
+  margin-top: 4px;
+}
+
+.ribbon-icon {
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.2));
+}
