@@ -101,6 +101,8 @@ import GMaxMoveEffect, { MAX_LENGTH, MAX_STRIKE } from '../../components/GMaxMov
 import BattleBondEffect, { BOND_BURST, BOND_DURATION } from '../../components/BattleBondEffect.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
 import SendOutEffect, { TrainerStanding } from '../../components/SendOutEffect.jsx'
+import LeaveNotice from '../../components/LeaveNotice.jsx'
+import { leaveAnyway, setLeaveGuard } from '../../hooks/useHashRoute.js'
 import StatusEffects from '../../components/StatusEffects.jsx'
 import { STATUS_LABEL } from '../../lib/conditions.js'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
@@ -453,6 +455,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
   const [, setTick] = useState(0)
   const resting = isResting(partner)
   const left = restLeft(partner)
+  const [leaving, setLeaving] = useState(null) // the screen you tried to go to mid-battle ('#/pc'…)
 
   // Resting with Chansey: count down every second; when done, healed!
   useEffect(() => {
@@ -552,6 +555,29 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
   // before a battle (exploring, scanning, a wild Pokémon or a Trainer in sight): you stand on your
   // platform — your Pokémon is still in its ball
   const waiting = !fight && !sendOut && !['won', 'lost', 'evolving'].includes(phase)
+
+  // In the middle of things — a battle, a wild Pokémon or a Trainer in sight, an evolution, new
+  // moves to learn: going to another screen would lose it, so Rotom asks first (LeaveNotice)
+  const holding = Boolean(fight) || ['battle', 'evolving', 'found', 'trainer'].includes(phase) || Boolean(learning)
+  useEffect(() => {
+    if (!holding) return undefined
+    setLeaveGuard({ hash: '#/adventure', onBlock: (target) => setLeaving(target) })
+    const onUnload = (event) => event.preventDefault()
+    window.addEventListener('beforeunload', onUnload)
+    return () => {
+      setLeaveGuard(null)
+      window.removeEventListener('beforeunload', onUnload)
+    }
+  }, [holding])
+  const leaveText = !leaving
+    ? ''
+    : fight || phase === 'battle'
+      ? `Bzzt! ${trainerName}, you’re in the middle of a battle! If you go to another screen now, the battle ends and this Adventure’s progress is lost. Zzt!`
+      : phase === 'trainer'
+        ? `Bzzt! ${trainer?.name ?? 'A Trainer'} is waiting to battle you! If you go to another screen now, they’ll be gone. Zzt!`
+        : phase === 'found'
+          ? `Bzzt! A wild ${wild?.name ?? 'Pokémon'} is right there! If you go to another screen now, it’ll get away. Zzt!`
+          : `Bzzt! Hold on, ${trainerName}! If you go to another screen now, what’s happening here is lost. Zzt!`
   // what it holds (up to 6 items, all working at once)
   const heldItems = heldIds(partner).map((id) => ({ id, ...ITEMS[id] }))
   const holds = (effect) => heldItems.some((i) => i.effect === effect)
@@ -726,6 +752,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
 
   // A Trainer wants to battle: get ready (you can change your team first)
   const meetTrainer = (t) => {
+    if (resting) return
     setTrainer(t)
     setWild(null)
     setNearby((list) => list.filter((other) => other.key !== t.key))
@@ -767,7 +794,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
       mastery: has('seed-of-mastery') && (isSpecial || masteryFits(dexStats, p)),
       shift: shiftOf(p, dexStats),
       ability: abilityOf(dexStats, p)?.name ?? null,
-      display: { id: shape, speciesId: p.id, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny), ball: ballOf(p) },
+      display: { id: shape, speciesId: p.id, uid: p.uid, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny), ball: ballOf(p) },
     }
   }
 
@@ -853,7 +880,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
   }
 
   // A Trainer battle is over: a big prize for a win — and nothing else (no EXP, no catching)
-  const finishTrainer = (won) => {
+  const finishTrainer = (won, final = null) => {
     const t = trainer
     setActing(false)
     setFight(null)
@@ -872,11 +899,20 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
       sfxWin()
       receive({ money: prize }, null, 'prize')
       buzzPhone([60, 40, 60, 40, 200])
-      say(`${trainerName} defeated ${t.name}! You got ${formatMoney(prize)} for winning! KZZZT!`)
+      // your partner fainted in it: it rests with Chansey before you can explore again
+      const partnerDown = final?.myParty?.some((f) => f.display?.uid === partner.uid && f.hp <= 0)
+      const rest = partnerDown ? ` ${name} fainted, though — Chansey will take care of it: rest for ${clock(startRest())}.` : ''
+      say(`${trainerName} defeated ${t.name}! You got ${formatMoney(prize)} for winning!${rest} KZZZT!`)
     } else {
       setPhase('lost')
       sfxLose()
-      say(`${t.name} won… all your Pokémon are out of the fight. Train up and try again! Zzt.`)
+      // your whole team rests with Chansey (longer the higher their levels) — no scanning till then
+      const level = Math.round(myTeam.reduce((sum, p) => sum + p.level, 0) / myTeam.length)
+      const seconds = startRest(new Date(), {
+        level,
+        team: myTeam.map((p) => ({ id: p.form ?? p.id, shiny: Boolean(p.shiny) })),
+      })
+      say(`${t.name} won… all your Pokémon are out of the fight. Chansey will take care of them — rest for ${clock(seconds)}. Zzt.`)
     }
     setTrainer(null)
   }
@@ -1310,7 +1346,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
         setTeraOn(null)
       }
       if (next.over && next.trainer) {
-        finishTrainer(next.over === 'won')
+        finishTrainer(next.over === 'won', next)
         return
       }
       if (next.over === 'ran') {
@@ -1530,7 +1566,15 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
         {resting && !busy && (
           <div className="rest" aria-live="polite">
             <img className="rest__chansey" src={front(CHANSEY)} alt="Chansey" crossOrigin="anonymous" />
-            <img className="rest__partner" src={front(look, partner.shiny)} alt="" crossOrigin="anonymous" />
+            {partner.restTeam?.length > 1 ? (
+              <span className="rest__team">
+                {partner.restTeam.map((m, i) => (
+                  <img key={i} src={front(m.id, m.shiny)} alt="" crossOrigin="anonymous" style={{ animationDelay: `${i * -0.5}s` }} />
+                ))}
+              </span>
+            ) : (
+              <img className="rest__partner" src={front(look, partner.shiny)} alt="" crossOrigin="anonymous" />
+            )}
             <span className="rest__hearts" aria-hidden="true">
               <span>💗</span>
               <span>💗</span>
@@ -1540,7 +1584,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
               Healing… <b>{clock(left)}</b>
             </span>
             <span className="rest__bar">
-              <span style={{ width: `${100 - (left / restSeconds(partner.level)) * 100}%` }} />
+              <span style={{ width: `${100 - (left / (partner.restTotal ?? restSeconds(partner.level))) * 100}%` }} />
             </span>
             {bag.items.revive > 0 && (
               <button type="button" className="rest__revive" onClick={revive}>
@@ -2113,6 +2157,17 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
         </div>
       )}
       {!ready && <p className="adventure__wait">Loading Pokémon data…</p>}
+      {leaving && (
+        <LeaveNotice
+          text={leaveText}
+          onStay={() => setLeaving(null)}
+          onProceed={() => {
+            const target = leaving
+            setLeaving(null)
+            leaveAnyway(target)
+          }}
+        />
+      )}
     </div>
   )
 }

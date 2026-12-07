@@ -16,7 +16,17 @@ export function useHashRoute() {
   const [route, setRoute] = useState(parseHash)
 
   useEffect(() => {
-    const onChange = () => setRoute(parseHash())
+    const onChange = () => {
+      // held back (a battle in progress): straight back to that screen, and ask first
+      if (leaveGuard && window.location.hash !== leaveGuard.hash) {
+        const target = window.location.hash || '#/'
+        const { hash, onBlock } = leaveGuard
+        replaceRoute(hash.replace(/^#/, ''))
+        onBlock(target)
+        return
+      }
+      setRoute(parseHash())
+    }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
@@ -54,4 +64,35 @@ export function replaceRoute(path) {
 export function goBack(fallback = '/dex') {
   if (visited.length > 1) window.history.back()
   else replaceRoute(fallback)
+}
+
+// Leaving a screen can be held back — the Adventure in the middle of a battle: links to other
+// screens (and the back button) ask first. `guard` = { hash: '#/adventure', onBlock(targetHash) }.
+let leaveGuard = null
+
+export function setLeaveGuard(guard) {
+  leaveGuard = guard
+}
+
+/** Leave after all (the guard is dropped): go to `target` ('#/pc'…). */
+export function leaveAnyway(target) {
+  leaveGuard = null
+  window.location.hash = target
+}
+
+if (typeof window !== 'undefined') {
+  // (capture: before the link — or the tab bar's own handler — does anything)
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (!leaveGuard) return
+      const link = event.target.closest?.('a[href^="#"]')
+      const target = link?.getAttribute('href')
+      if (!target || target === leaveGuard.hash || target === window.location.hash) return
+      event.preventDefault()
+      event.stopPropagation()
+      leaveGuard.onBlock(target)
+    },
+    true,
+  )
 }

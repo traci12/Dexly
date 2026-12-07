@@ -1281,6 +1281,26 @@
   animation: partner-sleep 3s ease-in-out infinite;
 }
 
+/* after losing a Trainer battle: your whole team rests */
+.rest__team {
+  position: absolute;
+  right: 6%;
+  bottom: 24%;
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  justify-items: center;
+  align-items: end;
+}
+
+.rest__team img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: saturate(0.6);
+  animation: partner-sleep 3s ease-in-out infinite;
+}
+
 .rest__hearts {
   position: absolute;
   left: 50%;

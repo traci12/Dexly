@@ -187,6 +187,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (`lib/moves.js`, `loadBattleMove`/`learnset` in `lib/pokeapi.js`, saved in IndexedDB).
 - **Rest with Chansey:** if your partner loses, Chansey heals it before the next adventure —
   1 minute at Lv. 3, longer the stronger it gets (≈1.5 min at Lv. 16, ≈5 min at Lv. 100).
+  Lose a **Trainer battle** (your whole team fainted) and your whole team rests with Chansey
+  (the time from their average level; the healing scene shows them all), and if your partner
+  fainted in a Trainer battle you won, it rests too. While resting you can't scan or battle
+  Trainers (a Revive ends it early).
+- **Rotom's "Wait!"** (`components/LeaveNotice.jsx`, `setLeaveGuard` in `hooks/useHashRoute.js`):
+  in the middle of a battle — or with a wild Pokémon or a Trainer in sight, an evolution playing,
+  or new moves to learn — going to another screen (a tab, a link, the back button) asks first:
+  **Proceed** (the battle and what's happening are lost) or **Stay** and keep adventuring.
+  Closing or reloading the page asks too.
 - **Poké Dollars, Bag & Poké Mart** (`lib/bag.js`): winning a battle earns ₽ (30 + 15 × the wild
   Pokémon's level; ×2 for pseudo-legendary lines, ×3 for legendaries). Spend it in the
   **Mart** tab (`#/mart`) on everyday items only — Poké Ball ₽200, Great Ball ₽600, Ultra Ball ₽800,

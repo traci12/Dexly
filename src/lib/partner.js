@@ -519,17 +519,21 @@ export const restSeconds = (level) => Math.round(60 * (1 + (level - START_LEVEL)
 export const isResting = (p = state, now = new Date()) => Boolean(p?.restUntil && p.restUntil > now.getTime())
 export const restLeft = (p = state, now = new Date()) => Math.max(0, Math.ceil(((p?.restUntil ?? 0) - now.getTime()) / 1000))
 
-export function startRest(now = new Date()) {
+/**
+ * Start resting with Chansey. After a Trainer battle: `level` (your team's average) sets the time
+ * and `team` ([{ id, shiny }] — the sprites) rests with your partner.
+ */
+export function startRest(now = new Date(), { level = state?.level, team = null } = {}) {
   if (!state) return 0
-  const seconds = restSeconds(state.level)
-  save({ ...state, restUntil: now.getTime() + seconds * 1000 })
+  const seconds = restSeconds(level)
+  save({ ...state, restUntil: now.getTime() + seconds * 1000, restTotal: seconds, restTeam: team })
   return seconds
 }
 
 /** Rest finished: clear it (and the sad face). */
 export function finishRest(now = new Date(), { revive = false } = {}) {
   if (!state?.restUntil || (!revive && isResting(state, now))) return false
-  save({ ...state, restUntil: null, emotion: 'happy', emotionUntil: now.getTime() + EMOTION_MS })
+  save({ ...state, restUntil: null, restTotal: null, restTeam: null, emotion: 'happy', emotionUntil: now.getTime() + EMOTION_MS })
   return true
 }
 
