@@ -52,7 +52,10 @@ import {
   sfxBreakFree,
   sfxCaught,
   sfxThrow,
+  sfxZMove,
+  sfxZPower,
   sfxLearn,
+  sfxMegaEvolve,
   sfxLevelUp,
   sfxLose,
   sfxRadar,
@@ -63,6 +66,7 @@ import {
 import { loadTypeChart } from '../../lib/teamAnalysis.js'
 import { typeStyle } from '../../lib/types.js'
 import CategoryIcon from '../../components/CategoryIcon.jsx'
+import MegaEvolveEffect, { MEGA_BURST, MEGA_DURATION } from '../../components/MegaEvolveEffect.jsx'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
 import RegionScene from './RegionScene.jsx'
 
@@ -90,6 +94,9 @@ function spriteHeight(heights, id, near) {
   return Math.round(near ? Math.min(230, px * 1.35) : Math.min(150, px))
 }
 const sizeStyle = (height) => (height ? { height: `${height}px`, width: 'auto', scale: 1 } : undefined)
+
+// a Z-Move strikes this long after it starts (its sound and animation build up first)
+const Z_STRIKE = 1100
 
 // a random roll (kept out of render)
 const roll = () => Math.random()
@@ -175,6 +182,7 @@ export default function Adventure({ partner, items }) {
   const [zArmed, setZArmed] = useState(false)
   const [megaLook, setMegaLook] = useState(null)
   const [zFlash, setZFlash] = useState(null)
+  const [megaFx, setMegaFx] = useState(null) // the Mega Evolution scene playing (a key)
   const [zEffect, setZEffect] = useState(null) // { type, key }: the Z-Move's own animation
   const [learning, setLearning] = useState(null) // new moves waiting for you to pick what to forget
   const [newMoves, setNewMoves] = useState([]) // just learned (highlighted)
@@ -369,7 +377,9 @@ export default function Adventure({ partner, items }) {
   // Show one thing that happened in a turn: the message, HP, a hit, a sound.
   const showEvent = (event) => {
     say(event.text)
-    setHp({ partner: event.hpPartner, wild: event.hpWild })
+    // a Z-Move's damage shows when it strikes, after its build-up
+    if (event.zMove) later(() => setHp({ partner: event.hpPartner, wild: event.hpWild }), Z_STRIKE)
+    else setHp({ partner: event.hpPartner, wild: event.hpWild })
     switch (event.kind) {
       case 'skip':
         sfxGrumble()
@@ -391,14 +401,20 @@ export default function Adventure({ partner, items }) {
         sfxFaint()
         break
       case 'mega':
-        sfxEvolveDone()
-        buzzPhone([60, 40, 60, 40, 160])
-        setMegaLook(event.megaId)
-        setStatFx({ on: 'partner', up: true })
-        later(() => setStatFx(null), 900)
+        // the Mega Evolution scene: the new form appears when the shell of light bursts
+        sfxMegaEvolve()
+        setMegaFx(roll())
+        buzzPhone([60, 40, 60, 40, 60, 40, 160])
+        later(() => {
+          setMegaLook(event.megaId)
+          buzzPhone([200])
+          setStatFx({ on: 'partner', up: true })
+        }, MEGA_BURST)
+        later(() => setStatFx(null), MEGA_BURST + 900)
+        later(() => setMegaFx(null), MEGA_DURATION + 100)
         break
       case 'zmove':
-        sfxEvolveCharge(1)
+        sfxZPower()
         buzzPhone([40, 30, 40, 30, 200])
         setZFlash(event.moveType)
         later(() => setZFlash(null), 1300)
@@ -423,11 +439,17 @@ export default function Adventure({ partner, items }) {
         break
       case 'move': {
         // a Z-Move lands with its type's own animation
+        const on = event.recoilOn ?? (event.by === 'partner' ? 'wild' : 'partner')
         if (event.zMove) {
           setZEffect({ type: event.moveType, key: roll() })
           later(() => setZEffect(null), 2300)
+          sfxZMove(event.moveType)
+          later(() => {
+            setHit(on)
+            later(() => setHit(null), 450)
+          }, Z_STRIKE)
+          break
         }
-        const on = event.recoilOn ?? (event.by === 'partner' ? 'wild' : 'partner')
         setHit(on)
         sfxHit(event.crit ? Math.max(2, event.m) : event.m)
         later(() => setHit(null), 450)
@@ -459,7 +481,14 @@ export default function Adventure({ partner, items }) {
     let at = 0
     for (const event of events) {
       later(() => showEvent(event), at)
-      at += event.zMove ? Math.max(2400, eventMs(event.text)) : eventMs(event.text)
+      at +=
+        event.kind === 'mega'
+          ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
+          : event.zMove
+            ? Math.max(2600, eventMs(event.text))
+            : event.kind === 'zmove'
+              ? Math.max(1700, eventMs(event.text))
+              : eventMs(event.text)
     }
     later(() => {
       // a berry or Focus Sash it used up is gone
@@ -630,6 +659,7 @@ export default function Adventure({ partner, items }) {
         <RegionScene region={region} time={daytime} />
         {zFlash && <span className="field__zflash" style={{ '--type-color': typeStyle(zFlash).background }} aria-hidden="true" />}
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
+        {megaFx && <MegaEvolveEffect playKey={megaFx} />}
 
         {resting && !busy && (
           <div className="rest" aria-live="polite">

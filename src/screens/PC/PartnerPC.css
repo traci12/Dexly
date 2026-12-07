@@ -881,8 +881,7 @@
 /*
  * The Pokémon stand centred on their platforms. The scene is 400 × 300 and the field shows its
  * middle (300px tall), so the platforms sit 90px either side of the field's centre: the wild
- * one 142px up, yours at the bottom (on a narrow phone the Pokémon stay at least 23% in from the
- * edge). Every sprite is scaled the same (pixel art), so sizes stay true to each other; a big
+ * one 142px up, yours 28px up — each Pokémon stands right in the middle of its platform. Every sprite is scaled the same (pixel art), so sizes stay true to each other; a big
  * Pokémon (Mewtwo, Mega forms…) may be cut off at the field's edge, like in the games.
  */
 .field__wild,
@@ -899,8 +898,8 @@
 .field__wild {
   --s: 1.35;
   z-index: 3; /* drawn over its name and HP box */
-  left: min(calc(50% + 90px), 77%);
-  bottom: 136px;
+  left: calc(50% + 90px);
+  bottom: 138px;
   scale: var(--s);
   max-width: none;
   animation: wild-in 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -908,9 +907,8 @@
 
 .field__partner {
   --s: 1.6;
-  left: max(calc(50% - 90px), 23%);
-  /* like the games, your Pokémon's back is partly below the screen's edge */
-  bottom: -16px;
+  left: calc(50% - 90px);
+  bottom: 24px;
   scale: var(--s);
   max-width: none;
 }
@@ -1763,7 +1761,7 @@
 .field__ball {
   position: absolute;
   z-index: 4;
-  left: calc(min(calc(50% + 90px), 77%) - 20px); /* where the wild Pokémon stands */
+  left: calc(50% + 90px - 20px); /* on the wild Pokémon's platform */
   bottom: 140px;
   width: 40px;
   height: 40px;
@@ -1830,7 +1828,7 @@
 .field__stars {
   position: absolute;
   z-index: 4;
-  left: calc(min(calc(50% + 90px), 77%) - 24px);
+  left: calc(50% + 90px - 24px);
   bottom: 186px;
   color: #ffd23f;
   font-size: 18px;

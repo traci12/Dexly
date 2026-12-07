@@ -196,11 +196,17 @@ search by name or number and filter by generation. Each Pokémon's page has:
     and bubbles (Poison), split ground and flying rocks (Ground), a sky dive (Flying), psychic
     waves (Psychic), spinning silk (Bug), a falling boulder (Rock), ghostly hands in the dark
     (Ghost), a soaring dragon aura (Dragon), a black hole (Dark), a steel drill and sparks
-    (Steel), pink sparkles (Fairy); Ground, Rock and Fighting also shake the field.
+    (Steel), pink sparkles (Fairy); Ground, Rock and Fighting also shake the field. **Z-Move sound:** gathering
+    Z-Power has a rising roar and power-up chord (`sfxZPower`), and each type's Z-Move has its own
+    sound (roaring flames, swirling water, crackling lightning, chiming ice, a rumbling quake…)
+    before a big impact (`sfxZMove`); the damage lands with the impact.
   - **Mega Stones** (92, from Venusaurite to Baxcalibrite, ₽8,000): when your partner holds its
     own stone, a **Mega Evolve** button appears; turn it on and before your next move it Mega
     Evolves (sprite, types and stats from PokéAPI's Mega forms; HP stays) until the battle
-    ends — once per battle. Regional forms can't Mega Evolve.
+    ends — once per battle. It plays a **Mega Evolution scene** (`components/MegaEvolveEffect.jsx`):
+    the field darkens, rainbow ribbons spiral in like a double helix, a shell of light closes
+    around your partner and bursts to reveal the Mega form with the Mega symbol — with its own
+    soundtrack (Key Stone chime, rising arpeggio and chord, burst fanfare: `sfxMegaEvolve`). Regional forms can't Mega Evolve.
 - **Mystery Gift** (PC → Gifts, `lib/mysteryGift.js`): **Get via Internet** connects and fetches
   the gift list fresh from Dexly's site (`public/mystery-gifts.json` — add a gift there and it
   goes out without an app update; `from`/`until` dates optional). Each gift can be received

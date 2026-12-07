@@ -1,3 +1,4 @@
+import { duckMusic } from './music.js'
 import { getAudioContext } from './audio.js'
 
 // Small synthesised sound effects (no audio files): taps, list hover, Rotom's electric zaps and
@@ -316,6 +317,143 @@ export function sfxStat(up = true) {
     const from = up ? 500 + i * 160 : 1100 - i * 160
     tone(ctx, { type: 'triangle', from, to: from * (up ? 1.4 : 0.7), at: i * 0.07, length: 0.08, volume: 0.05 })
   }
+}
+
+// ---------- Mega Evolution & Z-Moves ----------
+
+/**
+ * Mega Evolution (≈3 s, plays with the Mega scene): the Key Stone's chime, a rising rainbow
+ * arpeggio while the light wraps around, a swelling chord, then the shell bursts with a big
+ * triumphant hit.
+ */
+export function sfxMegaEvolve() {
+  const ctx = out()
+  if (!ctx) return
+  duckMusic(3.6)
+  // Key Stone chime
+  tone(ctx, { type: 'triangle', from: 1568, length: 0.5, volume: 0.07 })
+  tone(ctx, { type: 'triangle', from: 2093, at: 0.12, length: 0.6, volume: 0.06 })
+  // rising arpeggio (two octaves, faster and faster)
+  const steps = [60, 64, 67, 71, 72, 76, 79, 83, 84, 88, 91, 95, 96]
+  let t = 0.45
+  steps.forEach((n, i) => {
+    tone(ctx, { type: 'square', from: note(n), at: t, length: 0.12, volume: 0.035 })
+    tone(ctx, { type: 'sine', from: note(n + 12), at: t, length: 0.1, volume: 0.025 })
+    t += 0.12 - i * 0.004
+  })
+  // swelling chord under it
+  for (const [n, v] of [
+    [48, 0.06],
+    [55, 0.05],
+    [60, 0.05],
+    [64, 0.04],
+  ])
+    tone(ctx, { type: 'sawtooth', from: note(n), to: note(n + 12), at: 0.5, length: 1.7, volume: v })
+  noiseHit(ctx, { at: 0.5, length: 1.6, from: 400, to: 6000, type: 'bandpass', q: 3, volume: 0.06 })
+  // the shell bursts
+  noiseHit(ctx, { at: 2.1, length: 0.7, from: 7000, to: 200, volume: 0.32 })
+  tone(ctx, { type: 'sawtooth', from: 110, to: 55, at: 2.1, length: 0.6, volume: 0.12 })
+  tune(ctx, [[72, 1], [76, 1], [79, 1], [84, 4]], { beat: 0.1, type: 'square', volume: 0.06, at: 2.2 })
+  tune(ctx, [[60, 3], [67, 4]], { beat: 0.1, type: 'triangle', volume: 0.07, at: 2.2 })
+}
+
+/** Gathering Z-Power (≈1.5 s): a deep rising roar and a bright power-up chord. */
+export function sfxZPower() {
+  const ctx = out()
+  if (!ctx) return
+  duckMusic(4.2)
+  tone(ctx, { type: 'sawtooth', from: 70, to: 280, length: 1.4, volume: 0.1 })
+  tone(ctx, { type: 'square', from: 140, to: 560, length: 1.4, volume: 0.04 })
+  noiseHit(ctx, { length: 1.4, from: 300, to: 5000, type: 'bandpass', q: 2, volume: 0.12 })
+  for (const [n, at] of [
+    [67, 0.9],
+    [72, 1.0],
+    [76, 1.1],
+    [79, 1.2],
+  ])
+    tone(ctx, { type: 'square', from: note(n), at, length: 0.5, volume: 0.045 })
+}
+
+/** The Z-Move strikes (≈2 s): a big hit with its type's own sound on top. */
+export function sfxZMove(type) {
+  const ctx = out()
+  if (!ctx) return
+  const layer = {
+    fire: () => {
+      noiseHit(ctx, { length: 1.8, from: 900, to: 120, volume: 0.35 })
+      tone(ctx, { type: 'sawtooth', from: 90, to: 40, length: 1.6, volume: 0.1 })
+    },
+    water: () => {
+      for (let i = 0; i < 4; i++) noiseHit(ctx, { at: i * 0.35, length: 0.6, from: 400 + i * 300, to: 3000, type: 'bandpass', q: 4, volume: 0.18 })
+    },
+    grass: () => {
+      tune(ctx, [[72, 1], [79, 1], [84, 1], [88, 3]], { beat: 0.1, type: 'triangle', volume: 0.06 })
+      noiseHit(ctx, { at: 0.5, length: 1, from: 2000, to: 6000, type: 'highpass', volume: 0.12 })
+    },
+    electric: () => {
+      for (let i = 0; i < 7; i++) {
+        tone(ctx, { type: 'sawtooth', from: 1800, to: 120, at: i * 0.18, length: 0.14, volume: 0.07 })
+        noiseHit(ctx, { at: i * 0.18, length: 0.08, from: 8000, to: 2000, type: 'highpass', volume: 0.2 })
+      }
+    },
+    ice: () => {
+      for (let i = 0; i < 8; i++) tone(ctx, { type: 'sine', from: 2000 + i * 260, at: i * 0.12, length: 0.4, volume: 0.04 })
+      noiseHit(ctx, { at: 0.9, length: 0.5, from: 9000, to: 3000, type: 'highpass', volume: 0.2 })
+    },
+    fighting: () => {
+      for (let i = 0; i < 9; i++) noiseHit(ctx, { at: 0.24 + i * 0.14, length: 0.09, from: 2500, to: 200, volume: 0.32 })
+    },
+    poison: () => {
+      for (let i = 0; i < 10; i++) tone(ctx, { type: 'sine', from: 300 + Math.random() * 500, to: 900, at: i * 0.15, length: 0.12, volume: 0.06 })
+    },
+    ground: () => {
+      noiseHit(ctx, { length: 1.8, from: 300, to: 40, volume: 0.45 })
+      tone(ctx, { type: 'sine', from: 55, to: 30, length: 1.8, volume: 0.18 })
+    },
+    rock: () => {
+      tone(ctx, { type: 'sawtooth', from: 200, to: 60, length: 1.1, volume: 0.08 })
+      noiseHit(ctx, { at: 1.1, length: 0.9, from: 1500, to: 60, volume: 0.45 })
+    },
+    flying: () => {
+      noiseHit(ctx, { length: 0.8, from: 500, to: 4000, type: 'bandpass', q: 2, volume: 0.2 })
+      noiseHit(ctx, { at: 0.9, length: 0.6, from: 5000, to: 300, type: 'bandpass', q: 2, volume: 0.25 })
+    },
+    psychic: () => {
+      for (let i = 0; i < 6; i++) tone(ctx, { type: 'sine', from: 600, to: 1200, at: i * 0.25, length: 0.35, volume: 0.05 })
+      tone(ctx, { type: 'triangle', from: 300, to: 310, length: 1.6, volume: 0.05 })
+    },
+    bug: () => {
+      for (let i = 0; i < 12; i++) tone(ctx, { type: 'square', from: 900 + (i % 3) * 120, at: i * 0.1, length: 0.06, volume: 0.04 })
+    },
+    ghost: () => {
+      tone(ctx, { type: 'sine', from: 400, to: 180, length: 1.6, volume: 0.07 })
+      tone(ctx, { type: 'sine', from: 410, to: 175, length: 1.6, volume: 0.07 })
+      noiseHit(ctx, { length: 1.6, from: 1200, to: 300, type: 'bandpass', q: 6, volume: 0.1 })
+    },
+    dragon: () => {
+      tone(ctx, { type: 'sawtooth', from: 120, to: 240, length: 0.9, volume: 0.1 })
+      noiseHit(ctx, { at: 0.2, length: 1.2, from: 600, to: 200, volume: 0.25 })
+    },
+    dark: () => {
+      tone(ctx, { type: 'sine', from: 160, to: 40, length: 1.8, volume: 0.16 })
+      noiseHit(ctx, { length: 1.6, from: 3000, to: 100, volume: 0.2 })
+    },
+    steel: () => {
+      for (let i = 0; i < 6; i++) tone(ctx, { type: 'square', from: 900 - i * 40, at: i * 0.18, length: 0.16, volume: 0.04 })
+      noiseHit(ctx, { at: 1.2, length: 0.4, from: 9000, to: 2000, type: 'highpass', volume: 0.25 })
+    },
+    fairy: () => {
+      tune(ctx, [[84, 1], [88, 1], [91, 1], [96, 1], [91, 1], [96, 3]], { beat: 0.09, type: 'triangle', volume: 0.06 })
+      for (let i = 0; i < 6; i++) tone(ctx, { type: 'sine', from: 2500 + i * 300, at: 0.2 + i * 0.15, length: 0.2, volume: 0.03 })
+    },
+    normal: () => {
+      noiseHit(ctx, { length: 0.9, from: 600, to: 3000, type: 'bandpass', q: 2, volume: 0.18 })
+    },
+  }
+  ;(layer[type] ?? layer.normal)()
+  // the impact
+  noiseHit(ctx, { at: 1.1, length: 0.8, from: 6000, to: 80, volume: 0.35 })
+  tone(ctx, { type: 'sine', from: 90, to: 35, at: 1.1, length: 0.7, volume: 0.2 })
 }
 
 // ---------- Catching ----------
