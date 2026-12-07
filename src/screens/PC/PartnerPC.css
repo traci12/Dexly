@@ -3823,7 +3823,7 @@
   animation: art-breathe var(--breathe-dur, 2.4s) ease-in-out var(--breathe-delay, 0s) infinite;
 }
 
-.caught-card .box-art__img {
+.box-portrait .box-art__img {
   position: relative;
   z-index: 1;
   width: 80px;
@@ -3863,7 +3863,7 @@
   height: 22px;
 }
 
-.caught-card .box-art__held {
+.box-portrait .box-art__held {
   position: relative;
   width: 26px;
   height: 26px;
@@ -3876,7 +3876,7 @@
 }
 
 /* The form it can turn into: a silhouette behind it, a little bigger, glowing at the edge */
-.caught-card .box-art__ghost {
+.box-portrait .box-art__ghost {
   width: 80px;
   height: 80px;
   image-rendering: pixelated;
@@ -4215,7 +4215,7 @@
 }
 
 /* (inside the old film's frame with the Seed of Mastery) */
-.caught-card .box-portrait:has(.is-vintage) > .box-art__held-list:not(.is-many) {
+.box-portrait:has(.is-vintage) > .box-art__held-list:not(.is-many) {
   top: 4px;
   right: 4px;
 }
@@ -5120,4 +5120,33 @@
 
 .held-slot__take {
   margin-top: auto;
+}
+
+/* Your partner in the PC Box room, holding items: the same picture as the list's (BoxPortrait),
+   twice the size; its held items' icons sit in the room's top-left corner (clear of its emotion bubble) */
+.box-portrait.is-room {
+  zoom: 2;
+}
+
+.partner__held {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px;
+  max-width: 130px;
+}
+
+.partner__held img {
+  width: 30px;
+  height: 30px;
+  padding: 2px;
+  border: 2px solid #3b0a10;
+  border-radius: 50%;
+  background: #fffdf3;
+  box-shadow: 0 2px 0 #3b0a10;
+  image-rendering: pixelated;
 }
