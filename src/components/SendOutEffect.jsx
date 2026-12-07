@@ -18,3 +18,16 @@ export default function SendOutEffect({ playKey, ball = 'poke-ball' }) {
     </div>
   )
 }
+
+// You, waiting on your platform before a battle (the throw's first frame), breathing.
+export function TrainerStanding({ onClick = null, label = '' }) {
+  return (
+    <span
+      className={`field__me${onClick ? ' is-tappable' : ''}`}
+      style={{ backgroundImage: `url(${throwStrip})` }}
+      role={onClick ? 'button' : undefined}
+      aria-label={label || undefined}
+      onClick={onClick ?? undefined}
+    />
+  )
+}

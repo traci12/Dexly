@@ -1,0 +1,143 @@
+/* "What's your name?" before your first Adventure: dims the screen, a card in the middle. */
+.trainer-name {
+  position: fixed;
+  top: var(--screen-top);
+  left: var(--screen-x);
+  right: var(--screen-x);
+  bottom: var(--screen-bottom);
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(29 27 32 / 0.55);
+  animation: trainer-name-fade 200ms ease both;
+}
+
+.trainer-name__card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 330px);
+  padding: 92px 20px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: linear-gradient(var(--red) 0 74px, var(--ink) 74px 77px, var(--white) 77px);
+  box-shadow: 0 6px 0 var(--ink);
+  text-align: center;
+  animation: trainer-name-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* you, waiting (the first frame of the throw), breathing */
+.trainer-name__me {
+  position: absolute;
+  left: 50%;
+  top: -46px;
+  width: 135px;
+  height: 108px;
+  margin-left: -58px;
+  background-repeat: no-repeat;
+  background-size: 500% 100%;
+  background-position: 0 0;
+  image-rendering: pixelated;
+  transform-origin: 50% 100%;
+  animation: trainer-breathe 2.4s ease-in-out infinite;
+}
+
+.trainer-name__title {
+  margin: 0;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.trainer-name__text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.trainer-name__input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font:
+    700 20px/1.2 'Inter Variable',
+    Inter,
+    system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+.trainer-name__input:focus {
+  outline: 3px solid var(--yellow);
+  outline-offset: 1px;
+}
+
+.trainer-name__count {
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.trainer-name__actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.trainer-name__go,
+.trainer-name__cancel {
+  flex: 1;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 19px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.trainer-name__go {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.trainer-name__go:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.trainer-name__cancel {
+  background: var(--white);
+  color: var(--ink);
+}
+
+@keyframes trainer-name-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes trainer-name-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8) translateY(20px);
+  }
+}
+
+/* breathing: shoulders rise and fall a little */
+@keyframes trainer-breathe {
+  0%,
+  100% {
+    transform: scaleY(1) translateY(0);
+  }
+  50% {
+    transform: scaleY(1.035) translateY(-1px);
+  }
+}

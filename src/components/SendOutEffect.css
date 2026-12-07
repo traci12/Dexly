@@ -172,7 +172,50 @@
   }
 }
 
+/* you, waiting on your platform before a battle (same spot as the throw), breathing */
+.field__me {
+  position: absolute;
+  z-index: 4;
+  left: calc(50% - 185px);
+  bottom: 10px;
+  width: 193px;
+  height: 154px;
+  background-repeat: no-repeat;
+  background-size: 500% 100%;
+  background-position: 0 0;
+  image-rendering: pixelated;
+  transform-origin: 50% 100%;
+  animation:
+    field-me-in 350ms ease-out both,
+    trainer-breathe 2.4s 350ms ease-in-out infinite;
+}
+
+.field__me.is-tappable {
+  cursor: pointer;
+}
+
+@keyframes field-me-in {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+
+@keyframes trainer-breathe {
+  0%,
+  100% {
+    transform: scaleY(1) translateY(0);
+  }
+  50% {
+    transform: scaleY(1.035) translateY(-1px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .field__me {
+    animation: none;
+  }
+
   .send-out__trainer,
   .send-out__ball {
     animation-duration: 1ms;

@@ -412,6 +412,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   battle — it transforms into its Terastal Form (with that form's stats; crystal scene and its cry),
   stays in it if it switches out and back in, and goes back to normal after the battle. A Trainer's
   Terapagos does it too.
+- **Your Trainer name** (`components/TrainerNameDialog.jsx`, pref `trainerName`): before your first
+  Adventure a pop-up asks "What's your name?" (up to 12 characters). Before a battle — exploring,
+  scanning, a wild Pokémon or a Trainer in sight — **you** stand on your platform (the throw's first
+  frame, breathing) with a box showing your name and your team's Poké Balls instead of your
+  Pokémon's name and HP; your Pokémon only appears when you send it out. Tap yourself to change
+  your name. Trainers say they want to battle you by name, and the line-up shows "<name>'s team".
 - **Sending out your Pokémon** (`components/SendOutEffect.jsx`, throw sprite `src/assets/throw.png`):
   when a wild or Trainer battle starts, and whenever you switch Pokémon in a Trainer battle, you
   (seen from behind, on your platform) wind up and throw its Poké Ball — the ball it was caught in —

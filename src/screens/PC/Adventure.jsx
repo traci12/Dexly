@@ -100,7 +100,7 @@ import GigantamaxEffect, { DynamaxSky, GMAX_BURST, GMAX_DURATION, GMAX_END_DURAT
 import GMaxMoveEffect, { MAX_LENGTH, MAX_STRIKE } from '../../components/GMaxMoveEffect.jsx'
 import BattleBondEffect, { BOND_BURST, BOND_DURATION } from '../../components/BattleBondEffect.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
-import SendOutEffect from '../../components/SendOutEffect.jsx'
+import SendOutEffect, { TrainerStanding } from '../../components/SendOutEffect.jsx'
 import StatusEffects from '../../components/StatusEffects.jsx'
 import { STATUS_LABEL } from '../../lib/conditions.js'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
@@ -376,7 +376,7 @@ function HpBar({ value }) {
  * Adventure: pick a region, scan the surroundings with Rotom's radar, meet a wild Pokémon
  * (rules in lib/adventure.js) and battle it for EXP — your partner levels up and evolves.
  */
-export default function Adventure({ partner, items }) {
+export default function Adventure({ partner, items, trainerName = 'You', onRename = null }) {
   const [region, setRegion] = useState(savedRegion)
   const [dexStats, setDexStats] = useState(savedDexStats)
   const [chart, setChart] = useState(null)
@@ -542,6 +542,9 @@ export default function Adventure({ partner, items }) {
   const fighting = () => activeRef.current ?? { id: look, speciesId: partner.id, shiny: partner.shiny }
   // is your Pokémon out now shiny? (a Trainer battle: the team member fighting, not your partner)
   const myShiny = Boolean(shown?.shiny ?? partner.shiny)
+  // before a battle (exploring, scanning, a wild Pokémon or a Trainer in sight): you stand on your
+  // platform — your Pokémon is still in its ball
+  const waiting = !fight && !sendOut && !['won', 'lost', 'evolving'].includes(phase)
   // what it holds (up to 6 items, all working at once)
   const heldItems = heldIds(partner).map((id) => ({ id, ...ITEMS[id] }))
   const holds = (effect) => heldItems.some((i) => i.effect === effect)
@@ -722,7 +725,7 @@ export default function Adventure({ partner, items }) {
     setPhase('trainer')
     sfxEncounter('pseudo')
     buzzPhone([50, 40, 50])
-    say(`Bzzt! ${t.name} wants to battle! They have ${t.team.length} Pokémon. Win and the prize money is huge! Zzt!`)
+    say(`Bzzt! ${t.name} wants to battle you, ${trainerName}! They have ${t.team.length} Pokémon. Win and the prize money is huge! Zzt!`)
   }
 
   // the battle details of one of your Pokémon (`moves`: its moves' details)
@@ -866,7 +869,7 @@ export default function Adventure({ partner, items }) {
       sfxWin()
       receive({ money: prize }, null, 'prize')
       buzzPhone([60, 40, 60, 40, 200])
-      say(`You defeated ${t.name}! You got ${formatMoney(prize)} for winning! KZZZT!`)
+      say(`${trainerName} defeated ${t.name}! You got ${formatMoney(prize)} for winning! KZZZT!`)
     } else {
       setPhase('lost')
       sfxLose()
@@ -1635,6 +1638,8 @@ export default function Adventure({ partner, items }) {
           <div className={`evolve${evolution.done ? ' is-done' : ''}`} aria-live="polite">
             <img src={front(evolution.done ? look : evolution.fromId, partner.shiny)} alt="" crossOrigin="anonymous" />
           </div>
+        ) : waiting ? (
+          <TrainerStanding onClick={onRename} label={onRename ? `${trainerName} — change your name` : ''} />
         ) : (
           <img
             key={megaLook ?? shown?.id ?? look}
@@ -1655,6 +1660,17 @@ export default function Adventure({ partner, items }) {
           />
         )}
 
+        {waiting ? (
+          <div className="field__box field__box--partner field__box--me">
+            <span className="field__name">{trainerName}</span>
+            <span className="field__lv">Trainer</span>
+            <span className="party-balls" aria-label={`${myTeam.length} Pokémon`}>
+              {myTeam.map((p) => (
+                <img key={p.uid ?? p.id} className="party-ball-icon" src={itemSprite(ballOf(p))} alt="" width="18" height="18" />
+              ))}
+            </span>
+          </div>
+        ) : (
         <div className="field__box field__box--partner">
           {abilityFx?.on === 'partner' && <AbilityPopup key={abilityFx.key} who={shown?.name ?? name} name={abilityFx.name} side="partner" />}
           <span className="field__name">
@@ -1671,6 +1687,7 @@ export default function Adventure({ partner, items }) {
             </span>
           </span>
         </div>
+        )}
       </div>
 
       {/* How your bond and mood show in battle right now */}
@@ -2046,7 +2063,7 @@ export default function Adventure({ partner, items }) {
                   <small>Win: {formatMoney(trainerPrize(trainer))}</small>
                 </div>
               </div>
-              <span className="battle-bag__title">Your team</span>
+              <span className="battle-bag__title">{trainerName}’s team</span>
               <div className="trainer-prep__team">
                 {myTeam.map((p) => (
                   <span key={p.uid ?? p.id} className="trainer-prep__member">
