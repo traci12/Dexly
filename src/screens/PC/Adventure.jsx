@@ -9,6 +9,7 @@ import useTypewriter from '../../hooks/useTypewriter.js'
 import { encounterPool, REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { regionalFormOf } from '../../lib/dexStats.js'
 import DexNavScan from './DexNavScan.jsx'
+import WorldMap from './WorldMap.jsx'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, enterBattle, maxZMove, PLUS_BOOST, resolveTurn, teraShift, zCrystalOf } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
@@ -69,6 +70,8 @@ import {
   sfxStyle,
   sfxStatus,
   sfxAbility,
+  sfxFly,
+  sfxTab,
   sfxPlus,
   sfxGmaxEnd,
   sfxMaxMove,
@@ -368,6 +371,8 @@ export default function Adventure({ partner, items }) {
   const [statusFx, setStatusFx] = useState(null) // a status burst: { on, kind, key }
   const [abilityFx, setAbilityFx] = useState(null) // an ability's pop-up: { on, name, key }
   const [dexNav, setDexNav] = useState(null) // scanning: { key, critters, target, path } (DexNavScan)
+  // the world map: pick a region to travel to (open when you arrive in the Adventure)
+  const [mapOpen, setMapOpen] = useState(true)
   const [chainState, setChainState] = useState(() => readPref('dexnavChain', NO_CHAIN))
   const [plusFx, setPlusFx] = useState(null) // a Plus Move's burst (a key)
   const [styleFx, setStyleFx] = useState(null) // the style banner and aura this turn: { style, key }
@@ -504,6 +509,29 @@ export default function Adventure({ partner, items }) {
     writePref('adventureRegion', id)
     setPhase('idle')
     setWild(null)
+  }
+
+  // From the world map: fly to a region (after `delay` ms, while your partner flies over) and explore
+  const travel = (id, delay) => {
+    if (busy) return
+    const name = regionById(id).name
+    if (delay) {
+      sfxFly()
+      say(`Bzzt! Flying to ${name}… zzt…`)
+    }
+    later(() => {
+      chooseRegion(id)
+      setMapOpen(false)
+      say(`Welcome to ${name}! Scan the surroundings for wild Pokémon! Zzt!`)
+    }, delay)
+  }
+  const openMap = () => {
+    if (busy || phase === 'found') return
+    sfxTab()
+    setMapOpen(true)
+    setPhase('idle')
+    setWild(null)
+    say('Bzzt! Where to? Tap a region on the map! Zzt!')
   }
 
   const scan = () => {
@@ -1114,23 +1142,17 @@ export default function Adventure({ partner, items }) {
 
   return (
     <div className="adventure">
-      <div className={`gen-filter adventure-regions${phase === 'battle' ? ' is-hidden' : ''}`} role="group" aria-label="Region">
-        {REGIONS.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            className="gen-chip"
-            aria-pressed={region === r.id}
-            onClick={() => chooseRegion(r.id)}
-            disabled={busy}
-          >
-            {r.name}
-          </button>
-        ))}
-      </div>
+      {mapOpen && !busy && (
+        <WorldMap regions={REGIONS} current={region} partner={partner} time={daytime} disabled={busy} onTravel={travel} />
+      )}
 
       {/* The field: wild Pokémon top-right, your partner (from behind) bottom-left */}
-      <div className={`field is-${phase}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}${zEffect?.type === 'pikashunium' ? ' is-thundering' : ''}${moveFx?.quake ? ' is-rumbling' : ''}`}>
+      <div className={`field is-${phase}${mapOpen && !busy ? ' is-hidden' : ''}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}${zEffect?.type === 'pikashunium' ? ' is-thundering' : ''}${moveFx?.quake ? ' is-rumbling' : ''}`}>
+        {!busy && phase !== 'found' && (
+          <button type="button" className="field__map" onClick={openMap} data-sfx="off" aria-label="Open the world map">
+            🗺 Map
+          </button>
+        )}
         <span className="field__region">
           {regionName}
           {/* your device's clock: some Pokémon only evolve by day or at night */}
@@ -1592,7 +1614,7 @@ export default function Adventure({ partner, items }) {
             </button>
           </div>
         </div>
-      ) : (
+      ) : mapOpen && !busy ? null : (
         <div className="adventure__actions">
           {phase === 'found' && wild && (
             <div className="dexnav-info" aria-label="DexNav">

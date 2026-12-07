@@ -92,8 +92,14 @@ search by name or number and filter by generation. Each Pokémon's page has:
   berry, dances, nuzzles). Rotom narrates; a dot on the PC tab means today's visit is waiting
   (`lib/partner.js`, `screens/PC/`).
 - **Partner levels & Adventure** (the **Adventure** tab, `#/adventure`): your partner starts at Lv. 3 (EXP to the next
-  level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
-  Paldea, Hisui) and scan with the **DexNav** (`screens/PC/DexNavScan.jsx`, like Omega Ruby /
+  level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region on the
+  **world map** (`screens/PC/WorldMap.jsx`, shown when you open the Adventure): the regions sit where
+  the real places they're based on are — Unova across the ocean in the west, Alola's islands in the
+  Pacific, Galar, Kalos and Paldea in Europe, and the Japanese islands in the east with Sinnoh (and
+  Hisui, its ancient past, with an old-parchment pin) in the north, Johto and Kanto side by side
+  and Hoenn in the south. Tap a pin for what's there, then **Travel here**: your partner flies over
+  along a dotted route with a rush of wind (`sfxFly`) and the region's field opens (**Explore** for
+  where you already are); **🗺 Map** on the field takes you back. Then scan with the **DexNav** (`screens/PC/DexNavScan.jsx`, like Omega Ruby /
   Alpha Sapphire): the whole field turns into a top-down map of the region — its battle scene's
   landmarks seen from above, in its colours (darker at night): Kanto's sea, red-roofed town, cave
   and forests; Johto's crop rows, Bell Tower, red gate and autumn trees; Hoenn's smoking volcano,

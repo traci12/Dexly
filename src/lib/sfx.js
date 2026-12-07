@@ -870,6 +870,15 @@ export function sfxBuy() {
   tone(ctx, { type: 'sine', from: 3136, at: 0.28, length: 0.45, volume: 0.035 })
 }
 
+/** Flying to another region (world map): a rising whoosh of wind and a bright wing-flap chime. */
+export function sfxFly() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 1.1, from: 400, to: 2400, type: 'bandpass', q: 1.5, volume: 0.18 })
+  for (let i = 0; i < 3; i++) noiseHit(ctx, { at: 0.15 + i * 0.22, length: 0.08, from: 1500, to: 600, type: 'bandpass', volume: 0.1 })
+  tune(ctx, [[67, 1], [72, 1], [76, 1], [79, 2]], { at: 0.9, beat: 0.08, type: 'triangle', volume: 0.06 })
+}
+
 /** Switching PC tabs: a quick two-step blip. */
 export function sfxTab() {
   const ctx = out()
