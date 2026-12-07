@@ -18,7 +18,6 @@ import usePartner from '../../hooks/usePartner.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { formatMoney, ITEMS, itemSprite, ALL_ITEMS, maybePartnerFind } from '../../lib/bag.js'
-import { heldIds } from '../../lib/held.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playPokemonCry } from '../../lib/cry.js'
 import {
@@ -379,34 +378,21 @@ function PCBox({ partner }) {
             <span className="partner__emote" aria-hidden="true">
               {emoji}
             </span>
-            {heldIds(partner).length > 0 ? (
-              // holding items: the same picture as the Box list's, with every effect (silhouettes,
-              // Z-aura, Tera crystal, the Seed of Mastery's film…)
-              <BoxPortrait p={partner} room />
-            ) : (
-              <img
-                className={`partner__sprite${partner.shiny ? ' is-shiny' : ''}${stillPic ? ' is-still' : ''}`}
-                onLoad={(event) => setStillPic(!event.currentTarget.src.endsWith('.gif'))}
-                src={gif(partner.form ?? partner.id, partner.shiny)}
-                onError={(event) => {
-                  // no animated sprite for this form: the still one
-                  if (event.currentTarget.src.endsWith('.gif')) event.currentTarget.src = still(partner.form ?? partner.id, partner.shiny)
-                }}
-                alt={name}
-                crossOrigin="anonymous"
-                draggable="false"
-              />
-            )}
+            <img
+              className={`partner__sprite${partner.shiny ? ' is-shiny' : ''}${stillPic ? ' is-still' : ''}`}
+              onLoad={(event) => setStillPic(!event.currentTarget.src.endsWith('.gif'))}
+              src={gif(partner.form ?? partner.id, partner.shiny)}
+              onError={(event) => {
+                // no animated sprite for this form: the still one
+                if (event.currentTarget.src.endsWith('.gif')) event.currentTarget.src = still(partner.form ?? partner.id, partner.shiny)
+              }}
+              alt={name}
+              crossOrigin="anonymous"
+              draggable="false"
+            />
             <span className="partner__shadow" aria-hidden="true" />
           </button>
           {partner.shiny && <ShinySparkles />}
-          {heldIds(partner).length > 0 && (
-            <span className="partner__held" aria-label="Held items">
-              {heldIds(partner).map((id) => (
-                <img key={id} src={itemSprite(id)} alt={ITEMS[id]?.name ?? id} title={ITEMS[id]?.name ?? id} width="30" height="30" />
-              ))}
-            </span>
-          )}
           {heartsBurst > 0 && (
             <span className="partner__hearts" key={heartsBurst} aria-hidden="true">
               {['❤️', '💖', '❤️', '💕', '❤️'].map((heart, i) => (

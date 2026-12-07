@@ -183,9 +183,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   bond and rest timer; a caught Pokémon starts shy, so it may not always obey at first. Time
   spent in the Box doesn't count as missed visits. Releasing your partner makes the first
   Pokémon in the Box your partner.
-- **What they hold, at a glance** (`screens/PC/BoxPortrait.jsx`) — in the list, and for your
-  partner in the PC Box room too (twice the size, its held items' icons in the room's top-left
-  corner; a partner holding nothing shows its usual animated sprite): each Pokémon in the list
+- **What they hold, at a glance** (`screens/PC/BoxPortrait.jsx`): each Pokémon in the list
   breathes like the Pokédex's cards (each at its own pace) and shows its held item's icon in the
   top-right corner. The form it can turn into stands behind it as a glowing silhouette: its **Mega form**
   (holding its own Mega Stone; purple glow), its **Gigantamax form** (Max Soup; red, bigger),
