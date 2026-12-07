@@ -10,7 +10,7 @@ import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
-import { zFits, zMatches, zMoveFor } from '../../lib/held.js'
+import { megaFits, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
 import { abilityList, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
@@ -149,7 +149,7 @@ function bondOf(partner, dexStats) {
 // The Mega Evolution your partner can do in battle: when it holds its own Mega Stone (and isn't
 // a regional form). { id, name, types, stats } or null.
 function megaOf(partner, item, dexStats) {
-  if (item?.kind !== 'mega' || item.species !== partner.id || partner.form) return null
+  if (!megaFits(item, partner)) return null
   const types = dexStats?.types[item.megaForm]
   const stats = dexStats?.stats[item.megaForm]
   if (!types || !stats) return null
@@ -549,6 +549,8 @@ export default function Adventure({ partner, items }) {
           buzzPhone([200])
           setStatFx({ on: 'partner', up: true })
         }, BOND_BURST)
+        // Ash-Greninja's cry once it's revealed
+        later(() => cry(event.formId, partner.id, { volume: 1.2 }), BOND_BURST + 300)
         later(() => setStatFx(null), BOND_BURST + 900)
         later(() => setBondFx(null), BOND_DURATION + 100)
         break

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import useBag from '../../hooks/useBag.js'
 import { giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite, ALL_ITEMS, takeHeld } from '../../lib/bag.js'
 import { gmaxOf } from '../../lib/gmax.js'
+import { megaFits } from '../../lib/held.js'
 import { partnerName } from '../../lib/partner.js'
 import { sfxGift } from '../../lib/sfx.js'
 
@@ -19,7 +20,7 @@ export default function HeldItem({ partner }) {
   // a Mega Stone only works for its own Pokémon (and not a regional form)
   const note = (id) => {
     const item = ITEMS[id]
-    if (item.kind === 'mega') return item.species === partner.id && !partner.form ? 'Can Mega Evolve!' : `Not for ${name}`
+    if (item.kind === 'mega') return megaFits(item, partner) ? 'Can Mega Evolve!' : `Not for ${name}`
     if (item.effect === 'max-soup') return gmaxOf(partner) ? 'Can Gigantamax! (once per battle, for 3 moves)' : `${name} has no Gigantamax form`
     return item.about.replace(/^Held: /, '')
   }

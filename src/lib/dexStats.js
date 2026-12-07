@@ -7,11 +7,12 @@ import { readCache, writeCache } from './cache.js'
 // data tables (3 small downloads, ≈170 KB) instead of 1025 API calls. Saved in localStorage and
 // refreshed monthly.
 const CSV = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv'
-const KEY = 'dexstats:9'
+const KEY = 'dexstats:10'
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
 // special forms Dexly needs the types, stats and abilities of: Battle Bond Greninja and
-// Ash-Greninja, Rapid Strike Urshifu, Low Key Toxtricity, and the Gigantamax forms
-const SPECIAL_FORM_IDS = new Set([10116, 10117, 10191, 10184, ...GMAX_FORM_IDS])
+// Ash-Greninja, Eternal Flower Floette, Rapid Strike Urshifu, Low Key Toxtricity, and the
+// Gigantamax forms
+const SPECIAL_FORM_IDS = new Set([10061, 10116, 10117, 10191, 10184, ...GMAX_FORM_IDS])
 
 // PokéAPI type ids → names
 const TYPE_IDS = [

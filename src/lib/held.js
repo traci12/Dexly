@@ -360,6 +360,9 @@ const variantOf = (name) => name.match(/ ([XYZ])$/)?.[1] ?? null
 // Eternal Flower form Mega Evolves): only gifts.
 const LEGENDARY_MEGA_SPECIES = new Set([150, 380, 381, 485, 491, 670, 718, 719, 801, 807])
 
+/** Can this Pokémon ({ id, form }) Mega Evolve with this item? (its own stone; not a regional form) */
+export const megaFits = (item, p) => item?.kind === 'mega' && item.species === p?.id && (p.form ?? null) === (item.form ?? null)
+
 export const MEGA_ITEMS = Object.fromEntries(
   MEGA_STONES.map(([id, name, species, form, speciesName]) => [
     id,
@@ -369,6 +372,8 @@ export const MEGA_ITEMS = Object.fromEntries(
       kind: 'mega',
       species,
       megaForm: form,
+      // the form that can use it (Floettite: only Eternal Flower Floette), or null
+      form: species === 670 ? 10061 : null,
       notSold: LEGENDARY_MEGA_SPECIES.has(species),
       about: `Held: ${speciesName} can Mega Evolve into Mega ${speciesName}${variantOf(name) ? ` ${variantOf(name)}` : ''}, once per battle.`,
     },

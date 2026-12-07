@@ -253,7 +253,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   to Mega Evolve into Mega Mewtwo X or Y — **Kubfu (Lv. 30) holding Max Soup, with the Scroll of
   Darkness and the Scroll of Waters** (use either from the PC Box: Darkness → Single Strike Urshifu,
   Waters → Rapid Strike Urshifu) — and, with the code **BATTLEBOND**, a **shiny Greninja
-  (Lv. 50) with Battle Bond** (Water Shuriken, Night Slash, Aerial Ace, Double Team).
+  (Lv. 50) with Battle Bond** (Water Shuriken, Night Slash, Aerial Ace, Double Team); with the code
+  **ETERNALFLOWER**, **Eternal Flower Floette (Lv. 50) holding Floettite** (Light of Ruin,
+  Moonblast, Petal Blizzard, Psychic) — it Mega Evolves into Mega Floette (Floettite works only for
+  Eternal Flower Floette) and, like the games, can't evolve.
 - **Gigantamax** (`lib/gmax.js`): a Pokémon with a Gigantamax form (Venusaur, Charizard,
   Blastoise, Butterfree, Pikachu, Meowth, Machamp, Gengar, Kingler, Lapras, Eevee, Snorlax,
   Garbodor, Melmetal, the Galar starters, Corviknight, Orbeetle, Drednaw, Coalossal, Flapple,
@@ -278,7 +281,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Ash-Greninja's stats (Atk 145, Sp. Atk 153, Speed 132) and a Water Shuriken that's 20 power and
   always hits 3 times. Its scene (`components/BattleBondEffect.jsx`): the field dims, a column of
   water spirals up around Greninja, a giant water shuriken forms on its back and the water bursts
-  to reveal Ash-Greninja; its sound (`sfxBattleBond`): rushing water, a climbing heroic arpeggio,
+  to reveal Ash-Greninja, who then cries out; its sound (`sfxBattleBond`): rushing water, a climbing heroic arpeggio,
   then a splash and a bright chord.
 - **Abilities** (`lib/abilities.js`, from PokéAPI's pokemon_abilities table): every Pokémon you own
   has an ability, shown with what it does on the PC Box card (marked **Hidden ability** when it is).

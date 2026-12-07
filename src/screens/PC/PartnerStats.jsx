@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { hpAt, statAt } from '../../lib/battle.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { ITEMS } from '../../lib/bag.js'
+import { megaFits } from '../../lib/held.js'
 import { typeStyle } from '../../lib/types.js'
 
 const LABELS = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed']
@@ -32,7 +33,7 @@ export default function PartnerStats({ partner }) {
   const base = dexStats?.stats[look] ?? dexStats?.stats[partner.id]
   if (!base) return null
   const item = partner.held ? ITEMS[partner.held] : null
-  const megaId = item?.kind === 'mega' && item.species === partner.id && !partner.form ? item.megaForm : null
+  const megaId = megaFits(item, partner) ? item.megaForm : null
   const megaBase = megaId ? dexStats.stats[megaId] : null
   const shown = showMega && megaBase ? megaBase : base
   const types = (showMega && megaId ? dexStats.types[megaId] : null) ?? dexStats.types[look] ?? dexStats.types[partner.id] ?? []

@@ -64,6 +64,22 @@
       },
       "from": "2026-12-07",
       "until": null
+    },
+    {
+      "id": "eternal-floette-2026",
+      "code": "ETERNALFLOWER",
+      "title": "Eternal Flower Floette with Floettite",
+      "message": "Floette holding the Eternal Flower — and holding its Mega Stone, Floettite! It can Mega Evolve into Mega Floette in battle, and knows its own move, Light of Ruin. Eternal Floette can't evolve.",
+      "pokemon": {
+        "id": 670,
+        "form": 10061,
+        "species": "Floette",
+        "level": 50,
+        "moves": ["light-of-ruin", "moonblast", "petal-blizzard", "psychic"],
+        "held": "floettite"
+      },
+      "from": "2026-12-07",
+      "until": null
     }
   ]
 }
