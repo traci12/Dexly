@@ -121,7 +121,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Trainer, its number of Pokémon and the prize, and **your team** that will battle (My Team, or your
   partner alone if it's empty). In battle your team fights one at a time — and the Pokémon out is
   the one that Mega Evolves, Gigantamaxes, uses its Z-Move, Terastallizes and fights in Strong or
-  Agile Style, with its own held items (its cut-scenes, cries and art):
+  Agile Style, with its own held items (its cut-scenes, cries and art; the shiny sparkle only when
+  the Pokémon out is shiny, with a sparkle as a shiny one is sent out):
   **Pokémon** switches (it takes your turn), and when one faints you choose the next; each side's
   Poké Balls show who's left. No running, no catching, no EXP — but winning pays **a lot of Poké
   Dollars** (₽10,000 + ₽200 per level of the Trainer's Pokémon).

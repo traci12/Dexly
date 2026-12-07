@@ -530,6 +530,8 @@ export default function Adventure({ partner, items }) {
   }, [megaLook])
   // who's fighting: { id (its sprite), speciesId, shiny }
   const fighting = () => activeRef.current ?? { id: look, speciesId: partner.id, shiny: partner.shiny }
+  // is your Pokémon out now shiny? (a Trainer battle: the team member fighting, not your partner)
+  const myShiny = Boolean(shown?.shiny ?? partner.shiny)
   // what it holds (up to 6 items, all working at once)
   const heldItems = heldIds(partner).map((id) => ({ id, ...ITEMS[id] }))
   const holds = (effect) => heldItems.some((i) => i.effect === effect)
@@ -810,6 +812,10 @@ export default function Adventure({ partner, items }) {
     setHp({ partner: 100, wild: 100 })
     activeRef.current = specs[0].display
     setShown(specs[0].display)
+    if (specs[0].display.shiny) {
+      setShinyBurst(roll())
+      later(sfxShiny, 500)
+    }
     setWild(foes[0].display)
     say(`${t.name} sent out ${foes[0].name}! Go, ${specs[0].name}!`)
     later(() => playPokemonCry({ id: foes[0].display.speciesId, form: foes[0].display.form }), 400)
@@ -1031,6 +1037,10 @@ export default function Adventure({ partner, items }) {
         activeRef.current = info
         megaRef.current = info.megaId ?? null
         setShown(info)
+        if (info.shiny) {
+          setShinyBurst(roll())
+          later(sfxShiny, 500)
+        }
         setMegaLook(info.megaId ?? null)
         setGiant(false)
         setTeraOn(info.terastal ?? null)
@@ -1490,8 +1500,8 @@ export default function Adventure({ partner, items }) {
           <StyleCutIn
             key={styleFx.key}
             style={styleFx.style}
-            art={artwork(megaLook ?? shown?.id ?? look, shown?.shiny ?? partner.shiny)}
-            fallback={artwork(shown?.speciesId ?? partner.id, shown?.shiny ?? partner.shiny)}
+            art={artwork(megaLook ?? shown?.id ?? look, myShiny)}
+            fallback={artwork(shown?.speciesId ?? partner.id, myShiny)}
             name={name}
           />
         )}
@@ -1499,7 +1509,7 @@ export default function Adventure({ partner, items }) {
         {gmaxFx && <GigantamaxEffect playKey={gmaxFx.key} ending={gmaxFx.ending} />}
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
         {bondFx && <BattleBondEffect playKey={bondFx} />}
-        {(wild?.shiny || partner.shiny) && <ShinySparkles burstKey={shinyBurst} />}
+        {(wild?.shiny || myShiny) && <ShinySparkles burstKey={shinyBurst} />}
         {megaFx && <MegaEvolveEffect playKey={megaFx.key} icon={megaFx.stone ? itemSprite(megaFx.stone) : null} />}
 
         {resting && !busy && (
@@ -1611,8 +1621,8 @@ export default function Adventure({ partner, items }) {
         ) : (
           <img
             key={megaLook ?? shown?.id ?? look}
-            className={`field__partner${cond.partner === 'frz' ? ' is-frozen' : ''}${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
-            src={back(megaLook ?? shown?.id ?? look, shown?.shiny ?? partner.shiny)}
+            className={`field__partner${cond.partner === 'frz' ? ' is-frozen' : ''}${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${myShiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            src={back(megaLook ?? shown?.id ?? look, myShiny)}
             onLoad={onSprite('partner')}
             style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, shown?.speciesId ?? partner.id, true))}
             alt={shown?.name ?? name}
@@ -1622,8 +1632,8 @@ export default function Adventure({ partner, items }) {
               // no animated back sprite (some Gigantamax forms): the still one; then the front
               const id = megaLook ?? shown?.id ?? look
               const src = event.currentTarget.src
-              if (src.includes('/showdown/back/')) event.currentTarget.src = `${SPRITES}/back/${partner.shiny ? 'shiny/' : ''}${id}.png`
-              else if (src.includes('/back/')) event.currentTarget.src = front(id, partner.shiny)
+              if (src.includes('/showdown/back/')) event.currentTarget.src = `${SPRITES}/back/${myShiny ? 'shiny/' : ''}${id}.png`
+              else if (src.includes('/back/')) event.currentTarget.src = front(id, myShiny)
             }}
           />
         )}
