@@ -128,8 +128,16 @@ const HEALS = ['potion', 'super-potion', 'hyper-potion']
 const BALLS = ['poke-ball', 'great-ball', 'ultra-ball']
 
 // a hint on each move button: how well it works on the wild Pokémon
-const EFFECT_HINT = (m) =>
-  m === 0 ? ['✕ No effect', 'is-none', 'No effect'] : m >= 2 ? ['▲ Super', 'is-super', 'Super effective'] : m < 1 ? ['▼ Weak', 'is-weak', 'Not very effective'] : null
+// (on every attacking move: Super effective / Effective / Not very effective / No effect)
+const EFFECT_HINT = (m, move) => {
+  if (move && (move.category === 'status' || !move.power)) return null
+  if (m === 0) return ['✕ No effect', 'is-none', 'No effect']
+  if (m >= 4) return ['▲ Super effective ×4', 'is-super', 'Super effective, four times the damage']
+  if (m >= 2) return ['▲ Super effective', 'is-super', 'Super effective']
+  if (m <= 0.25) return ['▼ Not very effective ×¼', 'is-weak', 'Not very effective, a quarter of the damage']
+  if (m < 1) return ['▼ Not very effective', 'is-weak', 'Not very effective']
+  return ['Effective', 'is-normal', 'Effective']
+}
 
 // A move at a glance: name, type, power / status, PP
 function MoveCard({ move, isNew = false }) {
@@ -829,7 +837,7 @@ export default function Adventure({ partner, items }) {
             // in Z mode, moves of the Z-Crystal's type show their Z-Move; the others wait
             const zReady = zArmed && canZ(fight, base)
             const move = zReady ? { ...zMoveOf(base), ppLeft: base.ppLeft, pp: base.pp } : base
-            const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []))
+            const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []), move)
             const outOfPp = move.ppLeft === 0
             return (
               <button
@@ -851,12 +859,12 @@ export default function Adventure({ partner, items }) {
                   <span className={`move__pp${outOfPp ? ' is-out' : ''}`}>
                     PP {move.ppLeft}/{move.pp}
                   </span>
-                  {hint && (
-                    <span className={`move__hint ${hint[1]}`} aria-hidden="true">
-                      {hint[0]}
-                    </span>
-                  )}
                 </span>
+                {hint && (
+                  <span className={`move__hint ${hint[1]}`} aria-hidden="true">
+                    {hint[0]}
+                  </span>
+                )}
               </button>
             )
           })}

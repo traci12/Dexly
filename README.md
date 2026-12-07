@@ -116,8 +116,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   physical (orange burst: Attack vs Defense), special (blue rings: Sp. Atk vs Sp. Def) or status
   (grey swirl) — on the battle buttons, new-move cards, the PC Box move list and the Pokédex.
 - **Choose your moves:** battles are turn by turn (`lib/battle.js`). Each turn you pick one of
-  your partner's 4 moves — each button shows its type, power, PP and whether it's super
-  effective, weak or has no effect on the wild Pokémon — or try to Run (always works if you're
+  your partner's 4 moves — each button shows its type, physical/special, power, PP and how well it works on the wild
+  Pokémon: **Super effective** (×2, or ×4), **Effective**, **Not very effective** (×½, or ×¼) or
+  **No effect** — or try to Run (always works if you're
   faster, otherwise likelier with every try). The wild Pokémon fights back with its own real
   moves. Turn order follows priority then Speed; damage uses the games' formula (Attack vs
   Defense for physical moves, Sp. Atk vs Sp. Def for special ones, same-type bonus, type
