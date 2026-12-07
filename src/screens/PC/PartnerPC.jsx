@@ -4,6 +4,7 @@ import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import Adventure from './Adventure.jsx'
 import EvolveItems, { EvolveSceneHost } from './EvolveItems.jsx'
+import BoxPortrait from './BoxPortrait.jsx'
 import HeldItem from './HeldItem.jsx'
 import PartnerAbility from './PartnerAbility.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
@@ -499,7 +500,7 @@ function CaughtList() {
         <ul className="caught__list">
           {box.map((p, i) => (
             <li key={`${p.id}-${i}`} className="caught-card">
-              <img src={still(p.form ?? p.id, p.shiny)} alt="" width="96" height="96" loading="lazy" />
+              <BoxPortrait p={p} />
               <b>
                 {partnerName(p)}
                 {p.shiny && (

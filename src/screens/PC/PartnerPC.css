@@ -3678,3 +3678,270 @@
     animation-duration: 1ms;
   }
 }
+
+/* ---------- PC Box list: a Pokémon's picture with what it holds (BoxPortrait.jsx) ---------- */
+.box-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 88px;
+}
+
+.box-art > *,
+.box-art__body > * {
+  grid-area: 1 / 1;
+}
+
+.box-art__body {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  /* it breathes like the Pokédex's cards, each at its own pace */
+  transform-origin: 50% 94%;
+  animation: art-breathe var(--breathe-dur, 2.4s) ease-in-out var(--breathe-delay, 0s) infinite;
+}
+
+.caught-card .box-art__img {
+  position: relative;
+  z-index: 1;
+  width: 80px;
+  height: 80px;
+  image-rendering: pixelated;
+}
+
+/* the held item's icon */
+.caught-card .box-art__held {
+  position: absolute;
+  right: -2px;
+  bottom: 0;
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  padding: 1px;
+  border: 2px solid #3b0a10;
+  border-radius: 50%;
+  background: #fffdf3;
+  box-shadow: 0 2px 0 #3b0a10;
+  image-rendering: pixelated;
+}
+
+/* The form it can turn into: a silhouette behind it, a little bigger, glowing at the edge */
+.caught-card .box-art__ghost {
+  width: 80px;
+  height: 80px;
+  image-rendering: pixelated;
+  transform: translate(10px, -8px) scale(1.18);
+  transform-origin: 50% 90%;
+  filter: brightness(0) drop-shadow(0 0 2px var(--ghost-glow, #fff)) drop-shadow(0 0 5px var(--ghost-glow, #fff));
+  opacity: 0.6;
+  animation: ghost-pulse 3.2s ease-in-out infinite;
+}
+
+.box-art__ghost.is-mega {
+  --ghost-glow: #c77dff;
+}
+
+.box-art__ghost.is-gmax {
+  --ghost-glow: #ff2d55;
+  transform: translate(8px, -12px) scale(1.4);
+}
+
+.box-art__ghost.is-bond {
+  --ghost-glow: #4cc3ff;
+}
+
+.box-art__ghost.is-tera {
+  --ghost-glow: #ffe27a;
+  animation: ghost-pulse 3.2s ease-in-out infinite, ghost-rainbow 4s linear infinite;
+}
+
+.box-art__ghost.is-mask-wellspring-mask {
+  --ghost-glow: #2f80ed;
+}
+
+.box-art__ghost.is-mask-hearthflame-mask {
+  --ghost-glow: #e8572a;
+}
+
+.box-art__ghost.is-mask-cornerstone-mask {
+  --ghost-glow: #ad9e69;
+}
+
+@keyframes ghost-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes ghost-rainbow {
+  0% {
+    --ghost-glow: #ff5d8f;
+  }
+  25% {
+    --ghost-glow: #ffb13b;
+  }
+  50% {
+    --ghost-glow: #5be37a;
+  }
+  75% {
+    --ghost-glow: #4cc3ff;
+  }
+  100% {
+    --ghost-glow: #ff5d8f;
+  }
+}
+
+@property --ghost-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fff;
+}
+
+/* A Z-Crystal: a Super Saiyan aura in the crystal's type colour — its body's outline blazing
+   upward, flame tongues licking up around it and sparks rising */
+.box-art__aura {
+  position: absolute;
+  inset: -6px -4px 2px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.box-art__aura-glow {
+  position: absolute;
+  inset: 6px 4px -2px;
+  background: var(--aura);
+  -webkit-mask: var(--aura-mask) center / 80px 80px no-repeat;
+  mask: var(--aura-mask) center / 80px 80px no-repeat;
+  filter: blur(3px) brightness(1.2);
+  transform-origin: 50% 100%;
+  animation: aura-blaze 0.36s ease-in-out infinite alternate;
+}
+
+.box-art__flame {
+  position: absolute;
+  bottom: 6px;
+  left: calc(12% + var(--i) * 11%);
+  width: 16px;
+  height: 46px;
+  border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%;
+  background: linear-gradient(0deg, var(--aura) 10%, color-mix(in srgb, var(--aura) 40%, #fff) 70%, transparent);
+  opacity: 0.7;
+  filter: blur(2px);
+  transform-origin: 50% 100%;
+  animation: aura-flame calc(0.42s + var(--i) * 0.05s) ease-in-out calc(var(--i) * -0.13s) infinite alternate;
+}
+
+.box-art__flame:nth-child(odd) {
+  height: 60px;
+}
+
+.box-art__spark {
+  position: absolute;
+  bottom: 10px;
+  left: calc(18% + var(--i) * 16%);
+  width: 3px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--aura);
+  box-shadow: 0 0 4px 1px var(--aura), inset 0 0 0 1px rgb(255 255 255 / 0.7);
+  opacity: 0;
+  animation: aura-spark calc(0.9s + var(--i) * 0.17s) linear calc(var(--i) * -0.31s) infinite;
+}
+
+.has-aura .box-art__img {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px var(--aura));
+}
+
+@keyframes aura-blaze {
+  from {
+    opacity: 0.75;
+    transform: scale(1.12, 1.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.2, 1.34);
+  }
+}
+
+@keyframes aura-flame {
+  from {
+    transform: scaleY(0.7) skewX(-6deg);
+  }
+  to {
+    transform: scaleY(1.15) skewX(6deg);
+  }
+}
+
+@keyframes aura-spark {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-70px);
+  }
+}
+
+/* The Seed of Mastery: an old-film look like Strong / Agile Style's cut-in */
+.box-art.is-vintage {
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at center, #efe1bf 40%, #c9b088 100%);
+  box-shadow: inset 0 0 14px rgb(40 20 0 / 0.55);
+}
+
+.box-art.is-vintage .box-art__img {
+  filter: sepia(0.95) contrast(1.15) brightness(0.92) saturate(0.8);
+}
+
+.box-art.is-vintage .box-art__body {
+  animation:
+    art-breathe var(--breathe-dur, 2.4s) ease-in-out var(--breathe-delay, 0s) infinite,
+    film-jitter 0.5s steps(2) infinite;
+}
+
+.box-art__film {
+  position: absolute;
+  inset: -10px;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, transparent 50%, rgb(20 10 0 / 0.55) 100%),
+    linear-gradient(90deg, transparent 27%, rgb(255 245 220 / 0.5) 27.4%, transparent 27.8%),
+    linear-gradient(90deg, transparent 68%, rgb(30 20 10 / 0.4) 68.3%, transparent 68.6%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  animation: cutin-grain 0.24s steps(3) infinite, cutin-flicker 0.18s steps(2) infinite, film-scratch 1.7s steps(6) infinite;
+}
+
+@keyframes film-jitter {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -0.5px;
+  }
+}
+
+@keyframes film-scratch {
+  0% {
+    background-position: 0 0, 0 0, 0 0, 0 0;
+  }
+  50% {
+    background-position: 0 0, 14px 0, -10px 0, 40px 20px;
+  }
+  100% {
+    background-position: 0 0, -8px 0, 6px 0, 80px 40px;
+  }
+}

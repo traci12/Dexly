@@ -775,6 +775,8 @@ export function resolveTurn(state, action, random = Math.random) {
       (effect(user) === 'wise-glasses' && !physical ? 1.1 : 1) *
       (effect(user) === 'expert-belt' && m >= 2 ? 1.2 : 1) *
       (effect(user) === 'life-orb' ? 1.3 : 1) *
+      // Ogerpon's masks
+      (effect(user) === 'mask' ? 1.2 : 1) *
       // a Mega Evolved Pokémon's Plus Moves
       (move.plus ? PLUS_BOOST : 1) *
       // burned: its physical moves do half damage (not with Guts)

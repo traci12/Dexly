@@ -141,7 +141,20 @@ export const HELD_ITEMS = {
     effect: 'amulet-coin',
     about: 'Held: double prize money from wins.',
   },
+  // Ogerpon's masks: worn by Ogerpon, its moves are 20% stronger (does nothing for others)
+  ...Object.fromEntries(
+    [
+      ['wellspring-mask', 'Wellspring Mask', 10273],
+      ['hearthflame-mask', 'Hearthflame Mask', 10274],
+      ['cornerstone-mask', 'Cornerstone Mask', 10275],
+    ].map(([id, name, form]) => [
+      id,
+      { name, price: 10000, kind: 'held', effect: 'mask', maskForm: form, about: 'Held by Ogerpon: its moves are 20% stronger.' },
+    ]),
+  ),
 }
+
+export const OGERPON = 1017
 
 // ---------- Z-Moves ----------
 

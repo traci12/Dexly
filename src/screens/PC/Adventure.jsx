@@ -12,7 +12,7 @@ import { battleExp, createBattle, effectiveness, enterBattle, PLUS_BOOST, resolv
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
-import { megaFits, zFits, zMatches, zMoveFor } from '../../lib/held.js'
+import { megaFits, OGERPON, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
 import { abilityAt, abilityList, abilityName, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
@@ -543,7 +543,12 @@ export default function Adventure({ partner, items }) {
         stats: partnerStats,
         moves: myMoves?.length ? myMoves : basicMoves(partnerTypes),
         // an exclusive Z-Crystal (Pikashunium Z) does nothing unless its own Pokémon holds it
-        item: heldItem?.zType && !zFits(heldItem, partner.id, partner.form) ? { ...heldItem, zType: null } : heldItem,
+        item:
+          heldItem?.zType && !zFits(heldItem, partner.id, partner.form)
+            ? { ...heldItem, zType: null }
+            : heldItem?.effect === 'mask' && partner.id !== OGERPON
+              ? { ...heldItem, effect: null } // (only Ogerpon can wear its masks)
+              : heldItem,
         mega: megaOf(partner, heldItem, dexStats),
         bond: bondOf(partner, dexStats),
         gmax: heldItem?.effect === 'max-soup' ? gmaxOf(partner) : null,
