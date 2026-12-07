@@ -3945,3 +3945,106 @@
     background-position: 0 0, -8px 0, 6px 0, 80px 40px;
   }
 }
+
+/* A Tera Shard (no Tera form to show): its Tera Jewel crown floats above it, a silhouette in the
+   Tera Type's colour */
+.box-art__crown {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  background: var(--crown-color);
+  -webkit-mask: var(--crown-mask) center / contain no-repeat;
+  mask: var(--crown-mask) center / contain no-repeat;
+  filter: drop-shadow(0 0 3px var(--crown-glow)) drop-shadow(0 0 6px var(--crown-glow));
+  opacity: 0.85;
+  animation: crown-float 2.6s ease-in-out infinite;
+}
+
+@keyframes crown-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(-3px);
+    opacity: 0.95;
+  }
+}
+
+/* The Seed of Mastery: Strong Style and Agile Style take turns — the label swaps, and the
+   Pokémon glows red (Strong) or leaves blue afterimages (Agile) */
+.box-art__styles {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  height: 18px;
+  pointer-events: none;
+}
+
+.box-art__styles span {
+  position: absolute;
+  inset: 0 6px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 400 0.72rem/1 'Lilita One', system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
+  clip-path: polygon(4% 10%, 100% 0, 96% 90%, 0 100%);
+  opacity: 0;
+  animation: style-swap 4s infinite;
+}
+
+.box-art__styles .is-strong {
+  background: linear-gradient(90deg, transparent, #b3121c 12%, #d7262e 50%, #b3121c 88%, transparent);
+}
+
+.box-art__styles .is-agile {
+  background: linear-gradient(90deg, transparent, #135e9e 12%, #1f8ae0 50%, #135e9e 88%, transparent);
+  animation-delay: -2s;
+}
+
+@keyframes style-swap {
+  0% {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+  8%,
+  44% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  52%,
+  100% {
+    opacity: 0;
+    transform: translateX(20%);
+  }
+}
+
+.box-art.is-vintage .box-art__img {
+  animation: style-glow 4s infinite;
+}
+
+@keyframes style-glow {
+  0%,
+  44% {
+    filter: sepia(0.95) contrast(1.15) brightness(0.92) saturate(0.8) drop-shadow(0 0 3px #ff4a2a)
+      drop-shadow(0 0 6px rgb(255 74 42 / 0.6));
+  }
+  50%,
+  94% {
+    filter: sepia(0.95) contrast(1.15) brightness(0.92) saturate(0.8) drop-shadow(-6px 0 0 rgb(95 200 255 / 0.5))
+      drop-shadow(-12px 0 0 rgb(95 200 255 / 0.25));
+  }
+  100% {
+    filter: sepia(0.95) contrast(1.15) brightness(0.92) saturate(0.8) drop-shadow(0 0 3px #ff4a2a)
+      drop-shadow(0 0 6px rgb(255 74 42 / 0.6));
+  }
+}
