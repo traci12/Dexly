@@ -84,14 +84,15 @@ function savedRegion() {
   return regionById(saved).id
 }
 
-// Battle sprites are sized by the Pokémon's real height (PokéAPI), so sizes stay true to each
-// other: a gentle curve from small (Pidgey) to big (Onix, capped). Yours is closer, so bigger;
-// a big one may be cut off at the field's edge, like in the games.
+// Battle sprites are sized by the Pokémon's real height (PokéAPI): 70px per metre, so sizes are
+// true to each other — Pidgey (0.3 m) is small, Charizard (1.7 m) big, Onix (8.8 m) huge (capped
+// to fit). Tiny ones still show at least 20px. Yours is closer to the camera, so 1.35× bigger.
+const PX_PER_METRE = 70
 function spriteHeight(heights, id, near) {
   const dm = heights?.[id]
   if (!dm) return null
-  const px = 40 + 48 * Math.sqrt(dm / 10)
-  return Math.round(near ? Math.min(230, px * 1.35) : Math.min(150, px))
+  const px = Math.max(20, (dm / 10) * PX_PER_METRE) * (near ? 1.35 : 1)
+  return Math.round(Math.min(near ? 240 : 160, px))
 }
 const sizeStyle = (height) => (height ? { height: `${height}px`, width: 'auto', scale: 1 } : undefined)
 
