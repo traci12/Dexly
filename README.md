@@ -412,6 +412,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   battle — it transforms into its Terastal Form (with that form's stats; crystal scene and its cry),
   stays in it if it switches out and back in, and goes back to normal after the battle. A Trainer's
   Terapagos does it too.
+- **Sending out your Pokémon** (`components/SendOutEffect.jsx`, throw sprite `src/assets/throw.png`):
+  when a wild or Trainer battle starts, and whenever you switch Pokémon in a Trainer battle, you
+  (seen from behind, on your platform) wind up and throw its Poké Ball — the ball it was caught in —
+  which arcs onto the field and bursts open in a white flash, ring and sparks; your Pokémon pops
+  out of the light, cries, and you step aside (`sfxSendOut`: whoosh, click, burst).
 - **Form cries** (`playPokemonCry` in `lib/cry.js`): your Pokémon, wild Pokémon and gifts cry with
   their form's own cry when it has one — Partner Pikachu's "Pika pika!", regional forms' — else
   their species'.

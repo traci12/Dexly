@@ -1,0 +1,180 @@
+/* Sending out your Pokémon (see SendOutEffect.jsx). Timeline (1.1 s):
+   0–450 ms the throw (5 frames) · 330–750 ms the ball arcs onto your platform ·
+   750 ms it bursts open — flash, ring, sparks — and the Pokémon pops out · 650–1100 ms you step away */
+.send-out {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.send-out__trainer {
+  position: absolute;
+  left: calc(50% - 185px);
+  bottom: 10px;
+  width: 193px;
+  height: 154px;
+  background-repeat: no-repeat;
+  background-size: 500% 100%;
+  image-rendering: pixelated;
+  animation:
+    send-out-frames 450ms steps(4, jump-none) both,
+    send-out-leave 450ms 600ms ease-in forwards;
+}
+
+@keyframes send-out-frames {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@keyframes send-out-leave {
+  to {
+    opacity: 0;
+    transform: translateX(-160px);
+  }
+}
+
+/* the ball: from your hand, up in an arc, down onto your platform */
+.send-out__ball,
+.send-out__flash,
+.send-out__ring,
+.send-out__spark {
+  position: absolute;
+  left: calc(50% - 90px);
+  bottom: 74px;
+}
+
+.send-out__ball {
+  width: 30px;
+  height: 30px;
+  margin: 0 0 -15px -15px;
+  image-rendering: pixelated;
+  opacity: 0;
+  animation: send-out-ball 420ms 330ms linear forwards;
+}
+
+@keyframes send-out-ball {
+  0% {
+    opacity: 1;
+    transform: translate(76px, -46px) rotate(0deg) scale(0.8);
+  }
+  45% {
+    transform: translate(40px, -125px) rotate(-300deg) scale(1);
+  }
+  92% {
+    opacity: 1;
+    transform: translate(0, -4px) rotate(-640deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-720deg) scale(1.3);
+  }
+}
+
+/* it bursts open: a white flash, a ring of light, sparks */
+.send-out__flash {
+  width: 120px;
+  height: 120px;
+  margin: 0 0 -60px -60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, rgb(255 255 255 / 0.85) 45%, rgb(255 236 150 / 0.4) 62%, transparent 72%);
+  opacity: 0;
+  animation: send-out-flash 480ms 740ms ease-out forwards;
+}
+
+@keyframes send-out-flash {
+  0% {
+    opacity: 1;
+    transform: scale(0.15);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+.send-out__ring {
+  width: 80px;
+  height: 80px;
+  margin: 0 0 -40px -40px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px #ffe873,
+    inset 0 0 8px #ffe873;
+  opacity: 0;
+  animation: send-out-ring 520ms 760ms ease-out forwards;
+}
+
+@keyframes send-out-ring {
+  0% {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+.send-out__spark {
+  width: 8px;
+  height: 8px;
+  margin: 0 0 -4px -4px;
+  background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 3px #ffd43b);
+  opacity: 0;
+  animation: send-out-spark 560ms 760ms ease-out forwards;
+}
+
+@keyframes send-out-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(6px) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(70px) scale(1.4);
+  }
+}
+
+/* your Pokémon: hidden in its ball, then out of the light */
+.field .field__partner.is-sending {
+  animation: send-out-pokemon 1100ms ease-out both;
+}
+
+@keyframes send-out-pokemon {
+  0%,
+  68% {
+    opacity: 0;
+    transform: scale(0.1);
+    filter: brightness(0) invert(1);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.12);
+    filter: brightness(0) invert(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .send-out__trainer,
+  .send-out__ball {
+    animation-duration: 1ms;
+  }
+}

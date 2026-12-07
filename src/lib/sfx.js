@@ -818,6 +818,17 @@ export function sfxThrow() {
   tone(ctx, { type: 'triangle', from: 300, to: 1600, at: 0.48, length: 0.35, volume: 0.1 })
 }
 
+/** Go! Sending out a Pokémon: the throw's whoosh, the ball clicking open, a bright burst. */
+export function sfxSendOut() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { at: 0.3, length: 0.3, from: 700, to: 3500, type: 'bandpass', q: 2, volume: 0.16 })
+  tone(ctx, { type: 'square', from: 2000, at: 0.74, length: 0.04, volume: 0.07 })
+  noiseHit(ctx, { at: 0.76, length: 0.3, from: 6000, to: 900, volume: 0.14 })
+  tone(ctx, { type: 'triangle', from: 400, to: 1900, at: 0.76, length: 0.28, volume: 0.12 })
+  for (const [i, f] of [1568, 2093, 2637].entries()) tone(ctx, { type: 'sine', from: f, at: 0.86 + i * 0.06, length: 0.12, volume: 0.05 })
+}
+
 /** The ball wobbles: a soft clunk. */
 export function sfxBallShake() {
   const ctx = out()

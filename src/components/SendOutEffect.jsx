@@ -1,0 +1,20 @@
+import throwStrip from '../assets/throw.png'
+import { itemSprite } from '../lib/bag.js'
+import './SendOutEffect.css'
+
+// Sending out your Pokémon: you (from behind) wind up and throw its Poké Ball, which arcs onto the
+// field and bursts open in a flash — the Pokémon pops out of the light (`.field__partner.is-sending`).
+// The 5-frame throw is `src/assets/throw.png` (175 × 140 per frame).
+export default function SendOutEffect({ playKey, ball = 'poke-ball' }) {
+  return (
+    <div key={playKey} className="send-out" aria-hidden="true">
+      <div className="send-out__trainer" style={{ backgroundImage: `url(${throwStrip})` }} />
+      <img className="send-out__ball" src={itemSprite(ball)} alt="" />
+      <span className="send-out__flash" />
+      <span className="send-out__ring" />
+      {Array.from({ length: 8 }, (_, i) => (
+        <span key={i} className="send-out__spark" style={{ '--a': `${i * 45}deg` }} />
+      ))}
+    </div>
+  )
+}

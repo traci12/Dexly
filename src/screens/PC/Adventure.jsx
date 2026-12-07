@@ -64,6 +64,7 @@ import {
   sfxBreakFree,
   sfxCaught,
   sfxThrow,
+  sfxSendOut,
   sfxMove,
   sfxZMove,
   sfxZPower,
@@ -99,6 +100,7 @@ import GigantamaxEffect, { DynamaxSky, GMAX_BURST, GMAX_DURATION, GMAX_END_DURAT
 import GMaxMoveEffect, { MAX_LENGTH, MAX_STRIKE } from '../../components/GMaxMoveEffect.jsx'
 import BattleBondEffect, { BOND_BURST, BOND_DURATION } from '../../components/BattleBondEffect.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
+import SendOutEffect from '../../components/SendOutEffect.jsx'
 import StatusEffects from '../../components/StatusEffects.jsx'
 import { STATUS_LABEL } from '../../lib/conditions.js'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
@@ -434,6 +436,7 @@ export default function Adventure({ partner, items }) {
   const [giant, setGiant] = useState(false) // your partner is Gigantamaxed (shown huge)
   const [maxFx, setMaxFx] = useState(null) // a Max Move's animation: { anim, by, key }
   const [shinyBurst, setShinyBurst] = useState(null) // a shiny just appeared (a key)
+  const [sendOut, setSendOut] = useState(null) // you're throwing your Pokémon's ball: { key, ball }
   const [moveFx, setMoveFx] = useState(null) // { anim, by, key, quake }: a move's animation
   const [lunge, setLunge] = useState(null) // who's lunging at the other
   const [zEffect, setZEffect] = useState(null) // { type, key }: the Z-Move's own animation
@@ -489,6 +492,13 @@ export default function Adventure({ partner, items }) {
   const regionName = regionById(region).name
   const say = (text, voice = true) => setLine({ text, voice })
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
+  // Go! You throw your Pokémon's ball (SendOutEffect); it pops out ~750 ms later
+  const throwOut = (ball) => {
+    const key = roll()
+    setSendOut({ key, ball: ball ?? 'poke-ball' })
+    sfxSendOut()
+    later(() => setSendOut((now) => (now?.key === key ? null : now)), 1150)
+  }
 
   useEffect(() => {
     let alive = true
@@ -812,9 +822,10 @@ export default function Adventure({ partner, items }) {
     setHp({ partner: 100, wild: 100 })
     activeRef.current = specs[0].display
     setShown(specs[0].display)
+    throwOut(specs[0].display.ball)
     if (specs[0].display.shiny) {
-      setShinyBurst(roll())
-      later(sfxShiny, 500)
+      later(() => setShinyBurst(roll()), 800)
+      later(sfxShiny, 900)
     }
     setWild(foes[0].display)
     say(`${t.name} sent out ${foes[0].name}! Go, ${specs[0].name}!`)
@@ -925,9 +936,10 @@ export default function Adventure({ partner, items }) {
     setTeraOn(null)
     setMegaLook(null)
     setGiant(false)
+    throwOut(ballOf(partner))
     if (partner.shiny) {
-      setShinyBurst(roll())
-      later(sfxShiny, 500)
+      later(() => setShinyBurst(roll()), 800)
+      later(sfxShiny, 900)
     }
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     // Tera Shift (Terapagos): it transforms into its Terastal Form as the battle starts; then
@@ -935,8 +947,8 @@ export default function Adventure({ partner, items }) {
     const shifted = teraShift(start)
     const entered = enterBattle(shifted.battle)
     const opening = [...shifted.events, ...entered.events]
-    if (opening.length) later(() => setFight(entered.battle), 900)
-    let at = 900
+    if (opening.length) later(() => setFight(entered.battle), 1200)
+    let at = 1200
     for (const event of opening) {
       later(() => showEvent(event), at)
       at += eventDelay(event)
@@ -946,13 +958,15 @@ export default function Adventure({ partner, items }) {
         setActing(false)
         say(`What will ${name} do?`)
       },
-      opening.length ? at : 700,
+      opening.length ? at : 1200,
     )
   }
 
   // How long one thing that happened in a turn takes to show
   const eventDelay = (event) =>
-    event.kind === 'mega'
+    event.kind === 'switch' && event.sendOut === 'partner'
+      ? Math.max(1500, eventMs(event.text))
+      : event.kind === 'mega'
       ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
       : event.kind === 'gmax'
       ? Math.max(GMAX_DURATION + 400, eventMs(event.text))
@@ -1037,14 +1051,16 @@ export default function Adventure({ partner, items }) {
         activeRef.current = info
         megaRef.current = info.megaId ?? null
         setShown(info)
+        throwOut(info.ball)
         if (info.shiny) {
-          setShinyBurst(roll())
-          later(sfxShiny, 500)
+          later(() => setShinyBurst(roll()), 800)
+          later(sfxShiny, 900)
         }
         setMegaLook(info.megaId ?? null)
         setGiant(false)
         setTeraOn(info.terastal ?? null)
-        later(() => cry(info.megaId ?? info.id, info.speciesId), 250)
+        later(() => cry(info.megaId ?? info.id, info.speciesId), 850)
+        return
       } else {
         setWild(info)
         setWildLook(info.megaId ?? null)
@@ -1510,6 +1526,7 @@ export default function Adventure({ partner, items }) {
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
         {bondFx && <BattleBondEffect playKey={bondFx} />}
         {(wild?.shiny || myShiny) && <ShinySparkles burstKey={shinyBurst} />}
+        {sendOut && <SendOutEffect playKey={sendOut.key} ball={sendOut.ball} />}
         {megaFx && <MegaEvolveEffect playKey={megaFx.key} icon={megaFx.stone ? itemSprite(megaFx.stone) : null} />}
 
         {resting && !busy && (
@@ -1621,7 +1638,7 @@ export default function Adventure({ partner, items }) {
         ) : (
           <img
             key={megaLook ?? shown?.id ?? look}
-            className={`field__partner${cond.partner === 'frz' ? ' is-frozen' : ''}${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${myShiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            className={`field__partner${cond.partner === 'frz' ? ' is-frozen' : ''}${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${sendOut ? ' is-sending' : ''}${myShiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(megaLook ?? shown?.id ?? look, myShiny)}
             onLoad={onSprite('partner')}
             style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, shown?.speciesId ?? partner.id, true))}
