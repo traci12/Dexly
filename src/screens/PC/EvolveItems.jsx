@@ -51,17 +51,20 @@ export default function EvolveItems({ partner }) {
     }
   }, [])
 
-  const items = ALL_ITEMS.filter((id) => EVOLUTION_KINDS.has(ITEMS[id].kind) && bag.items[id])
-  if (!items.length) return null
-
   const yours = [{ where: 'partner', p: partner }, ...box.map((p, i) => ({ where: i, p }))]
-  // (a regional form evolves into its region's form when there is one)
+  // (a regional form evolves into its region's form when there is one; special forms — Pikachu
+  // in a Cap, Partner Eevee… — never evolve)
   const evolutionWith = (item, p) =>
     withForm(
       dexStats,
       ITEMS[item].kind === 'cable' ? tradeEvolution(dexStats, p.id) : itemEvolution(dexStats, p.id, item),
       p.form,
     )
+  // only items one of your Pokémon can use right now (none: the section is hidden)
+  const items = ALL_ITEMS.filter(
+    (id) => EVOLUTION_KINDS.has(ITEMS[id].kind) && bag.items[id] && yours.some(({ p }) => evolutionWith(id, p)),
+  )
+  if (!items.length) return null
 
   const use = (item, where, p, evo) => {
     if (!spendItem(item)) return
@@ -97,23 +100,19 @@ export default function EvolveItems({ partner }) {
               <b>{ITEMS[item].name}</b>
               <small>×{bag.items[item]}</small>
             </span>
-            {able.length ? (
-              able.map(({ where, p, evo }) => (
-                <button
-                  key={`${where}`}
-                  type="button"
-                  className="evo-item__use"
-                  onClick={() => use(item, where, p, evo)}
-                  disabled={Boolean(playing)}
-                >
-                  <img src={front(p.form ?? p.id, p.shiny)} alt="" width="40" height="40" />
-                  {partnerName(p)} → {evo.name}
-                  {where === 'partner' && <small>Partner</small>}
-                </button>
-              ))
-            ) : (
-              <p className="evo-item__none">None of your Pokémon can use it right now.</p>
-            )}
+            {able.map(({ where, p, evo }) => (
+              <button
+                key={`${where}`}
+                type="button"
+                className="evo-item__use"
+                onClick={() => use(item, where, p, evo)}
+                disabled={Boolean(playing)}
+              >
+                <img src={front(p.form ?? p.id, p.shiny)} alt="" width="40" height="40" />
+                {partnerName(p)} → {evo.name}
+                {where === 'partner' && <small>Partner</small>}
+              </button>
+            ))}
           </div>
         )
       })}

@@ -9,7 +9,9 @@ import { readPref, writePref } from './prefs.js'
 
 const URL_ = `${import.meta.env.BASE_URL}mystery-gifts.json`
 
-let state = { received: [], ...readPref('mysterygifts', {}) }
+// received: the ids of gifts received; history: what each was, newest last
+// ({ id, title, on: 'YYYY-MM-DD' or null, pokemon, items })
+let state = { received: [], history: [], ...readPref('mysterygifts', {}) }
 const listeners = new Set()
 
 function save(next) {
@@ -24,13 +26,50 @@ export function subscribeMysteryGifts(listener) {
   return () => listeners.delete(listener)
 }
 
+// what to remember about a received gift
+const summary = (gift, on) => ({
+  id: gift.id,
+  title: gift.title,
+  on,
+  pokemon: gift.pokemon
+    ? {
+        id: gift.pokemon.id,
+        form: gift.pokemon.form ?? null,
+        species: gift.pokemon.species,
+        level: gift.pokemon.level,
+        shiny: Boolean(gift.pokemon.shiny),
+        held: gift.pokemon.held ?? null,
+      }
+    : null,
+  items: gift.items ?? null,
+  money: gift.money ?? 0,
+})
+
+/** Received gifts, newest first (gifts received before the list existed may lack details). */
+export const receivedGifts = () =>
+  [...state.history, ...state.received.filter((id) => !state.history.some((h) => h.id === id)).map((id) => ({ id, title: null, on: null }))].reverse()
+
+// gifts received before the list was kept: fill in what they were from the gift list
+function backfill(gifts) {
+  const missing = state.received.filter((id) => !state.history.some((h) => h.id === id))
+  const found = missing.map((id) => gifts.find((g) => g.id === id)).filter(Boolean)
+  if (found.length) save({ ...state, history: [...found.map((g) => summary(g, null)), ...state.history] })
+}
+
 // every gift out today (code-only ones too)
 async function giftsToday(now) {
   const response = await fetch(`${URL_}?t=${now.getTime()}`, { cache: 'no-store' })
   if (!response.ok) throw new Error(`Mystery Gift: ${response.status}`)
   const { gifts = [] } = await response.json()
+  backfill(gifts)
   const today = dayOf(now)
   return gifts.filter((g) => (!g.from || g.from <= today) && (!g.until || today <= g.until))
+}
+
+/** Fill in details of gifts received before the list was kept (quietly; needs the internet). */
+export function refreshReceived(now = new Date()) {
+  if (state.received.every((id) => state.history.some((h) => h.id === id))) return
+  giftsToday(now).catch(() => {})
 }
 
 /** Connect and get the gifts on offer today (throws if offline). Gifts with a code aren't listed. */
@@ -51,7 +90,7 @@ export async function findCodeGift(code, now = new Date()) {
 export const isReceived = (gift) => state.received.includes(gift.id)
 
 /** Receive a gift: its Pokémon goes to your PC Box, its items to your Bag. Once per gift. */
-export function receiveGift(gift) {
+export function receiveGift(gift, now = new Date()) {
   if (isReceived(gift)) return false
   if (gift.pokemon) {
     addCaught({
@@ -69,6 +108,6 @@ export function receiveGift(gift) {
     })
   }
   if (gift.items || gift.money) receive({ items: gift.items ?? {}, money: gift.money ?? 0 }, 'Mystery Gift')
-  save({ ...state, received: [...state.received, gift.id] })
+  save({ ...state, received: [...state.received, gift.id], history: [...state.history, summary(gift, dayOf(now))] })
   return true
 }

@@ -239,12 +239,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   goes out without an app update; `from`/`until` dates optional). Each gift can be received
   once: a Pokémon goes to the PC Box (marked 🎁, even if you already have one) and items to the
   Bag, with a gift-opening animation (a gift Pokémon can come holding an item: `pokemon.held`).
-  **Get with Code**: type a Mystery Gift code (case, spaces and dashes don't matter) to receive a
+  **Received gifts** lists every gift you've received, newest first: its Pokémon (shiny ✨, level),
+  items and the day you got it. **Get with Code**: type a Mystery Gift code (case, spaces and dashes don't matter) to receive a
   gift that's only for code holders — a gift with a `code` in the JSON isn't listed otherwise.
   Gift Pokémon can be shiny (`pokemon.shiny`) and have a set ability (`pokemon.ability: "hidden"`
   or `pokemon.abilitySlot`). Out now: **Pikachu in a Cap (Lv. 50) holding Pikashunium Z**
   (Thunderbolt, Quick Attack, Iron Tail, Electro Ball). Only the original Pikachu and Eevee
-  evolve: Pikachu in a Cap, Cosplay Pikachu, Partner Pikachu / Eevee and other special forms don't, **Mewtwo
+  evolve: Pikachu in a Cap, Cosplay Pikachu, Partner Pikachu / Eevee and other special forms don't,
+  and evolution items aren't offered for them (the PC Box only lists items one of your Pokémon
+  can use right now), **Mewtwo
   (Lv. 70) with its hidden ability Unnerve, Mewtwonite X and Mewtwonite Y** — give it either stone
   to Mega Evolve into Mega Mewtwo X or Y — and, with the code **BATTLEBOND**, a **shiny Greninja
   (Lv. 50) with Battle Bond** (Water Shuriken, Night Slash, Aerial Ace, Double Team).

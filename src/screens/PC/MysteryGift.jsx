@@ -1,20 +1,34 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import useMysteryGifts from '../../hooks/useMysteryGifts.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
-import { ITEMS, itemSprite } from '../../lib/bag.js'
+import { formatMoney, ITEMS, itemSprite } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
-import { fetchGifts, findCodeGift, isReceived, receiveGift } from '../../lib/mysteryGift.js'
+import { fetchGifts, findCodeGift, isReceived, receivedGifts, receiveGift, refreshReceived } from '../../lib/mysteryGift.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { sfxCaught, sfxGrumble, sfxRadar } from '../../lib/sfx.js'
 
 const art = (id, shiny) => `${SPRITES}/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`
+const still = (p) => `${SPRITES}/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.png`
+// 2026-12-07 → Dec 7, 2026
+const dateLabel = (day) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+// a gift id from before the list was kept, as words (mewtwo-mega-2026 → Mewtwo Mega)
+const fromId = (id) =>
+  id
+    .split('-')
+    .filter((w) => !/^\d+$/.test(w))
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(' ')
 const gifSprite = (p) => `${SPRITES}/other/showdown/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.gif`
 
 /** Mystery Gift (PC tab): connect via the internet and receive special gifts. */
 export default function MysteryGift() {
   useMysteryGifts() // re-render when a gift is received
+  const received = receivedGifts()
+  // gifts received before this list existed: look up what they were
+  useEffect(() => refreshReceived(), [])
   const [status, setStatus] = useState('idle') // idle | connecting | ready | error
   const [gifts, setGifts] = useState([])
   const [opened, setOpened] = useState(null) // the gift being opened
@@ -114,7 +128,7 @@ export default function MysteryGift() {
             id="mystery-code"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="Enter a Mystery Gift code"
+            placeholder="Enter code"
             maxLength={24}
             autoComplete="off"
             autoCapitalize="characters"
@@ -159,6 +173,54 @@ export default function MysteryGift() {
           {!gifts.length && <li className="mystery__none">No gifts right now.</li>}
         </ul>
       )}
+
+      <section className="mystery-received" aria-label="Received gifts">
+        <h3>
+          Received gifts <span>{received.length}</span>
+        </h3>
+        {received.length === 0 ? (
+          <p className="mystery__none">No gifts received yet.</p>
+        ) : (
+          <ul>
+            {received.map((g) => {
+              const items = [...(g.pokemon?.held ? [g.pokemon.held] : []), ...Object.keys(g.items ?? {})]
+              return (
+                <li key={g.id} className="mystery-received__gift">
+                  {g.pokemon ? (
+                    <img className="mystery-received__mon" src={still(g.pokemon)} alt="" width="56" height="56" loading="lazy" />
+                  ) : (
+                    <span className="mystery-received__mon" aria-hidden="true">
+                      🎁
+                    </span>
+                  )}
+                  <span className="mystery-received__text">
+                    <b>{g.title ?? fromId(g.id)}</b>
+                    {g.pokemon && (
+                      <small>
+                        {g.pokemon.species}
+                        {g.pokemon.shiny ? ' ✨' : ''} · Lv. {g.pokemon.level}
+                      </small>
+                    )}
+                    {(items.length > 0 || g.money > 0) && (
+                      <span className="mystery-received__items">
+                        {items.map((id) => (
+                          <span key={id} title={ITEMS[id]?.name}>
+                            <img src={itemSprite(id)} alt="" width="24" height="24" />
+                            {ITEMS[id]?.name ?? id}
+                            {g.items?.[id] > 1 ? ` ×${g.items[id]}` : ''}
+                          </span>
+                        ))}
+                        {g.money > 0 && <span>{formatMoney(g.money)}</span>}
+                      </span>
+                    )}
+                    <small className="mystery-received__on">{g.on ? `Received ${dateLabel(g.on)}` : 'Received'}</small>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
 
       {opened && (
         <div className="mystery-open" role="dialog" aria-label="Gift received" onClick={() => setOpened(null)}>
