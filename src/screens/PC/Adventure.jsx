@@ -15,6 +15,7 @@ import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
+import { loadHeights, savedHeights } from '../../lib/heights.js'
 import { basicMoves, learnOnLevelUp, movesAt } from '../../lib/moves.js'
 import { setBattleMusic } from '../../lib/music.js'
 import {
@@ -78,6 +79,17 @@ function savedRegion() {
   if (typeof saved === 'number') return REGIONS.find((r) => r.gens[0] === saved && !r.extra)?.id ?? 'kanto'
   return regionById(saved).id
 }
+
+// Battle sprites are sized by the Pokémon's real height (PokéAPI), so sizes stay true to each
+// other: a gentle curve from small (Pidgey) to big (Onix, capped). Yours is closer, so bigger;
+// a big one may be cut off at the field's edge, like in the games.
+function spriteHeight(heights, id, near) {
+  const dm = heights?.[id]
+  if (!dm) return null
+  const px = 40 + 48 * Math.sqrt(dm / 10)
+  return Math.round(near ? Math.min(230, px * 1.35) : Math.min(150, px))
+}
+const sizeStyle = (height) => (height ? { height: `${height}px`, width: 'auto', scale: 1 } : undefined)
 
 // a random roll (kept out of render)
 const roll = () => Math.random()
@@ -169,6 +181,7 @@ export default function Adventure({ partner, items }) {
   const [ballFx, setBallFx] = useState(null) // { id, stage: 'throw' | 'shake' | 'caught' | 'break', shake }
   useBox() // re-render when the Box changes (who you've caught)
   const dexProgress = useDexProgress()
+  const [heights, setHeights] = useState(savedHeights)
   const daytime = useTimeOfDay()
   const bag = useBag()
   const wildMoves = useRef(null) // promise of the wild Pokémon's moves
@@ -196,6 +209,17 @@ export default function Adventure({ partner, items }) {
     sfxHeal()
     say(`You used a Revive! ${partnerName(getPartner())} is back on its feet! Ready for another adventure! Bzzt!`)
   }
+
+  // the Pokémon's real heights, for sizing battle sprites
+  useEffect(() => {
+    let alive = true
+    loadHeights()
+      .then((dm) => alive && setHeights(dm))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
 
   // The moves your partner knows (real ones from PokéAPI)
   const myMoves = usePartnerMoves(partner)
@@ -684,6 +708,7 @@ export default function Adventure({ partner, items }) {
               key={wild.shape}
               className={`field__wild${hit === 'wild' ? ' is-hit' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
               src={front(wild.shape)}
+              style={sizeStyle(spriteHeight(heights, wild.item.id, false))}
               alt={wild.name}
               crossOrigin="anonymous"
               onError={(event) => {
@@ -702,6 +727,7 @@ export default function Adventure({ partner, items }) {
             key={shown?.id ?? megaLook ?? look}
             className={`field__partner${hit === 'partner' ? ' is-hit' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(shown?.id ?? megaLook ?? look)}
+            style={sizeStyle(spriteHeight(heights, partner.id, true))}
             alt={shown?.name ?? name}
             crossOrigin="anonymous"
             onError={(event) => {
