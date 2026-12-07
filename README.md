@@ -87,7 +87,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (`lib/partner.js`, `screens/PC/`).
 - **Partner levels & Adventure** (PC → Adventure): your partner starts at Lv. 3 (EXP to the next
   level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
-  Paldea, Hisui) and scan with Rotom's radar: a wild Pokémon from that region appears (Hisui uses
+  Paldea, Hisui) and scan with the **DexNav** (`screens/PC/DexNavScan.jsx`, like Omega Ruby /
+  Alpha Sapphire): the whole field turns into a top-down map of the region — grass, tall grass, a
+  lake, trees and a path in the region's colours (darker at night) — with some of the region's
+  Pokémon wandering about; a magnifying glass with a red reticle searches the map, pauses, and locks
+  onto the one you'll meet (or onto empty grass if there's nothing). Then a wild Pokémon from that
+  region appears (Hisui uses
   the real **Legends: Arceus Hisui Pokédex** — its 242 species from every generation, like Rowlet,
   Cyndaquil, Oshawott, Zorua, Goomy, Hippopotas and the Hisuian newcomers, from PokéAPI's
   pokedex 30) — its level

@@ -6,7 +6,9 @@ import useDexProgress from '../../hooks/useDexProgress.js'
 import useTimeOfDay from '../../hooks/useTimeOfDay.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
-import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
+import { encounterPool, REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
+import { regionalFormOf } from '../../lib/dexStats.js'
+import DexNavScan from './DexNavScan.jsx'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, enterBattle, PLUS_BOOST, resolveTurn, teraShift } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
@@ -340,6 +342,7 @@ export default function Adventure({ partner, items }) {
   const [cond, setCond] = useState({ partner: null, wild: null }) // status conditions shown
   const [statusFx, setStatusFx] = useState(null) // a status burst: { on, kind, key }
   const [abilityFx, setAbilityFx] = useState(null) // an ability's pop-up: { on, name, key }
+  const [dexNav, setDexNav] = useState(null) // scanning: { key, critters, target, path } (DexNavScan)
   const [plusFx, setPlusFx] = useState(null) // a Plus Move's burst (a key)
   const [styleFx, setStyleFx] = useState(null) // the style banner and aura this turn: { style, key }
   const [teraFx, setTeraFx] = useState(null) // the Terastallization scene: { key, type }
@@ -481,8 +484,17 @@ export default function Adventure({ partner, items }) {
     say(`Bzzt! Scanning the area around ${regionName}… zzt… zzt…`)
     // radar pings while scanning
     for (let i = 0; i < 4; i++) later(sfxRadar, i * 600)
+    // what's out there is decided now, so the DexNav's magnifying glass can lock onto it
+    const found = scanForPokemon({ region, partner, items, dexStats, chart, time: daytime })
+    const spot = () => ({ x: 12 + Math.round(roll() * 76), y: 24 + Math.round(roll() * 60) })
+    const pool = encounterPool(region, partner, items, dexStats, daytime).filter((item) => item.id !== found?.item.id)
+    const critters = Array.from({ length: Math.min(4, pool.length) }, () => {
+      const item = pool[Math.floor(roll() * pool.length)]
+      return { id: regionalFormOf(dexStats, item.id, region) ?? item.id, ...spot() }
+    })
+    setDexNav({ key: roll(), critters, target: { id: found?.shape ?? null, ...spot() }, path: [spot(), spot()] })
+    later(() => setDexNav(null), 2400)
     later(() => {
-      const found = scanForPokemon({ region, partner, items, dexStats, chart, time: daytime })
       if (!found) {
         setPhase('nothing')
         say('Zzt… nothing nearby. Let’s scan again!')
@@ -1113,12 +1125,16 @@ export default function Adventure({ partner, items }) {
           </div>
         )}
 
-        {phase === 'scanning' && (
-          <span className="radar" aria-hidden="true">
-            <span className="radar__sweep" />
-            <span className="radar__ring" />
-            <span className="radar__ring" />
-          </span>
+        {phase === 'scanning' && dexNav && (
+          <DexNavScan
+            key={dexNav.key}
+            region={region}
+            regionName={regionName}
+            time={daytime}
+            critters={dexNav.critters}
+            target={dexNav.target}
+            path={dexNav.path}
+          />
         )}
 
         {showWild && (
