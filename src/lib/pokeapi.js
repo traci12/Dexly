@@ -717,7 +717,7 @@ export async function loadAbility(name) {
  * the stat changes it makes (to the user or the target). Saved to IndexedDB.
  */
 export async function loadBattleMove(name) {
-  return cached(`bmove:1:${name}`, async () => {
+  return cached(`bmove:2:${name}`, async () => {
     const move = await getJson(`${API}/move/${name}`)
     return {
       id: name,
@@ -737,6 +737,11 @@ export async function loadBattleMove(name) {
       critRate: move.meta?.crit_rate ?? 0,
       minHits: move.meta?.min_hits ?? null,
       maxHits: move.meta?.max_hits ?? null,
+      // the status condition it causes (paralysis, sleep, freeze, burn, poison, confusion…) and how
+      // often (% — 0 means always, for status moves), and its chance to make the target flinch
+      ailment: move.meta?.ailment?.name ?? null,
+      ailmentChance: move.meta?.ailment_chance ?? 0,
+      flinchChance: move.meta?.flinch_chance ?? 0,
     }
   })
 }

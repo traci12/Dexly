@@ -119,6 +119,14 @@ export const HELD_ITEMS = {
     consumable: true,
     about: 'Held: restores 1/4 of max HP when HP falls to half (used up).',
   },
+  'lum-berry': {
+    name: 'Lum Berry',
+    price: 800,
+    kind: 'held',
+    effect: 'lum',
+    consumable: true,
+    about: 'Held: cures any status condition (burn, poison, paralysis, sleep, freeze, confusion) right away (used up).',
+  },
   'lucky-egg': {
     name: 'Lucky Egg',
     price: 3000,

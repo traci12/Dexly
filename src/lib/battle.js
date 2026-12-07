@@ -1,5 +1,6 @@
 import { maxMoveOf, GMAX_TURNS } from './gmax.js'
 import { AGILE_STYLE, STRONG_STYLE } from './mastery.js'
+import { ALREADY, INFLICTED, statusOf, typeImmune } from './conditions.js'
 import { stabOf, teraMove, teraName } from './tera.js'
 import { zMatches, zMoveFor } from './held.js'
 import { multiplier } from './teamAnalysis.js'
@@ -51,7 +52,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -91,6 +92,12 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     terastal: null, // its Tera Type once Terastallized
     origTypes: null, // its types before it Terastallized
     isTerapagos,
+    ability, // its ability (PokéAPI name, e.g. 'static'), or null — see lib/abilityEffects.js
+    status: null, // brn / psn / tox / par / slp / frz (lib/conditions.js)
+    sleepTurns: 0,
+    toxicN: 0,
+    confused: 0, // turns of confusion left
+    flinch: false,
     mastery, // holds the Seed of Mastery (a Hisuian Pokémon): it can use Strong and Agile Style
     style: null, // 'strong' / 'agile' this turn
     agileBonus: false, // after an Agile Style move: its second move comes next, before the foe
@@ -157,7 +164,7 @@ export function teraShift(state) {
 export const PLUS_BOOST = 1.3
 
 export const hpPct = (f) => Math.max(0, Math.round((f.hp / f.maxHp) * 100))
-const speedOf = (f) => f.stats.speed * stageMult(f.stages.speed)
+const speedOf = (f) => f.stats.speed * stageMult(f.stages.speed) * (f.status === 'par' ? 0.5 : 1)
 
 /** How well a move hits a Pokémon of these types (1 when the type chart isn't loaded). */
 export function effectiveness(chart, move, types) {
@@ -195,6 +202,10 @@ export function chooseWildMove(battle, random = Math.random) {
       return eff === 0 ? 0.05 : 3 * (eff >= 2 ? 1.6 : eff < 1 ? 0.6 : 1)
     }
     if (m.healing) return foe.hp / foe.maxHp < 0.5 ? 2 : 0
+    // a status move: only worth it when it can stick
+    const status = statusOf(m)
+    if (status === 'confusion') return me.confused ? 0 : 0.9
+    if (status) return me.status || typeImmune(status, me.types) ? 0 : 1.1
     const target = selfTargeted(m) ? foe : me
     const useful = m.statChanges.some(({ stat, change }) => Math.abs(target.stages[stat] + Math.sign(change)) <= 6)
     return useful ? 0.8 : 0
@@ -219,7 +230,8 @@ export function resolveTurn(state, action, random = Math.random) {
   const battle = { ...state, me: structuredClone(state.me), foe: structuredClone(state.foe), turn: state.turn + 1 }
   const { me, foe, chart } = battle
   const events = []
-  const push = (event) => events.push({ m: 1, crit: false, hpPartner: hpPct(me), hpWild: hpPct(foe), faint: null, ...event })
+  const push = (event) =>
+    events.push({ m: 1, crit: false, hpPartner: hpPct(me), hpWild: hpPct(foe), faint: null, statusPartner: me.status, statusWild: foe.status, ...event })
 
   const wildIndex = chooseWildMove(battle, random)
   const wildMove = wildIndex >= 0 ? foe.moves[wildIndex] : { ...STRUGGLE }
@@ -237,6 +249,7 @@ export function resolveTurn(state, action, random = Math.random) {
     }
     push({ by: 'partner', kind: 'info', text: 'Can’t escape!' })
     act('wild', wildMove)
+    endOfTurn()
     return { battle, events }
   }
 
@@ -246,7 +259,9 @@ export function resolveTurn(state, action, random = Math.random) {
   if (action.ball) {
     push({ by: 'partner', kind: 'throw', text: `You threw a ${action.ball.name}!` })
     const lowLevel = foe.level < 13 ? (36 - 2 * foe.level) / 10 : 1
-    const a = ((3 * foe.maxHp - 2 * foe.hp) * foe.captureRate * action.ball.bonus * lowLevel) / (3 * foe.maxHp)
+    // asleep or frozen ×2.5; paralyzed, burned or poisoned ×1.5
+    const statusBonus = foe.status === 'slp' || foe.status === 'frz' ? 2.5 : foe.status ? 1.5 : 1
+    const a = ((3 * foe.maxHp - 2 * foe.hp) * foe.captureRate * action.ball.bonus * lowLevel * statusBonus) / (3 * foe.maxHp)
     const shakeChance = Math.min(1, a / 255) ** 0.25
     let checks = 0
     while (checks < 4 && random() < shakeChance) checks += 1
@@ -259,15 +274,32 @@ export function resolveTurn(state, action, random = Math.random) {
     const escapes = ['Oh no! The Pokémon broke free!', 'Aww! It appeared to be caught!', 'Aargh! Almost had it!', 'Gah! It was so close, too!']
     push({ by: 'partner', kind: 'escape', text: escapes[checks] })
     act('wild', wildMove)
+    endOfTurn()
     return { battle, events }
   }
 
   // Use an item from the Bag (a Potion): it takes your turn, then the wild Pokémon moves.
   if (action.item) {
-    const before = me.hp
-    me.hp = Math.min(me.maxHp, me.hp + action.item.heal)
-    push({ by: 'partner', kind: 'heal', text: `You used a ${action.item.name}! ${me.name} got back ${me.hp - before} HP!` })
+    if (action.item.cures) {
+      // status medicine (Full Heal, Antidote…)
+      const cured = action.item.cures.includes(me.status) ? me.status : null
+      const unconfused = action.item.cures.includes('confusion') && me.confused > 0
+      if (cured) me.status = null
+      if (cured === 'slp') me.sleepTurns = 0
+      if (unconfused) me.confused = 0
+      push({
+        by: 'partner',
+        kind: 'cure',
+        statusOn: 'partner',
+        text: `You used a ${action.item.name}! ${cured || unconfused ? `${me.name} is cured!` : 'But it had no effect…'}`,
+      })
+    } else {
+      const before = me.hp
+      me.hp = Math.min(me.maxHp, me.hp + action.item.heal)
+      push({ by: 'partner', kind: 'heal', text: `You used a ${action.item.name}! ${me.name} got back ${me.hp - before} HP!` })
+    }
     act('wild', wildMove)
+    endOfTurn()
     return { battle, events }
   }
 
@@ -411,7 +443,28 @@ export function resolveTurn(state, action, random = Math.random) {
 
   // Leftovers at the end of the turn
   function endOfTurn() {
+    me.flinch = false
+    foe.flinch = false
     if (battle.over) return
+    // burn and poison hurt at the end of each turn
+    for (const [f, by] of [
+      [me, 'wild'],
+      [foe, 'partner'],
+    ]) {
+      if (!['brn', 'psn', 'tox'].includes(f.status) || f.hp <= 0) continue
+      const part = f.status === 'brn' ? 1 / 16 : f.status === 'psn' ? 1 / 8 : Math.min(15, (f.toxicN += 1)) / 16
+      f.hp = Math.max(0, f.hp - Math.max(1, Math.floor(f.maxHp * part)))
+      push({
+        by,
+        kind: 'move',
+        m: 1,
+        recoilOn: f === me ? 'partner' : 'wild',
+        statusTick: f.status,
+        text: `${f.name} is hurt by its ${f.status === 'brn' ? 'burn' : 'poison'}!`,
+      })
+      faintCheck(f, f)
+      if (battle.over) return
+    }
     // a G-Max Move's lingering damage (fire, vines, cannons, rocks, sand, spikes)
     for (const [f, by] of [
       [foe, 'partner'],
@@ -444,7 +497,7 @@ export function resolveTurn(state, action, random = Math.random) {
     doMove(by, move)
     if (move.zMove) return
     const used = events.slice(start).find((e) => e.by === by && e.text?.startsWith(`${user.name} used`))
-    if (!used || !['move', 'heal', 'stat-up', 'stat-down'].includes(used.kind)) return
+    if (!used || !['move', 'heal', 'stat-up', 'stat-down', 'status'].includes(used.kind)) return
     used.anim = {
       id: move.id,
       type: teraMove(move, user).type ?? 'normal',
@@ -468,6 +521,7 @@ export function resolveTurn(state, action, random = Math.random) {
       push({ by, kind: 'skip', text: `${me.name} ${excuses[Math.floor(random() * excuses.length)]}!` })
       return
     }
+    if (!canMove(by, user, move)) return
     if (move.maxMove) {
       // (its PP already went down)
     } else if (move.zMove)
@@ -510,6 +564,18 @@ export function resolveTurn(state, action, random = Math.random) {
 
     // status moves: heal, or change stats
     if (move.category === 'status' || !move.power) {
+      // Rest: it falls asleep for 2 turns and is fully healed (and cured)
+      if (move.id === 'rest') {
+        if (user.hp >= user.maxHp || user.status === 'slp') {
+          push({ by, kind: 'info', text: `${used} But it failed!` })
+          return
+        }
+        user.hp = user.maxHp
+        user.status = 'slp'
+        user.sleepTurns = 2
+        push({ by, kind: 'status', status: 'slp', statusOn: by, text: `${used} ${user.name} slept and became healthy!` })
+        return
+      }
       if (move.healing > 0) {
         if (user.hp >= user.maxHp) {
           push({ by, kind: 'info', text: `${used} But it failed! Its HP is already full.` })
@@ -517,6 +583,12 @@ export function resolveTurn(state, action, random = Math.random) {
         }
         user.hp = Math.min(user.maxHp, user.hp + Math.max(1, Math.floor((user.maxHp * move.healing) / 100)))
         push({ by, kind: 'heal', text: `${used} ${user.name} regained health!` })
+      }
+      const status = statusOf(move)
+      if (status) {
+        inflict(by, target, status, used, move)
+        if (move.statChanges.length) changeStats(by, move, selfTargeted(move) ? user : target, '')
+        return
       }
       if (move.statChanges.length) changeStats(by, move, selfTargeted(move) ? user : target, used)
       else if (!move.healing) push({ by, kind: 'info', text: `${used} But nothing happened!` })
@@ -547,6 +619,8 @@ export function resolveTurn(state, action, random = Math.random) {
       (effect(user) === 'life-orb' ? 1.3 : 1) *
       // a Mega Evolved Pokémon's Plus Moves
       (move.plus ? PLUS_BOOST : 1) *
+      // burned: its physical moves do half damage
+      (physical && user.status === 'brn' ? 0.5 : 1) *
       // Strong Style ×1.5, Agile Style ×0.75
       (user.style === 'strong' ? STRONG_STYLE : user.style === 'agile' ? AGILE_STYLE : 1)
     let dealt = 0
@@ -650,7 +724,104 @@ export function resolveTurn(state, action, random = Math.random) {
       const who = changesUser(move) ? user : target
       if (who.hp > 0) changeStats(by, move, who, '')
     }
+    // a chance to burn, poison, paralyze, freeze, put to sleep or confuse; to make it flinch
+    if (dealt > 0 && target.hp > 0) {
+      const status = statusOf(move)
+      if (status && random() * 100 < (move.ailmentChance || 100)) inflict(by, target, status, '', move, true)
+      if (move.flinchChance && random() * 100 < move.flinchChance) target.flinch = true
+      // a Fire move thaws a frozen Pokémon
+      if (target.status === 'frz' && move.type === 'fire') {
+        target.status = null
+        push({ by, kind: 'cure', statusOn: by === 'partner' ? 'wild' : 'partner', text: `${target.name} thawed out!` })
+      }
+    }
     faintCheck(target, user)
+  }
+
+  // Give `target` a status (`quiet`: a move's side effect — no message when it can't)
+  function inflict(by, target, status, used, move, quiet = false) {
+    const on = target === me ? 'partner' : 'wild'
+    const fail = (text) => !quiet && push({ by, kind: 'info', text: `${used} ${text}`.trim() })
+    if (target.hp <= 0) return false
+    if (status === 'confusion') {
+      if (target.confused > 0) return fail(`${target.name} ${ALREADY.confusion}`)
+      target.confused = 2 + Math.floor(random() * 4)
+      push({ by, kind: 'status', status: 'confusion', statusOn: on, text: `${used} ${target.name} ${INFLICTED.confusion}`.trim() })
+      lumCheck(target)
+      return true
+    }
+    if (target.status) return fail(target.status === status || (status === 'tox' && target.status === 'psn') ? `${target.name} ${ALREADY[target.status]}` : 'But it failed!')
+    // (Thunder Wave doesn't affect Ground types; Electric types can't be paralyzed…)
+    const types = target.types
+    if (typeImmune(status, types) || (move?.id === 'thunder-wave' && types.includes('ground')))
+      return fail(`It doesn’t affect ${target.lower}…`)
+    target.status = status
+    if (status === 'slp') target.sleepTurns = 1 + Math.floor(random() * 3)
+    if (status === 'tox') target.toxicN = 0
+    push({ by, kind: 'status', status, statusOn: on, text: `${used} ${target.name} ${INFLICTED[status]}`.trim() })
+    lumCheck(target)
+    return true
+  }
+
+  // A held Lum Berry cures a status (or confusion) right away (used up)
+  function lumCheck(f) {
+    if (effect(f) !== 'lum' || f.itemUsed || (!f.status && !f.confused)) return
+    f.itemUsed = true
+    f.status = null
+    f.confused = 0
+    f.sleepTurns = 0
+    push({ by: f === me ? 'partner' : 'wild', kind: 'cure', statusOn: f === me ? 'partner' : 'wild', text: `${f.name}’s Lum Berry cured it!` })
+  }
+
+  // Before a Pokémon moves: is it asleep, frozen, paralyzed, flinching or confused?
+  function canMove(by, user, move) {
+    const on = by
+    if (user.flinch) {
+      user.flinch = false
+      push({ by, kind: 'skip', statusFx: 'flinch', statusOn: on, text: `${user.name} flinched and couldn’t move!` })
+      return false
+    }
+    if (user.status === 'slp') {
+      if (user.sleepTurns > 0) {
+        user.sleepTurns -= 1
+        push({ by, kind: 'skip', statusFx: 'slp', statusOn: on, text: `${user.name} is fast asleep.` })
+        return false
+      }
+      user.status = null
+      push({ by, kind: 'cure', statusOn: on, text: `${user.name} woke up!` })
+    }
+    if (user.status === 'frz') {
+      if (move.type === 'fire' || random() < 0.2) {
+        user.status = null
+        push({ by, kind: 'cure', statusOn: on, text: `${user.name} thawed out!` })
+      } else {
+        push({ by, kind: 'skip', statusFx: 'frz', statusOn: on, text: `${user.name} is frozen solid!` })
+        return false
+      }
+    }
+    if (user.status === 'par' && random() < 0.25) {
+      push({ by, kind: 'skip', statusFx: 'par', statusOn: on, text: `${user.name} is paralyzed! It can’t move!` })
+      return false
+    }
+    if (user.confused > 0) {
+      user.confused -= 1
+      if (user.confused === 0) {
+        push({ by, kind: 'cure', statusOn: on, text: `${user.name} snapped out of its confusion!` })
+        return true
+      }
+      push({ by, kind: 'skip', statusFx: 'confusion', statusOn: on, text: `${user.name} is confused!` })
+      if (random() < 1 / 3) {
+        // it hits itself: a 40-power typeless physical hit
+        const attack = user.stats.attack * stageMult(user.stages.attack)
+        const defense = user.stats.defense * stageMult(user.stages.defense)
+        const damage = Math.max(1, Math.floor(Math.floor((Math.floor((2 * user.level) / 5 + 2) * 40 * attack) / defense) / 50) + 2)
+        user.hp = Math.max(0, user.hp - damage)
+        push({ by, kind: 'move', m: 1, recoilOn: by, text: 'It hurt itself in its confusion!' })
+        faintCheck(user, user)
+        return false
+      }
+    }
+    return true
   }
 
   function changeStats(by, move, who, prefix) {

@@ -7,7 +7,7 @@ import { sfxGift, sfxGrumble } from '../../lib/sfx.js'
 
 // the Mart's sections
 const SECTIONS = [
-  ['everyday', 'Everyday', ['ball', 'heal', 'revive']],
+  ['everyday', 'Everyday', ['ball', 'heal', 'cure', 'revive']],
   ['evolution', 'Evolution', ['stone', 'evo', 'cable']],
   ['held', 'Held items', ['held']],
   ['z', 'Z-Crystals', ['zcrystal']],
@@ -23,6 +23,7 @@ const KIND_LABEL = {
   ball: 'Poké Balls',
   heal: 'Medicine',
   revive: 'Medicine',
+  cure: 'Status medicine',
   stone: 'Evolution stones',
   evo: 'Evolution items',
   cable: 'Trade evolution',

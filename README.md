@@ -334,6 +334,21 @@ search by name or number and filter by generation. Each Pokémon's page has:
   water spirals up around Greninja, a giant water shuriken forms on its back and the water bursts
   to reveal Ash-Greninja, who then cries out; its sound (`sfxBattleBond`): rushing water, a climbing heroic arpeggio,
   then a splash and a bright chord.
+- **Status conditions** (`lib/conditions.js`, from PokéAPI's move meta: ailment, ailment chance,
+  flinch chance): moves can **burn** (1/16 HP each turn, physical damage halved), **poison** (1/8
+  each turn; Toxic and Poison Fang badly poison: 1/16, 2/16, 3/16…), **paralyze** (Speed halved,
+  25% chance it can't move), put to **sleep** (1–3 turns) or **freeze** (20% chance to thaw each
+  turn; using a Fire move or being hit by one thaws it). **Confusion** (2–5 turns) makes it hurt
+  itself 1 in 3 times; **flinching** skips its move that turn. One status at a time; Fire types
+  can't be burned, Poison/Steel poisoned, Electric paralyzed, Ice frozen, and Thunder Wave doesn't
+  affect Ground types. Status moves (Thunder Wave, Will-O-Wisp, Toxic, Hypnosis, Confuse Ray,
+  Swagger…) can now be learned and are used by wild Pokémon too. **Rest** heals fully and sleeps
+  for 2 turns. A status badge (BRN/PSN/PAR/SLP/FRZ) shows next to the name; each status has its
+  own effect and sound (`components/StatusEffects.jsx`, `sfxStatus`): flames, poison bubbles,
+  sparks, drifting Z's while asleep, a frost coat while frozen, stars when confused. Status
+  medicine in the Poké Mart and the Bag during battle: Antidote, Paralyze Heal, Awakening, Burn
+  Heal, Ice Heal, Full Heal (cures confusion too); a held **Lum Berry** (₽800) cures it once by
+  itself. A wild Pokémon that's asleep or frozen is easier to catch (×2.5; ×1.5 for other statuses).
 - **Abilities** (`lib/abilities.js`, from PokéAPI's pokemon_abilities table): every Pokémon you own
   has an ability, shown with what it does on the PC Box card (marked **Hidden ability** when it is).
   Each keeps its ability slot (1 or 2 regular, or hidden), so it keeps it when it evolves. Wild

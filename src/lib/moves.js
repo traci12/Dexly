@@ -1,13 +1,20 @@
+import { statusOf } from './conditions.js'
 import { learnset, loadBattleMove } from './pokeapi.js'
 
 // Which moves a Pokémon knows: like the games, up to 4 of its level-up moves. When a new one
 // comes along and all 4 slots are full, you choose which to forget (or not to learn it). Only
 // moves the battle engine can play are learned: attacks, moves that change stats (Growl, Tail
-// Whip, Growth…) and healing moves.
+// Whip, Growth…), healing moves, and moves that cause a status condition (Thunder Wave, Sleep
+// Powder, Toxic, Will-O-Wisp, Confuse Ray…; lib/conditions.js) — and Rest.
 
 /** Can a battle in Dexly use this move? */
 export const usable = (move) =>
-  Boolean(move) && ((move.category !== 'status' && move.power > 0) || move.statChanges?.length > 0 || move.healing > 0)
+  Boolean(move) &&
+  ((move.category !== 'status' && move.power > 0) ||
+    move.statChanges?.length > 0 ||
+    move.healing > 0 ||
+    Boolean(statusOf(move)) ||
+    move.id === 'rest')
 
 async function usableMoves(names) {
   const details = await Promise.all(names.map((name) => loadBattleMove(name).catch(() => null)))

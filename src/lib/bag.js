@@ -1,4 +1,5 @@
 import { EVENT_Z_CRYSTALS, HELD_ITEMS, MEGA_ITEMS, Z_CRYSTALS } from './held.js'
+import { CURES } from './conditions.js'
 import { TERA_SHARDS } from './tera.js'
 import seedOfMastery from '../assets/items/seed-of-mastery.webp'
 import { dayOf, getPartner, setPartnerHeld } from './partner.js'
@@ -18,6 +19,13 @@ export const ITEMS = {
   potion: { name: 'Potion', price: 200, kind: 'heal', heal: 20, about: 'Restores 20 HP in battle.' },
   'super-potion': { name: 'Super Potion', price: 700, kind: 'heal', heal: 60, about: 'Restores 60 HP in battle.' },
   'hyper-potion': { name: 'Hyper Potion', price: 1500, kind: 'heal', heal: 120, about: 'Restores 120 HP in battle.' },
+  // status medicine: cures a status condition in battle (lib/conditions.js)
+  antidote: { name: 'Antidote', price: 100, kind: 'cure', cures: CURES.antidote, about: 'Cures poison in battle.' },
+  'paralyze-heal': { name: 'Paralyze Heal', price: 200, kind: 'cure', cures: CURES['paralyze-heal'], about: 'Cures paralysis in battle.' },
+  awakening: { name: 'Awakening', price: 100, kind: 'cure', cures: CURES.awakening, about: 'Wakes a sleeping Pokémon in battle.' },
+  'burn-heal': { name: 'Burn Heal', price: 200, kind: 'cure', cures: CURES['burn-heal'], about: 'Heals a burn in battle.' },
+  'ice-heal': { name: 'Ice Heal', price: 100, kind: 'cure', cures: CURES['ice-heal'], about: 'Thaws a frozen Pokémon in battle.' },
+  'full-heal': { name: 'Full Heal', price: 400, kind: 'cure', cures: CURES['full-heal'], about: 'Cures any status condition, and confusion, in battle.' },
   revive: { name: 'Revive', price: 2000, kind: 'revive', about: 'Wakes your partner right up: no waiting for Chansey.' },
   // Evolution stones and items, and the Link Cable: Poké Mart only (never gifts or finds)
   'fire-stone': { name: 'Fire Stone', price: 3000, kind: 'stone', about: 'Evolves Vulpix, Growlithe, Eevee and others.' },

@@ -513,6 +513,50 @@ export function sfxBattleBond() {
   tone(ctx, { type: 'square', from: note(86), at: 1.78, length: 0.5, volume: 0.04 })
 }
 
+// ---------- Status conditions ----------
+
+/**
+ * A status condition's sound (lib/conditions.js): a crackling flare (burn), bubbling (poison),
+ * an electric zap (paralysis), a sleepy falling lullaby (sleep), icy crackles and a chime
+ * (freeze), a wobbly whistle (confusion), a thud (flinch), a bright little chime (cured).
+ */
+export function sfxStatus(kind) {
+  const ctx = out()
+  if (!ctx) return
+  switch (kind) {
+    case 'brn':
+      noiseHit(ctx, { length: 0.6, from: 1600, to: 300, volume: 0.25 })
+      for (let i = 0; i < 4; i++) noiseHit(ctx, { at: 0.05 + i * 0.1, length: 0.05, from: 7000, to: 2500, type: 'highpass', volume: 0.1 })
+      break
+    case 'psn':
+    case 'tox':
+      for (let i = 0; i < 5; i++) tone(ctx, { type: 'sine', from: 220 + i * 70, to: 520 + i * 60, at: i * 0.08, length: 0.09, volume: 0.06 })
+      break
+    case 'par':
+      noiseHit(ctx, { length: 0.25, from: 9000, to: 2000, type: 'highpass', volume: 0.22 })
+      tone(ctx, { type: 'sawtooth', from: 1400, to: 200, length: 0.25, volume: 0.05 })
+      noiseHit(ctx, { at: 0.18, length: 0.12, from: 8000, to: 3000, type: 'highpass', volume: 0.15 })
+      break
+    case 'slp':
+      tune(ctx, [[76, 2], [72, 2], [69, 2], [64, 4]], { beat: 0.12, type: 'triangle', volume: 0.05 })
+      break
+    case 'frz':
+      for (let i = 0; i < 6; i++) tone(ctx, { type: 'sine', from: 2400 + i * 260, at: i * 0.05, length: 0.15, volume: 0.035 })
+      noiseHit(ctx, { length: 0.35, from: 10000, to: 4000, type: 'highpass', volume: 0.15 })
+      break
+    case 'confusion':
+      tone(ctx, { type: 'sine', from: 600, to: 900, length: 0.2, volume: 0.05 })
+      tone(ctx, { type: 'sine', from: 900, to: 500, at: 0.2, length: 0.2, volume: 0.05 })
+      tone(ctx, { type: 'sine', from: 500, to: 800, at: 0.4, length: 0.2, volume: 0.05 })
+      break
+    case 'flinch':
+      noiseHit(ctx, { length: 0.15, from: 800, to: 100, volume: 0.25 })
+      break
+    default:
+      tune(ctx, [[84, 1], [88, 1], [91, 2]], { beat: 0.07, type: 'triangle', volume: 0.05 })
+  }
+}
+
 // ---------- Plus Moves ----------
 
 /** A Mega Evolved Pokémon's Plus Move: a bright rising Mega chime and a shimmering swell. */

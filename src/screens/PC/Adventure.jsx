@@ -66,6 +66,7 @@ import {
   sfxGigantamax,
   sfxTerastallize,
   sfxStyle,
+  sfxStatus,
   sfxPlus,
   sfxGmaxEnd,
   sfxMaxMove,
@@ -88,6 +89,8 @@ import GigantamaxEffect, { DynamaxSky, GMAX_BURST, GMAX_DURATION, GMAX_END_DURAT
 import GMaxMoveEffect, { MAX_LENGTH, MAX_STRIKE } from '../../components/GMaxMoveEffect.jsx'
 import BattleBondEffect, { BOND_BURST, BOND_DURATION } from '../../components/BattleBondEffect.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
+import StatusEffects from '../../components/StatusEffects.jsx'
+import { STATUS_LABEL } from '../../lib/conditions.js'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
 import RegionScene from './RegionScene.jsx'
 
@@ -146,6 +149,15 @@ const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed && !figh
 const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.dynamax && !fight.me.agileBonus
 const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.me.dynamax
 const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && !fight.me.megaUsed
+
+// a status condition on the HP box: BRN, PSN, PAR, SLP, FRZ
+function StatusBadge({ status }) {
+  return (
+    <span className={`status-badge is-${status}`} title={status === 'tox' ? 'Badly poisoned' : undefined}>
+      {STATUS_LABEL[status]}
+    </span>
+  )
+}
 
 // official artwork (facing you), for the style cut-in
 const artwork = (id, shiny = false) => `${SPRITES}/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`
@@ -243,6 +255,7 @@ const within = (promise, ms) => Promise.race([promise, new Promise((resolve) => 
 
 // the medicine you can use in battle
 const HEALS = ['potion', 'super-potion', 'hyper-potion']
+const CURE_ITEMS = ['full-heal', 'antidote', 'paralyze-heal', 'awakening', 'burn-heal', 'ice-heal']
 const BALLS = ['poke-ball', 'great-ball', 'ultra-ball']
 
 // a hint on each move button: how well it works on the wild Pokémon
@@ -309,6 +322,8 @@ export default function Adventure({ partner, items }) {
   const [gmaxArmed, setGmaxArmed] = useState(false)
   const [teraArmed, setTeraArmed] = useState(false)
   const [styleArmed, setStyleArmed] = useState(null) // 'strong' / 'agile' for the next move
+  const [cond, setCond] = useState({ partner: null, wild: null }) // status conditions shown
+  const [statusFx, setStatusFx] = useState(null) // a status burst: { on, kind, key }
   const [plusFx, setPlusFx] = useState(null) // a Plus Move's burst (a key)
   const [styleFx, setStyleFx] = useState(null) // the style banner and aura this turn: { style, key }
   const [teraFx, setTeraFx] = useState(null) // the Terastallization scene: { key, type }
@@ -534,6 +549,7 @@ export default function Adventure({ partner, items }) {
     setTeraArmed(false)
     setStyleArmed(null)
     setStyleFx(null)
+    setCond({ partner: null, wild: null })
     setTeraOn(null)
     setMegaLook(null)
     setGiant(false)
@@ -597,9 +613,19 @@ export default function Adventure({ partner, items }) {
     // a Z-Move's damage shows when it strikes, after its build-up
     if (event.zMove) later(() => setHp({ partner: event.hpPartner, wild: event.hpWild }), zStrikeAt(event))
     else setHp({ partner: event.hpPartner, wild: event.hpWild })
+    if ('statusPartner' in event) setCond({ partner: event.statusPartner, wild: event.statusWild })
+    // a status condition: given, acting up (asleep, frozen, paralyzed, confused, flinching),
+    // hurting (burn, poison) or cured
+    const statusKind = event.kind === 'status' ? event.status : event.kind === 'cure' ? 'cure' : (event.statusFx ?? event.statusTick)
+    if (statusKind) {
+      const on = event.statusOn ?? event.recoilOn ?? event.by
+      setStatusFx({ on, kind: statusKind, key: roll() })
+      sfxStatus(statusKind)
+      if (event.kind === 'status') buzzPhone([30, 30, 60])
+    }
     switch (event.kind) {
       case 'skip':
-        sfxGrumble()
+        if (!event.statusFx) sfxGrumble()
         break
       case 'miss':
       case 'ran':
@@ -750,7 +776,7 @@ export default function Adventure({ partner, items }) {
           break
         }
         setHit(on)
-        sfxHit(event.crit ? Math.max(2, event.m) : event.m)
+        if (!event.statusTick) sfxHit(event.crit ? Math.max(2, event.m) : event.m)
         later(() => setHit(null), 450)
         break
       }
@@ -993,6 +1019,7 @@ export default function Adventure({ partner, items }) {
         {moveFx && <MoveEffect anim={moveFx.anim} by={moveFx.by} playKey={moveFx.key} />}
         {maxFx && <GMaxMoveEffect anim={maxFx.anim} by={maxFx.by} playKey={maxFx.key} />}
         {teraOn && <TeraAura type={teraOn} />}
+        {fight && <StatusEffects cond={cond} fx={statusFx} />}
         {plusFx && (
           <div key={plusFx} className="plus-burst" aria-hidden="true">
             {Array.from({ length: 10 }, (_, i) => (
@@ -1071,6 +1098,7 @@ export default function Adventure({ partner, items }) {
             <div className="field__box field__box--wild">
               <span className="field__name">
                 {wild.name}
+                {fight && cond.wild && <StatusBadge status={cond.wild} />}
                 {wild.activeTime && (
                   <span className="field__when" title={wild.activeTime === 'night' ? 'Comes out at night' : 'Comes out by day'}>
                     {wild.activeTime === 'night' ? '☾' : '☀'}
@@ -1093,7 +1121,7 @@ export default function Adventure({ partner, items }) {
             </div>
             <img
               key={wild.shape}
-              className={`field__wild${still.wild ? ' is-still' : ''}${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
+              className={`field__wild${fight && cond.wild === 'frz' ? ' is-frozen' : ''}${still.wild ? ' is-still' : ''}${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
               src={front(wild.shape, wild.shiny)}
               onLoad={onSprite('wild')}
               style={sizeStyle(spriteHeight(heights, wild.item.id, false))}
@@ -1113,7 +1141,7 @@ export default function Adventure({ partner, items }) {
         ) : (
           <img
             key={shown?.id ?? megaLook ?? look}
-            className={`field__partner${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            className={`field__partner${cond.partner === 'frz' ? ' is-frozen' : ''}${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(shown?.id ?? megaLook ?? look, partner.shiny)}
             onLoad={onSprite('partner')}
             style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, partner.id, true))}
@@ -1133,6 +1161,7 @@ export default function Adventure({ partner, items }) {
         <div className="field__box field__box--partner">
           <span className="field__name">
             {shown?.name ?? name} <span title={mood.label}>{mood.emoji}</span>
+            {fight && cond.partner && <StatusBadge status={cond.partner} />}
           </span>
           <span className="field__lv">Lv. {partner.level}</span>
           <HpBar value={hp.partner} />
@@ -1281,6 +1310,23 @@ export default function Adventure({ partner, items }) {
               )}
               {fight && fight.me.hp >= fight.me.maxHp && HEALS.some((id) => bag.items[id]) && (
                 <p className="battle-bag__empty">{name}’s HP is full.</p>
+              )}
+              {CURE_ITEMS.some((id) => bag.items[id]) && (
+                <>
+                  <span className="battle-bag__title">Bag · Status medicine</span>
+                  {CURE_ITEMS.filter((id) => bag.items[id]).map((id) => {
+                    const helps = fight && (ITEMS[id].cures.includes(fight.me.status) || (ITEMS[id].cures.includes('confusion') && fight.me.confused > 0))
+                    return (
+                      <button key={id} type="button" className="bag-item" onClick={() => choose({ itemId: id })} disabled={acting || !helps}>
+                        <img src={itemSprite(id)} alt="" width="30" height="30" />
+                        <span>
+                          {ITEMS[id].name} <small>{helps ? 'Cures it!' : 'No status to cure'}</small>
+                        </span>
+                        <small>×{bag.items[id]}</small>
+                      </button>
+                    )
+                  })}
+                </>
               )}
               <span className="battle-bag__title">Bag · Poké Balls</span>
               {wild && ownsSpecies(wild.item.id, wild.form) ? (

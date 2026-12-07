@@ -3519,3 +3519,60 @@
     transform: scale(1.4);
   }
 }
+
+/* ---------- Status conditions ---------- */
+.status-badge {
+  flex: none;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: #fff;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+  vertical-align: middle;
+  animation: status-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.status-badge.is-brn {
+  background: #e8541c;
+}
+
+.status-badge.is-psn {
+  background: #a548d8;
+}
+
+.status-badge.is-tox {
+  background: linear-gradient(90deg, #7a1fc4, #c04ae8);
+}
+
+.status-badge.is-par {
+  background: #d9a800;
+}
+
+.status-badge.is-slp {
+  background: #8a8fa8;
+}
+
+.status-badge.is-frz {
+  background: #3aa8d8;
+}
+
+@keyframes status-pop {
+  from {
+    transform: scale(0.3);
+  }
+}
+
+/* frozen solid: icy blue */
+.field__partner.is-frozen,
+.field__wild.is-frozen {
+  filter: saturate(0.5) brightness(1.15) sepia(0.2) hue-rotate(160deg) drop-shadow(0 0 4px #bff0ff);
+}
+
+.zmove-fx.status-fx {
+  z-index: 5;
+}
