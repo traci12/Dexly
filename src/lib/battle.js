@@ -66,7 +66,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, megas = null, items = null, stackAll = false, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null, chainBoost = null }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, megas = null, items = null, stackAll = false, display = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null, chainBoost = null }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -86,6 +86,7 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
       speed: statAt(stats[5], level) * speed,
     },
     stages: { attack: 0, defense: 0, 'special-attack': 0, 'special-defense': 0, speed: 0, accuracy: 0, evasion: 0, ...(chainBoost ?? {}) },
+    display, // (team battles) what the screen shows for it: { id, speciesId, name, level, shiny, types… }
     // DexNav chain: stat boosts from knock-outs (Moxie, Beast Boost…) carried from battle to battle
     chainBoost: { ...(chainBoost ?? {}) },
     moves: moves.map((m) => ({ ...m, ppLeft: m.pp })),
@@ -137,16 +138,64 @@ export const zCrystalOf = (f) => f.items.find((i) => i.zType) ?? null
  * (moves from lib/moves.js); the partner may also have `item` (its held item) and `mega` (its
  * Mega Evolution, when it holds the right Mega Stone). `mods` from battleMods() in partner.js.
  */
-export function createBattle({ partner, wild, chart, mods = {} }) {
+export function createBattle({ partner, wild, chart, mods = {}, team = null, trainer = null }) {
+  // a Trainer battle: your team (partner first, with its bond's mods) against the Trainer's
+  if (trainer) {
+    const myParty = team.map((spec, i) => fighter(i === 0 ? { ...spec, speed: mods.speed ?? 1, crit: mods.crit ?? 0.04 } : spec))
+    const foeParty = trainer.team.map((spec) =>
+      fighter({ ...spec, species: spec.name, name: `${trainer.name}’s ${spec.name}`, lower: `${trainer.name}’s ${spec.name}` }),
+    )
+    return {
+      me: myParty[0],
+      foe: foeParty[0],
+      myParty,
+      foeParty,
+      myIndex: 0,
+      foeIndex: 0,
+      trainer: { name: trainer.name, title: trainer.title },
+      used: { partner: {}, wild: {} }, // each side Mega Evolves, Gigantamaxes, uses a Z-Move and Terastallizes once
+      chart,
+      disobey: mods.disobey ?? 0,
+      runs: 0,
+      turn: 0,
+      needSwitch: false, // your Pokémon fainted: choose the next one
+      over: null,
+    }
+  }
+  const me = fighter({ ...partner, speed: mods.speed ?? 1, crit: mods.crit ?? 0.04 })
+  const foe = fighter({ ...wild, species: wild.name, name: `The wild ${wild.name}`, lower: `the wild ${wild.name}` })
   return {
-    me: fighter({ ...partner, speed: mods.speed ?? 1, crit: mods.crit ?? 0.04 }),
-    foe: fighter({ ...wild, species: wild.name, name: `The wild ${wild.name}`, lower: `the wild ${wild.name}` }),
+    me,
+    foe,
+    myParty: [me],
+    foeParty: [foe],
+    myIndex: 0,
+    foeIndex: 0,
+    trainer: null,
+    used: { partner: {}, wild: {} },
     chart,
     disobey: mods.disobey ?? 0,
     runs: 0,
     turn: 0,
+    needSwitch: false,
     over: null, // 'won' | 'lost' | 'ran' | 'caught'
   }
+}
+
+/** The Pokémon in a party that can still fight (their indexes). */
+export const ableIn = (party) => party.map((f, i) => (f.hp > 0 ? i : -1)).filter((i) => i >= 0)
+
+/** What an AI Trainer does with its Pokémon's gimmicks this turn (Mega, Gigantamax, Tera, Z, Style). */
+function trainerPlan(battle, move, random) {
+  const { foe } = battle
+  const used = battle.used.wild
+  const plan = {}
+  if (foe.megas.length && !foe.megaUsed && !used.mega && !foe.gmaxUsed) plan.mega = Math.floor(random() * foe.megas.length)
+  else if (foe.gmax && !used.gmax && !foe.dynamax && !foe.megaUsed && random() < 0.6) plan.gmax = true
+  if (foe.tera && !used.tera && !foe.teraUsed && random() < 0.4) plan.tera = true
+  if (!used.z && zMatches(zCrystalOf(foe), move) && random() < 0.7) plan.z = true
+  if (foe.mastery && random() < 0.35) plan.style = 'strong'
+  return plan
 }
 
 /**
@@ -164,7 +213,8 @@ export function teraShift(state) {
     'special-defense': statAt(stats[4], me.level),
     speed: statAt(stats[5], me.level) * me.speedMod,
   }
-  const battle = { ...state, me }
+  const index = state.myIndex ?? 0
+  const battle = { ...state, me, myParty: (state.myParty ?? [state.me]).map((f, i) => (i === index ? me : f)) }
   return {
     battle,
     events: [
@@ -281,8 +331,22 @@ export function chooseWildMove(battle, random = Math.random) {
  * kind: 'move' (a hit), 'miss', 'skip', 'stat-up', 'stat-down', 'heal', 'info', 'faint', 'ran'.
  */
 export function resolveTurn(state, action, random = Math.random) {
-  const battle = { ...state, me: structuredClone(state.me), foe: structuredClone(state.foe), turn: state.turn + 1 }
-  const { me, foe, chart } = battle
+  const myParty = structuredClone(state.myParty ?? [state.me])
+  const foeParty = structuredClone(state.foeParty ?? [state.foe])
+  const battle = {
+    ...state,
+    myParty,
+    foeParty,
+    myIndex: state.myIndex ?? 0,
+    foeIndex: state.foeIndex ?? 0,
+    used: structuredClone(state.used ?? { partner: {}, wild: {} }),
+    turn: state.turn + 1,
+  }
+  // (the Pokémon fighting now — they change when one switches in)
+  let me = (battle.me = myParty[battle.myIndex])
+  let foe = (battle.foe = foeParty[battle.foeIndex])
+  const { chart } = battle
+  const trainerBattle = Boolean(battle.trainer)
   const events = []
   const push = (event) =>
     events.push({ m: 1, crit: false, hpPartner: hpPct(me), hpWild: hpPct(foe), faint: null, statusPartner: me.status, statusWild: foe.status, ...event })
@@ -318,7 +382,25 @@ export function resolveTurn(state, action, random = Math.random) {
   const bonus = me.agileBonus
   me.agileBonus = false
 
+  // Trainer battles: send in another of your Pokémon (after one fainted, it's free; otherwise it
+  // takes your turn and the Trainer's Pokémon moves)
+  if (action.switchTo !== undefined) {
+    const forced = battle.needSwitch
+    switchIn('partner', action.switchTo)
+    battle.needSwitch = false
+    if (forced) return { battle, events }
+    act('wild', foeMove(wildMove))
+    endOfTurn()
+    afterTurn()
+    return { battle, events }
+  }
+
   // Run away: always works if your partner is faster; otherwise it gets likelier each try.
+  // (Not from a Trainer battle.)
+  if (action.run && trainerBattle) {
+    push({ by: 'partner', kind: 'info', text: 'No! There’s no running from a Trainer battle!' })
+    return { battle, events }
+  }
   if (action.run) {
     battle.runs += 1
     if (me.ability === 'run-away' || speedOf(me) >= speedOf(foe) || random() < 0.35 + 0.2 * battle.runs) {
@@ -378,95 +460,20 @@ export function resolveTurn(state, action, random = Math.random) {
       me.hp = Math.min(me.maxHp, me.hp + action.item.heal)
       push({ by: 'partner', kind: 'heal', text: `You used a ${action.item.name}! ${me.name} got back ${me.hp - before} HP!` })
     }
-    act('wild', wildMove)
+    act('wild', foeMove(wildMove))
     endOfTurn()
+    afterTurn()
     return { battle, events }
   }
 
   let myMove = me.moves[action.move]?.ppLeft > 0 ? me.moves[action.move] : me.moves.some((m) => m.ppLeft > 0) ? me.moves.find((m) => m.ppLeft > 0) : { ...STRUGGLE }
   if (myMove.id === 'struggle') push({ by: 'partner', kind: 'info', text: `${me.name} has no moves left!` })
 
-  // Mega Evolution (once per battle, before anyone moves): new types and stats (HP stays). With
-  // two Mega Stones (X and Y) you pick which. Not after it Gigantamaxed (except Experimentchu).
-  const megaPick = me.megas[typeof action.mega === 'number' ? action.mega : 0]
-  if (action.mega !== undefined && action.mega !== false && action.mega !== null && megaPick && !me.megaUsed && (me.stackAll || !me.gmaxUsed)) {
-    me.megaUsed = true
-    me.mega = megaPick
-    const stats = me.mega.stats
-    me.types = me.terastal && me.terastal !== 'stellar' ? me.types : me.mega.types
-    if (me.terastal) me.origTypes = me.mega.types
-    // its Mega form's ability (Mega Lucario: Adaptability, Mega Mawile: Huge Power…)
-    if (me.mega.ability) me.ability = me.mega.ability
-    me.stats = {
-      attack: statAt(stats[1], me.level),
-      defense: statAt(stats[2], me.level),
-      'special-attack': statAt(stats[3], me.level),
-      'special-defense': statAt(stats[4], me.level),
-      speed: statAt(stats[5], me.level) * me.speedMod,
-    }
-    push({
-      by: 'partner',
-      kind: 'mega',
-      megaId: me.mega.id,
-      stone: me.mega.stone ?? null,
-      text: `${me.name}’s ${me.mega.stoneName ?? 'Mega Stone'} is reacting to your Key Stone! ${me.name} has Mega Evolved into ${me.mega.name}!`,
-    })
-  }
-
-  // Gigantamax (holding Max Soup, once per battle, when you choose it): HP doubles and its moves
-  // become Max Moves for GMAX_TURNS of its moves, this one included. Not after it Mega Evolved
-  // (except Experimentchu, which Dynamaxes — grows huge as it is — even as a Mega)
-  if (action.gmax && me.gmax && !me.gmaxUsed && !me.dynamax && action.move !== undefined && (me.stackAll || !me.megaUsed)) {
-    me.gmaxUsed = true
-    me.dynamax = { turns: GMAX_TURNS }
-    me.hp *= 2
-    me.maxHp *= 2
-    push({ by: 'partner', kind: 'gmax', formId: me.gmax.id ?? (me.megaUsed ? me.mega.id : null), text: `${me.name} ${me.gmax.id ? 'Gigantamaxed' : 'Dynamaxed'}!` })
-  }
-  // Terastallize (holding a Tera Shard, once per battle, when you choose it): its type becomes
-  // its Tera Type (Stellar keeps its types); Terapagos becomes its Stellar Form
-  if (action.tera && me.tera && !me.teraUsed && action.move !== undefined) {
-    me.teraUsed = true
-    me.terastal = me.tera.type
-    me.origTypes = me.types
-    if (me.tera.type !== 'stellar') me.types = [me.tera.type]
-    if (me.tera.stats) {
-      const stats = me.tera.stats
-      me.stats = {
-        attack: statAt(stats[1], me.level),
-        defense: statAt(stats[2], me.level),
-        'special-attack': statAt(stats[3], me.level),
-        'special-defense': statAt(stats[4], me.level),
-        speed: statAt(stats[5], me.level) * me.speedMod,
-      }
-    }
-    push({
-      by: 'partner',
-      kind: 'tera',
-      teraType: me.tera.type,
-      formId: me.tera.formId ?? null,
-      text: `${me.name} Terastallized into the ${teraName(me.tera.type)} type!`,
-    })
-  }
-  // Gigantamaxed: the move becomes its Max Move (its PP goes down as usual) — unless it uses its
-  // Z-Move this turn
-  const zNow = action.z && !me.zUsed && zMatches(zCrystalOf(me), myMove)
-  if (me.dynamax && action.move !== undefined && myMove.id !== 'struggle' && !zNow) {
-    if (myMove.ppLeft > 0) myMove.ppLeft -= 1
-    myMove = { ...maxMoveOf(myMove, me.gmax), ppLeft: 1 }
-  }
   me.protecting = false
   foe.protecting = false
-
-  // a Z-Move (once per battle): the move's Z version, with its Z-Crystal's type (or an exclusive
-  // crystal's signature Z-Move, like Pikashunium Z's 10,000,000 Volt Thunderbolt)
-  if (zNow) {
-    me.zUsed = true
-    if (myMove.ppLeft > 0) myMove.ppLeft -= 1
-    myMove = { ...zMoveFor(zCrystalOf(me), myMove), ppLeft: 1 }
-    // Experimentchu, Dynamaxed: its Z-Move becomes a Max Z-Move of its own
-    if (me.stackAll && me.dynamax) myMove = maxZMove(myMove)
-  }
+  myMove = gimmicks('partner', me, action, myMove)
+  // a Trainer's Pokémon uses its gimmicks too
+  const foeAction = foeMove(wildMove)
 
   // Quick Claw: now and then it goes first (among moves of the same priority)
   // (Prankster, Gale Wings and Triage give some moves priority)
@@ -504,7 +511,7 @@ export function resolveTurn(state, action, random = Math.random) {
         ? [['partner', myMove], ['wild', wildMove]]
         : [['wild', wildMove], ['partner', myMove]]
   for (const [by, chosen, again] of order) {
-    if (battle.over) break
+    if (battle.over || me.hp <= 0 || foe.hp <= 0) break
     let move = chosen
     if (again && by === 'wild') {
       // after a Strong Style move: the foe takes the opening and attacks again
@@ -513,9 +520,9 @@ export function resolveTurn(state, action, random = Math.random) {
       move = next >= 0 ? foe.moves[next] : { ...STRUGGLE }
       push({ by: 'wild', kind: 'info', text: `${foe.name} takes the opening after the Strong Style move — it attacks again!` })
     }
-    act(by, move)
+    act(by, by === 'wild' && !again ? foeAction : move)
   }
-  if (me.style === 'agile' && !battle.over) {
+  if (me.style === 'agile' && !battle.over && foe.hp > 0) {
     // Agile Style: the foe doesn't get to act — choose your second move
     me.style = null
     me.agileBonus = true
@@ -534,7 +541,151 @@ export function resolveTurn(state, action, random = Math.random) {
       push({ by: 'partner', kind: 'gmax-end', formId: me.megaUsed ? me.mega.id : null, text: `${me.name} returned to its normal size!` })
     }
   }
+  // (a Trainer's Gigantamaxed Pokémon too)
+  if (trainerBattle && foe.dynamax && !battle.over && foe.hp > 0) {
+    foe.dynamax.turns -= 1
+    if (foe.dynamax.turns <= 0) {
+      foe.dynamax = null
+      foe.hp = Math.max(1, Math.ceil(foe.hp / 2))
+      foe.maxHp /= 2
+      push({ by: 'wild', kind: 'gmax-end', formId: foe.megaUsed ? foe.mega.id : null, text: `${foe.name} returned to its normal size!` })
+    }
+  }
+  afterTurn()
   return { battle, events }
+
+  // A Trainer's Pokémon's move this turn, after its gimmicks (Mega, Gigantamax, Tera, Z, Strong Style)
+  function foeMove(move) {
+    if (!trainerBattle || foe.hp <= 0) return move
+    const plan = trainerPlan(battle, move, random)
+    foe.style = plan.style ?? null
+    if (foe.style) push({ by: 'wild', kind: 'info', text: `${foe.name} readies a Strong Style move!` })
+    return gimmicks('wild', foe, plan, move)
+  }
+
+  // Mega Evolution, Gigantamax, Terastallizing and a Z-Move for `f` (on side `by`) as `act` says;
+  // returns the move it uses. Each side does each once per battle; Mega Evolution and Gigantamax
+  // don't mix (except Experimentchu).
+  function gimmicks(by, f, act, move) {
+    const used = battle.used[by]
+    const keyStone = by === 'partner' ? 'your Key Stone' : `${battle.trainer?.name ?? 'its Trainer'}’s Key Stone`
+    // Mega Evolution (before it moves): new types and stats (HP stays). With two Mega Stones (X and Y)
+    // you pick which.
+    const megaPick = f.megas[typeof act.mega === 'number' ? act.mega : 0]
+    if (act.mega !== undefined && act.mega !== false && act.mega !== null && megaPick && !f.megaUsed && !used.mega && (f.stackAll || !f.gmaxUsed)) {
+      f.megaUsed = true
+      used.mega = true
+      f.mega = megaPick
+      const stats = f.mega.stats
+      f.types = f.terastal && f.terastal !== 'stellar' ? f.types : f.mega.types
+      if (f.terastal) f.origTypes = f.mega.types
+      // its Mega form's ability (Mega Lucario: Adaptability, Mega Mawile: Huge Power…)
+      if (f.mega.ability) f.ability = f.mega.ability
+      f.stats = {
+        attack: statAt(stats[1], f.level),
+        defense: statAt(stats[2], f.level),
+        'special-attack': statAt(stats[3], f.level),
+        'special-defense': statAt(stats[4], f.level),
+        speed: statAt(stats[5], f.level) * f.speedMod,
+      }
+      push({
+        by,
+        kind: 'mega',
+        megaId: f.mega.id,
+        stone: f.mega.stone ?? null,
+        text: `${f.name}’s ${f.mega.stoneName ?? 'Mega Stone'} is reacting to ${keyStone}! ${f.name} has Mega Evolved into ${f.mega.name}!`,
+      })
+    }
+    // Gigantamax (holding Max Soup): HP doubles and its moves become Max Moves for GMAX_TURNS of its
+    // moves, this one included (Experimentchu Dynamaxes — grows huge as it is — even as a Mega)
+    if (act.gmax && f.gmax && !f.gmaxUsed && !f.dynamax && !used.gmax && (f.stackAll || !f.megaUsed)) {
+      f.gmaxUsed = true
+      used.gmax = true
+      f.dynamax = { turns: GMAX_TURNS }
+      f.hp *= 2
+      f.maxHp *= 2
+      push({ by, kind: 'gmax', formId: f.gmax.id ?? (f.megaUsed ? f.mega.id : null), text: `${f.name} ${f.gmax.id ? 'Gigantamaxed' : 'Dynamaxed'}!` })
+    }
+    // Terastallize (holding a Tera Shard): its type becomes its Tera Type (Stellar keeps its
+    // types); Terapagos becomes its Stellar Form
+    if (act.tera && f.tera && !f.teraUsed && !used.tera) {
+      f.teraUsed = true
+      used.tera = true
+      f.terastal = f.tera.type
+      f.origTypes = f.types
+      if (f.tera.type !== 'stellar') f.types = [f.tera.type]
+      if (f.tera.stats) {
+        const stats = f.tera.stats
+        f.stats = {
+          attack: statAt(stats[1], f.level),
+          defense: statAt(stats[2], f.level),
+          'special-attack': statAt(stats[3], f.level),
+          'special-defense': statAt(stats[4], f.level),
+          speed: statAt(stats[5], f.level) * f.speedMod,
+        }
+      }
+      push({ by, kind: 'tera', teraType: f.tera.type, formId: f.tera.formId ?? null, text: `${f.name} Terastallized into the ${teraName(f.tera.type)} type!` })
+    }
+    // Gigantamaxed: the move becomes its Max Move (its PP goes down as usual) — unless it uses its
+    // Z-Move this turn
+    const zNow = act.z && !f.zUsed && !used.z && zMatches(zCrystalOf(f), move)
+    if (f.dynamax && move.id !== 'struggle' && !zNow) {
+      if (move.ppLeft > 0) move.ppLeft -= 1
+      move = { ...maxMoveOf(move, f.gmax), ppLeft: 1 }
+    }
+    // a Z-Move: the move's Z version, with its Z-Crystal's type (or an exclusive crystal's
+    // signature Z-Move, like Pikashunium Z's 10,000,000 Volt Thunderbolt)
+    if (zNow) {
+      f.zUsed = true
+      used.z = true
+      if (move.ppLeft > 0) move.ppLeft -= 1
+      move = { ...zMoveFor(zCrystalOf(f), move), ppLeft: 1 }
+      // Experimentchu, Dynamaxed: its Z-Move becomes a Max Z-Move of its own
+      if (f.stackAll && f.dynamax) move = maxZMove(move)
+    }
+    return move
+  }
+
+  // Send in party member `index` on side `by` (the one leaving loses its stat changes and
+  // Dynamax, but keeps its HP and status)
+  function switchIn(by, index) {
+    const party = by === 'partner' ? battle.myParty : battle.foeParty
+    const leaving = by === 'partner' ? me : foe
+    if (leaving.dynamax) {
+      leaving.dynamax = null
+      leaving.hp = Math.ceil(leaving.hp / 2)
+      leaving.maxHp /= 2
+    }
+    for (const stat of Object.keys(leaving.stages)) leaving.stages[stat] = 0
+    leaving.confused = 0
+    leaving.flinch = false
+    leaving.style = null
+    leaving.agileBonus = false
+    const next = party[index]
+    if (by === 'partner') {
+      battle.myIndex = index
+      me = battle.me = next
+      push({ by, kind: 'switch', sendOut: 'partner', info: switchInfo(next), text: `Go, ${next.name}!` })
+    } else {
+      battle.foeIndex = index
+      foe = battle.foe = next
+      push({ by, kind: 'switch', sendOut: 'wild', info: switchInfo(next), text: `${battle.trainer.name} sent out ${next.species}!` })
+    }
+  }
+  function switchInfo(f) {
+    return { ...f.display, megaId: f.megaUsed ? f.mega.id : null, terastal: f.terastal ?? null, types: f.types }
+  }
+
+  // After a turn in a Trainer battle: the Trainer sends in its next Pokémon when one fainted;
+  // you choose yours (needSwitch)
+  function afterTurn() {
+    if (!trainerBattle || battle.over) return
+    if (foe.hp <= 0) {
+      const next = ableIn(battle.foeParty)
+      if (next.length) switchIn('wild', next[0])
+    }
+    if (me.hp <= 0 && ableIn(battle.myParty).length) battle.needSwitch = true
+  }
 
   // Leftovers at the end of the turn
   function endOfTurn() {
@@ -1124,7 +1275,9 @@ export function resolveTurn(state, action, random = Math.random) {
     for (const f of [target, user]) {
       if (f.hp > 0 || battle.over) continue
       const isMe = f === me
-      battle.over = isMe ? 'lost' : 'won'
+      // (a Trainer battle goes on while either side has Pokémon left)
+      const othersLeft = ableIn(isMe ? battle.myParty : battle.foeParty).length > 0
+      if (!othersLeft) battle.over = isMe ? 'lost' : 'won'
       push({ by: isMe ? 'wild' : 'partner', kind: 'faint', faint: isMe ? 'partner' : 'wild', text: `${f.name} fainted!` })
       // Moxie, Beast Boost, Chilling / Grim Neigh, Soul-Heart: knocking it out raises a stat —
       // kept for the next battle while the DexNav chain lasts

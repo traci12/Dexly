@@ -1,3 +1,4 @@
+import TrainerSprite from '../../components/TrainerSprite.jsx'
 import { SPRITES } from '../../lib/pokeapi.js'
 
 // Scanning, like the DexNav (Omega Ruby / Alpha Sapphire): the field becomes a top-down map of
@@ -352,7 +353,8 @@ function MapSvg({ region }) {
  * meet, or { x, y } with no id when nothing's there; `path`: [{ x, y }, { x, y }] where the
  * magnifying glass looks before it locks on.
  */
-export default function DexNavScan({ region, regionName, time, critters, target, path, chain = 0 }) {
+// (`trainers`: [{ cls, x, y }] Trainers about — the target may be one: `target.trainer` is its class)
+export default function DexNavScan({ region, regionName, time, critters, target, path, chain = 0, trainers = [] }) {
   const glass = {
     '--x0': `${path[0].x}%`,
     '--y0': `${path[0].y}%`,
@@ -380,6 +382,16 @@ export default function DexNavScan({ region, regionName, time, critters, target,
       <MapSvg region={region} />
       {critters.map((c) => mon(c))}
       {target.id && mon(target, ' is-target')}
+      {trainers.map((t, i) => (
+        <span key={i} className="dexnav__trainer" style={{ left: `${t.x}%`, top: `${t.y}%` }}>
+          <TrainerSprite cls={t.cls} size={46} />
+        </span>
+      ))}
+      {target.trainer && (
+        <span className="dexnav__trainer is-target" style={{ left: `${target.x}%`, top: `${target.y}%` }}>
+          <TrainerSprite cls={target.trainer} size={46} />
+        </span>
+      )}
       <span className="dexnav__glass" style={glass}>
         <span className="dexnav__lens" />
         <span className="dexnav__handle" />

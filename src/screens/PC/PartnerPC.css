@@ -5379,3 +5379,231 @@
     transform: scale(1);
   }
 }
+
+/* Trainers on the DexNav map */
+.dexnav__trainer {
+  position: absolute;
+  z-index: 1;
+  margin: -26px 0 0 -18px;
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.22));
+  animation: dexnav-trainer 1.8s ease-in-out infinite;
+}
+
+.dexnav__trainer.is-target {
+  animation:
+    dexnav-trainer 1.8s ease-in-out infinite,
+    dexnav-spotted 500ms ease-out 1.8s both;
+}
+
+@keyframes dexnav-trainer {
+  50% {
+    translate: 0 -3px;
+  }
+}
+
+/* ---------- Trainer battles ---------- */
+/* the Trainer standing on the wild Pokémon's platform, getting ready */
+.field__trainer {
+  position: absolute;
+  bottom: 138px;
+  left: calc(50% + 70px);
+  z-index: 3;
+  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.2));
+  animation: wild-in 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both, dexnav-trainer 1.8s ease-in-out 600ms infinite;
+}
+
+/* a Trainer's Pokémon: Gigantamaxed (huge, red glow) or Terastallized (glowing in its Tera Type) */
+.field__wild.is-giant-foe {
+  --s: 2.1;
+  filter: drop-shadow(0 0 8px #ff2d55) drop-shadow(0 0 18px rgb(255 45 85 / 0.6));
+}
+
+.field__wild.is-tera-foe {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px var(--tera-glow, #8a6bff)) brightness(1.08) saturate(1.2);
+}
+
+/* each side's Poké Balls: one per Pokémon, grey once it has fainted */
+.party-balls {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  gap: 3px;
+}
+
+.party-ball {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #3b0a10;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #e3350d 0 45%, #3b0a10 45% 55%, #fff 55%);
+}
+
+.party-ball.is-out {
+  background: #bdb6b0;
+  opacity: 0.7;
+}
+
+/* switching Pokémon */
+.party-panel {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+  padding: 10px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 16px;
+  background: #fffdf3;
+  box-shadow: 0 3px 0 #3b0a10;
+}
+
+.party-row {
+  display: grid;
+  grid-template-columns: 40px 1fr 90px;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  border: 2px solid #3b0a10;
+  border-radius: 12px;
+  background: #fff;
+  color: #3b0a10;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.party-row img {
+  grid-row: span 2;
+  image-rendering: pixelated;
+}
+
+.party-row__name {
+  font: 400 14px/1.1 'Lilita One', system-ui, sans-serif;
+}
+
+.party-row__name small {
+  color: var(--muted);
+  font: 800 11px 'Inter Variable', system-ui, sans-serif;
+}
+
+.party-row__state {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.party-row.is-active {
+  background: #fff8dc;
+}
+
+.party-row.is-fainted {
+  opacity: 0.5;
+}
+
+/* Trainers the DexNav spotted, and getting ready for a Trainer battle */
+.trainers-nearby {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.trainer-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 6px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #fff8dc, #fffdf3);
+  color: #3b0a10;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 3px 0 #3b0a10;
+  cursor: pointer;
+}
+
+.trainer-chip span {
+  display: grid;
+}
+
+.trainer-chip b {
+  font: 400 15px/1.1 'Lilita One', system-ui, sans-serif;
+}
+
+.trainer-chip small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trainer-prep {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 18px;
+  background: #fffdf3;
+  box-shadow: 0 4px 0 #3b0a10;
+}
+
+.trainer-prep__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trainer-prep__head div {
+  display: grid;
+  gap: 3px;
+}
+
+.trainer-prep__head b {
+  font: 400 20px/1.1 'Lilita One', system-ui, sans-serif;
+}
+
+.trainer-prep__head small {
+  color: #2a9d3a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.trainer-prep__balls {
+  display: flex;
+  gap: 3px;
+}
+
+.trainer-prep__team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.trainer-prep__member {
+  display: grid;
+  justify-items: center;
+  width: calc((100% - 12px) / 3);
+  padding: 4px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.08);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.trainer-prep__member img {
+  image-rendering: pixelated;
+}
+
+.trainer-prep__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trainer-prep__change {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}

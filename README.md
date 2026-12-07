@@ -110,6 +110,19 @@ search by name or number and filter by generation. Each Pokémon's page has:
   crater, terracotta roofs and olive trees — plus tall grass and paths — with some of the region's
   Pokémon wandering about; a magnifying glass with a red reticle searches the map, pauses, and locks
   onto the one you'll meet (or onto empty grass if there's nothing).
+  **Trainers** (`lib/trainers.js`, `components/TrainerSprite.jsx`): the DexNav also spots Trainers
+  now and then — Youngsters, Lasses, Hikers, Pokémon Rangers, Ace Trainers and Veterans, drawn on
+  the map. When the magnifying glass locks onto one, it's a **Trainer battle**; Trainers it spotted
+  besides a wild Pokémon show as "Trainers nearby — tap to battle". Each Trainer has **3–6
+  Pokémon** from the region (any stage, around your partner's level — Ace Trainers and Veterans
+  higher), which may hold a **Mega Stone, Max Soup, a Z-Crystal, a Tera Shard or the Seed of
+  Mastery** — and the Trainer uses them: it Mega Evolves, Gigantamaxes, Terastallizes, unleashes
+  Z-Moves and fights in Strong Style (each side once per battle). Before the battle you see the
+  Trainer, its number of Pokémon and the prize, and **your team** (My Team, or your partner alone
+  if it's empty) — **Change team** goes to PC → Team. In battle your team fights one at a time:
+  **Pokémon** switches (it takes your turn), and when one faints you choose the next; each side's
+  Poké Balls show who's left. No running, no catching, no EXP — but winning pays **a lot of Poké
+  Dollars** (₽10,000 + ₽200 per level of the Trainer's Pokémon).
   **DexNav chain:** every wild Pokémon you defeat or catch in a row (in one region, with one partner)
   adds to the chain (shown on the field, the DexNav and as a chip when you find something);
   running away, losing, or switching region or partner breaks it.

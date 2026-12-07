@@ -10,8 +10,12 @@ import { encounterPool, REGIONS, regionById, scanForPokemon } from '../../lib/ad
 import { regionalFormOf } from '../../lib/dexStats.js'
 import DexNavScan from './DexNavScan.jsx'
 import WorldMap from './WorldMap.jsx'
+import TrainerSprite from '../../components/TrainerSprite.jsx'
+import { makeTrainer, trainerPrize } from '../../lib/trainers.js'
+import { memberOwned } from '../../lib/team.js'
+import useTeam from '../../hooks/useTeam.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
-import { battleExp, createBattle, effectiveness, enterBattle, maxZMove, PLUS_BOOST, resolveTurn, teraShift, zCrystalOf } from '../../lib/battle.js'
+import { ableIn, battleExp, createBattle, effectiveness, enterBattle, hpPct, maxZMove, PLUS_BOOST, resolveTurn, teraShift, zCrystalOf } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
@@ -24,7 +28,7 @@ import { buzzPhone } from '../../lib/buzz.js'
 import { playCry, playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
-import { basicMoves, learnOnLevelUp, movesAt, pickEggMove } from '../../lib/moves.js'
+import { basicMoves, learnOnLevelUp, loadMoves, movesAt, pickEggMove } from '../../lib/moves.js'
 import { setBattleMusic } from '../../lib/music.js'
 import {
   battleEmotion,
@@ -157,16 +161,20 @@ const roll = () => Math.random()
 // (holding several items, it can do several at once: a Z-Move, Strong / Agile Style or
 // Terastallizing while Mega Evolved or Gigantamaxed — but Mega Evolution and Gigantamax don't mix,
 // except for Experimentchu, which stacks everything)
-const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && zMatches(zCrystalOf(fight.me), move) && move.ppLeft > 0
+const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && !fight.used?.partner.z && zMatches(zCrystalOf(fight.me), move) && move.ppLeft > 0
 const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
 const canMega = (fight) =>
-  fight.me.megas.length > 0 && !fight.me.megaUsed && (fight.me.stackAll || (!fight.me.dynamax && !fight.me.gmaxUsed))
+  fight.me.megas.length > 0 &&
+  !fight.me.megaUsed &&
+  !fight.used?.partner.mega &&
+  (fight.me.stackAll || (!fight.me.dynamax && !fight.me.gmaxUsed))
 // Gigantamax: holding Max Soup, with a Gigantamax form, once per battle
 // Terastallize: holding a Tera Shard, once per battle
 // Strong / Agile Style: holding the Seed of Mastery (a Hisuian Pokémon)
 const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.agileBonus
-const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed
-const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && (fight.me.stackAll || !fight.me.megaUsed)
+const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.used?.partner.tera
+const canGmax = (fight) =>
+  Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.used?.partner.gmax && !fight.me.dynamax && (fight.me.stackAll || !fight.me.megaUsed)
 
 // a status condition on the HP box: BRN, PSN, PAR, SLP, FRZ
 // An ability at work: its name slides out by the Pokémon's HP box, like in the games
@@ -175,6 +183,17 @@ function AbilityPopup({ who, name, side }) {
     <span className={`ability-popup ability-popup--${side}`} role="status">
       <span className="ability-popup__who">{who}’s</span>
       <b className="ability-popup__name">{name}</b>
+    </span>
+  )
+}
+
+// a Trainer battle's Poké Balls: one per Pokémon in the party (grey once it has fainted)
+function PartyBalls({ party }) {
+  return (
+    <span className="party-balls" aria-label={`${party.filter((f) => f.hp > 0).length} of ${party.length} Pokémon left`}>
+      {party.map((f, i) => (
+        <span key={i} className={`party-ball${f.hp <= 0 ? ' is-out' : ''}`} />
+      ))}
     </span>
   )
 }
@@ -361,7 +380,15 @@ export default function Adventure({ partner, items }) {
   const [statFx, setStatFx] = useState(null) // { on: 'partner' | 'wild', up }
   const [bagOpen, setBagOpen] = useState(false)
   // who's shown on the field while an evolution hasn't been revealed yet (no spoilers)
-  const [shown, setShown] = useState(null) // { id, name }
+  const [shown, setShown] = useState(null) // { id, name } — (a Trainer battle: your Pokémon out now, + level, shiny, speciesId)
+  // Trainers: the one you're facing, others the DexNav spotted, and how the Trainer's Pokémon look
+  const [trainer, setTrainer] = useState(null)
+  const [nearby, setNearby] = useState([])
+  const [partyOpen, setPartyOpen] = useState(false)
+  const [wildLook, setWildLook] = useState(null) // a Trainer's Pokémon's Mega form
+  const [wildGiant, setWildGiant] = useState(false)
+  const [wildTera, setWildTera] = useState(null)
+  const team = useTeam()
   // Mega Evolution / Z-Move: armed for your next move; the Mega's sprite once it happens
   const [megaArmed, setMegaArmed] = useState(null) // which Mega Evolution is on (its index: Mega X / Y), or null
   const [gmaxArmed, setGmaxArmed] = useState(false)
@@ -531,6 +558,8 @@ export default function Adventure({ partner, items }) {
     setMapOpen(true)
     setPhase('idle')
     setWild(null)
+    setTrainer(null)
+    setNearby([])
     say('Bzzt! Where to? Tap a region on the map! Zzt!')
   }
 
@@ -561,9 +590,26 @@ export default function Adventure({ partner, items }) {
       const item = pool[Math.floor(roll() * pool.length)]
       return { id: regionalFormOf(dexStats, item.id, region) ?? item.id, ...spot() }
     })
-    setDexNav({ key: roll(), critters, target: { id: found?.shape ?? null, ...spot() }, path: [spot(), spot()], chain: chain.count })
+    // Trainers about (0–2): the DexNav may lock onto one — then it's a Trainer battle
+    const trainers = Array.from({ length: roll() < 0.55 ? (roll() < 0.35 ? 2 : 1) : 0 }, () => ({
+      trainer: makeTrainer({ region, partner, items, dexStats, random: roll }),
+      ...spot(),
+    }))
+    const trainerTarget = trainers.length && roll() < 0.35 ? trainers[0] : null
+    setNearby([])
+    setTrainer(null)
+    setDexNav({
+      key: roll(),
+      critters: trainerTarget && found ? [...critters, { id: found.shape, ...spot() }] : critters,
+      target: trainerTarget ? { trainer: trainerTarget.trainer.cls, x: trainerTarget.x, y: trainerTarget.y } : { id: found?.shape ?? null, ...spot() },
+      trainers: trainers.filter((t) => t !== trainerTarget).map((t) => ({ cls: t.trainer.cls, x: t.x, y: t.y })),
+      path: [spot(), spot()],
+      chain: chain.count,
+    })
     later(() => setDexNav(null), 2400)
     later(() => {
+      if (trainerTarget) return meetTrainer(trainerTarget.trainer)
+      setNearby(trainers.map((t) => t.trainer))
       if (!found) {
         setPhase('nothing')
         say('Zzt… nothing nearby. Let’s scan again!')
@@ -622,6 +668,166 @@ export default function Adventure({ partner, items }) {
     sfxRun()
     say('Got away safely! Bzzt!')
     breakChain('You ran.')
+  }
+
+  // ---------- Trainer battles ----------
+
+  // your team for a Trainer battle: My Team (Pokémon you own), or just your partner
+  const myTeam = (() => {
+    const members = team.map((m) => memberOwned(m)).filter(Boolean)
+    return members.length ? members : [partner]
+  })()
+
+  // A Trainer wants to battle: get ready (you can change your team first)
+  const meetTrainer = (t) => {
+    setTrainer(t)
+    setWild(null)
+    setNearby((list) => list.filter((other) => other.key !== t.key))
+    setPhase('trainer')
+    sfxEncounter('pseudo')
+    buzzPhone([50, 40, 50])
+    say(`Bzzt! ${t.name} wants to battle! They have ${t.team.length} Pokémon. Win and the prize money is huge! Zzt!`)
+  }
+
+  // the battle details of one of your Pokémon (`moves`: its moves' details)
+  const specFor = (p, moves) => {
+    const shape = p.form ?? p.id
+    const types = dexStats?.types[shape] ?? dexStats?.types[p.id] ?? ['normal']
+    const held = heldIds(p).map((id) => ({ id, ...ITEMS[id] }))
+    const has = (effect) => held.some((i) => i.effect === effect)
+    const isSpecial = isExperimentchu(p)
+    return {
+      name: partnerName(p),
+      level: p.level,
+      types,
+      stats: dexStats?.stats[shape] ?? dexStats?.stats[p.id] ?? [45, 49, 49, 65, 65, 45],
+      moves: moves?.length ? moves : basicMoves(types),
+      // an exclusive Z-Crystal (Pikashunium Z) does nothing unless its own Pokémon holds it
+      items: held.map((item) =>
+        item.zType && !zFits(item, p.id, p.form)
+          ? { ...item, zType: null }
+          : item.effect === 'mask' && p.id !== OGERPON
+            ? { ...item, effect: null } // (only Ogerpon can wear its masks)
+            : item,
+      ),
+      megas: megasOf(p, held, dexStats),
+      bond: bondOf(p, dexStats),
+      // Max Soup: its Gigantamax form — or, for Experimentchu, Dynamax (it grows huge as it is)
+      // (Experimentchu: its Electric Max Move is its own, Max Sparksurf)
+      gmax: has('max-soup') ? (gmaxOf(p) ?? (isSpecial ? { id: null, move: 'Max Sparksurf', type: 'electric', fx: 'voltcrash' } : null)) : null,
+      tera: teraOf(p, held.find((i) => i.kind === 'tera') ?? null, dexStats),
+      stackAll: isSpecial,
+      isTerapagos: p.id === TERAPAGOS,
+      mastery: has('seed-of-mastery') && (isSpecial || masteryFits(dexStats, p)),
+      shift: shiftOf(p, dexStats),
+      ability: abilityOf(dexStats, p)?.name ?? null,
+      display: { id: shape, speciesId: p.id, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny) },
+    }
+  }
+
+  // a Trainer's Pokémon's battle details
+  const trainerSpec = async (m) => {
+    const moves = await within(movesAt(m.shape, m.level).catch(() => null), 4000)
+    const held = m.held.map((id) => ({ id, ...ITEMS[id] })).filter((i) => i.name)
+    const has = (effect) => held.some((i) => i.effect === effect)
+    const p = { id: m.speciesId, form: m.form, species: m.name }
+    return {
+      name: m.name,
+      level: m.level,
+      types: m.types,
+      stats: dexStats?.stats[m.shape] ?? dexStats?.stats[m.speciesId] ?? [60, 60, 60, 60, 60, 60],
+      moves: moves?.length ? moves : basicMoves(m.types),
+      items: held,
+      megas: megasOf(p, held, dexStats),
+      gmax: has('max-soup') ? gmaxOf(p) : null,
+      tera: teraOf(p, held.find((i) => i.kind === 'tera') ?? null, dexStats),
+      mastery: has('seed-of-mastery') && masteryFits(dexStats, p),
+      ability: abilityAt(abilityList(dexStats, m.speciesId, m.form), m.abilitySlot ?? 1)?.name ?? null,
+      display: { ...m, item: { id: m.speciesId }, rarity: 'normal', shiny: false, held: m.held },
+    }
+  }
+
+  const trainerBattle = async () => {
+    if (phase !== 'trainer' || !trainer) return
+    const t = trainer
+    setPhase('battle')
+    setActing(true)
+    setPartyOpen(false)
+    sfxBattleStart()
+    say(`${t.name} wants to battle! Bzzt!`)
+    const loaded = await Promise.all(
+      myTeam.map(async (p) => {
+        if (p.uid === partner.uid && myMoves?.length) return myMoves
+        const ids = p.moves?.length ? p.moves : null
+        return within((ids ? loadMoves(ids) : movesAt(p.form ?? p.id, p.level)).catch(() => null), 4000)
+      }),
+    )
+    const specs = myTeam.map((p, i) => specFor(p, loaded[i]))
+    const foes = await Promise.all(t.team.map(trainerSpec))
+    const start = createBattle({ team: specs, trainer: { ...t, team: foes }, chart, mods })
+    setFight(start)
+    setMegaArmed(null)
+    setZArmed(false)
+    setGmaxArmed(false)
+    setTeraArmed(false)
+    setStyleArmed(null)
+    setStyleFx(null)
+    setCond({ partner: null, wild: null })
+    setAbilityFx(null)
+    setTeraOn(null)
+    setMegaLook(null)
+    setGiant(false)
+    setWildLook(null)
+    setWildGiant(false)
+    setWildTera(null)
+    setHp({ partner: 100, wild: 100 })
+    setShown(specs[0].display)
+    setWild(foes[0].display)
+    say(`${t.name} sent out ${foes[0].name}! Go, ${specs[0].name}!`)
+    later(() => playPokemonCry({ id: foes[0].display.speciesId, form: foes[0].display.form }), 400)
+    later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
+    const shifted = start.me.shift ? teraShift(start) : { battle: start, events: [] }
+    const entered = enterBattle(shifted.battle)
+    const opening = [...shifted.events, ...entered.events]
+    if (opening.length) later(() => setFight(entered.battle), 1200)
+    let at = 1200
+    for (const event of opening) {
+      later(() => showEvent(event), at)
+      at += eventDelay(event)
+    }
+    later(() => {
+      setActing(false)
+      say(`What will ${specs[0].name} do?`)
+    }, at)
+  }
+
+  // A Trainer battle is over: a big prize for a win — and nothing else (no EXP, no catching)
+  const finishTrainer = (won) => {
+    const t = trainer
+    setActing(false)
+    setFight(null)
+    setShown(null)
+    setMegaLook(null)
+    setGiant(false)
+    setTeraOn(null)
+    setWildLook(null)
+    setWildGiant(false)
+    setWildTera(null)
+    setPartyOpen(false)
+    setWild(null)
+    if (won) {
+      const prize = trainerPrize(t)
+      setPhase('won')
+      sfxWin()
+      receive({ money: prize }, null, 'prize')
+      buzzPhone([60, 40, 60, 40, 200])
+      say(`You defeated ${t.name}! You got ${formatMoney(prize)} for winning! KZZZT!`)
+    } else {
+      setPhase('lost')
+      sfxLose()
+      say(`${t.name} won… all your Pokémon are out of the fight. Train up and try again! Zzt.`)
+    }
+    setTrainer(null)
   }
 
   const battle = async () => {
@@ -789,6 +995,52 @@ export default function Adventure({ partner, items }) {
       setStatusFx({ on, kind: statusKind, key: roll() })
       sfxStatus(statusKind)
       if (event.kind === 'status') buzzPhone([30, 30, 60])
+    }
+    // a Trainer battle: a Pokémon switches in
+    if (event.kind === 'switch') {
+      const info = event.info
+      if (event.sendOut === 'partner') {
+        setShown(info)
+        setMegaLook(info.megaId ?? null)
+        setGiant(false)
+        setTeraOn(info.terastal ?? null)
+        later(() => cry(info.megaId ?? info.id, info.speciesId), 250)
+      } else {
+        setWild(info)
+        setWildLook(info.megaId ?? null)
+        setWildGiant(false)
+        setWildTera(info.terastal ?? null)
+        later(() => cry(info.megaId ?? info.id, info.speciesId), 250)
+      }
+      sfxThrow()
+      return
+    }
+    // a Trainer's Pokémon's gimmicks
+    if (event.by === 'wild' && ['mega', 'gmax', 'gmax-end', 'tera'].includes(event.kind)) {
+      if (event.kind === 'mega') {
+        sfxMegaEvolve()
+        later(() => {
+          setWildLook(event.megaId)
+          setStatFx({ on: 'wild', up: true })
+          cry(event.megaId, wild?.speciesId ?? event.megaId)
+        }, 600)
+        later(() => setStatFx(null), 1500)
+      } else if (event.kind === 'gmax') {
+        sfxGigantamax()
+        later(() => {
+          if (event.formId) setWildLook(event.formId)
+          setWildGiant(true)
+        }, 600)
+      } else if (event.kind === 'gmax-end') {
+        sfxGmaxEnd()
+        setWildGiant(false)
+        setWildLook(event.formId ?? null)
+      } else {
+        sfxTerastallize()
+        later(() => setWildTera(event.teraType), 500)
+      }
+      buzzPhone([40, 40, 120])
+      return
     }
     switch (event.kind) {
       case 'skip':
@@ -972,6 +1224,7 @@ export default function Adventure({ partner, items }) {
     setGmaxArmed(false)
     setTeraArmed(false)
     setStyleArmed(null)
+    if (action.switchTo !== undefined) setPartyOpen(false)
     const { battle: next, events } = resolveTurn(fight, action)
     setFight(next)
     setActing(true)
@@ -982,13 +1235,17 @@ export default function Adventure({ partner, items }) {
     }
     later(() => {
       // a berry or Focus Sash it used up is gone
-      if (next.over && next.me.used?.length) consumeHeld(next.me.used)
+      if (next.over && !next.trainer && next.me.used?.length) consumeHeld(next.me.used)
       // (Agile Style: its blue afterimages stay for its second move)
       if (!next.me.agileBonus) setStyleFx(null)
       if (next.over) {
         setMegaLook(null)
         setGiant(false)
         setTeraOn(null)
+      }
+      if (next.over && next.trainer) {
+        finishTrainer(next.over === 'won')
+        return
       }
       if (next.over === 'ran') {
         setFight(null)
@@ -1006,7 +1263,11 @@ export default function Adventure({ partner, items }) {
       }
       else {
         setActing(false)
-        say(next.me.agileBonus ? `Agile Style! Choose ${name}’s second move — before the foe can act! Zzt!` : `What will ${name} do?`)
+        const who = next.trainer ? next.me.name : name
+        if (next.needSwitch) {
+          setPartyOpen(true)
+          say(`${next.myParty.find((f) => f.hp <= 0 && f === next.myParty[next.myIndex])?.name ?? who} can’t fight anymore! Choose your next Pokémon! Zzt!`)
+        } else say(next.me.agileBonus ? `Agile Style! Choose ${who}’s second move — before the foe can act! Zzt!` : `What will ${who} do?`)
       }
     }, at)
   }
@@ -1232,9 +1493,15 @@ export default function Adventure({ partner, items }) {
             target={dexNav.target}
             path={dexNav.path}
             chain={dexNav.chain}
+            trainers={dexNav.trainers}
           />
         )}
 
+        {phase === 'trainer' && trainer && (
+          <span className="field__trainer" aria-label={trainer.name}>
+            <TrainerSprite cls={trainer.cls} size={96} />
+          </span>
+        )}
         {showWild && (
           <>
             {ballFx && (
@@ -1269,6 +1536,7 @@ export default function Adventure({ partner, items }) {
                 {wild.rarity !== 'normal' && <span className="field__rare">{wild.rarity === 'legendary' ? '★ Legendary' : '★ Rare'}</span>}
               </span>
               <span className="field__lv">Lv. {wild.level}</span>
+              {fight?.trainer && <PartyBalls party={fight.foeParty} />}
               <span className="field__types">
                 {wild.types.map((t) => (
                   <span key={t} className="dex-card__type" style={typeStyle(t)}>
@@ -1279,15 +1547,15 @@ export default function Adventure({ partner, items }) {
               <HpBar value={hp.wild} />
             </div>
             <img
-              key={wild.shape}
-              className={`field__wild${fight && cond.wild === 'frz' ? ' is-frozen' : ''}${still.wild ? ' is-still' : ''}${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
-              src={front(wild.shape, wild.shiny)}
+              key={wildLook ?? wild.shape}
+              className={`field__wild${wildGiant ? ' is-giant-foe' : ''}${wildTera ? ' is-tera-foe' : ''}${fight && cond.wild === 'frz' ? ' is-frozen' : ''}${still.wild ? ' is-still' : ''}${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
+              src={front(wildLook ?? wild.shape, wild.shiny)}
               onLoad={onSprite('wild')}
-              style={sizeStyle(spriteHeight(heights, wild.item.id, false))}
+              style={{ ...sizeStyle(spriteHeight(heights, wild.item.id, false)), ...(wildTera ? { '--tera-glow': typeStyle(wildTera === 'stellar' ? 'fairy' : wildTera).background } : {}) }}
               alt={wild.name}
               crossOrigin="anonymous"
               onError={(event) => {
-                if (!event.currentTarget.src.endsWith('.png')) event.currentTarget.src = artworkUrl(wild.shape)
+                if (!event.currentTarget.src.endsWith('.png')) event.currentTarget.src = artworkUrl(wildLook ?? wild.shape)
               }}
             />
           </>
@@ -1299,17 +1567,17 @@ export default function Adventure({ partner, items }) {
           </div>
         ) : (
           <img
-            key={shown?.id ?? megaLook ?? look}
+            key={megaLook ?? shown?.id ?? look}
             className={`field__partner${cond.partner === 'frz' ? ' is-frozen' : ''}${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
-            src={back(shown?.id ?? megaLook ?? look, partner.shiny)}
+            src={back(megaLook ?? shown?.id ?? look, shown?.shiny ?? partner.shiny)}
             onLoad={onSprite('partner')}
-            style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, partner.id, true))}
+            style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, shown?.speciesId ?? partner.id, true))}
             alt={shown?.name ?? name}
             crossOrigin="anonymous"
             onError={(event) => {
               // no back sprite: use the front one
               // no animated back sprite (some Gigantamax forms): the still one; then the front
-              const id = shown?.id ?? megaLook ?? look
+              const id = megaLook ?? shown?.id ?? look
               const src = event.currentTarget.src
               if (src.includes('/showdown/back/')) event.currentTarget.src = `${SPRITES}/back/${partner.shiny ? 'shiny/' : ''}${id}.png`
               else if (src.includes('/back/')) event.currentTarget.src = front(id, partner.shiny)
@@ -1323,7 +1591,8 @@ export default function Adventure({ partner, items }) {
             {shown?.name ?? name} <span title={mood.label}>{mood.emoji}</span>
             {fight && cond.partner && <StatusBadge status={cond.partner} />}
           </span>
-          <span className="field__lv">Lv. {partner.level}</span>
+          <span className="field__lv">Lv. {shown?.level ?? partner.level}</span>
+          {fight?.trainer && <PartyBalls party={fight.myParty} />}
           <HpBar value={hp.partner} />
           <span className="exp-bar" aria-label={`EXP ${partner.exp} of ${expNeed}`}>
             <b>EXP</b>
@@ -1417,7 +1686,7 @@ export default function Adventure({ partner, items }) {
                 style={{ ...typeStyle(move.type), '--tera-glow': TERA_COLORS[teraUser?.terastal]?.[0] ?? '#7fd8ff' }}
                 aria-label={`${move.name}, ${move.type}, ${move.category === 'status' ? 'status move' : `power ${move.power}`}, PP ${move.ppLeft} of ${move.pp}${hint ? `, ${hint[2]}` : ''}`}
                 onClick={() => choose({ move: i })}
-                disabled={acting || (outOfPp && !struggling) || (zArmed && !zReady)}
+                disabled={acting || fight?.needSwitch || (outOfPp && !struggling) || (zArmed && !zReady)}
               >
                 <span className="move__name">
                   {move.name}
@@ -1492,7 +1761,9 @@ export default function Adventure({ partner, items }) {
                 </>
               )}
               <span className="battle-bag__title">Bag · Poké Balls</span>
-              {wild && ownsSpecies(wild.item.id, wild.form) ? (
+              {fight?.trainer ? (
+                <p className="battle-bag__empty">You can’t catch a Trainer’s Pokémon! Zzt.</p>
+              ) : wild && ownsSpecies(wild.item.id, wild.form) ? (
                 <p className="battle-bag__empty">{wild.name} is already in your PC Box — one of each! Zzt.</p>
               ) : (
                 BALLS.filter((id) => bag.items[id]).map((id) => (
@@ -1505,7 +1776,7 @@ export default function Adventure({ partner, items }) {
                   </button>
                 ))
               )}
-              {wild && !ownsSpecies(wild.item.id, wild.form) && !BALLS.some((id) => bag.items[id]) && (
+              {!fight?.trainer && wild && !ownsSpecies(wild.item.id, wild.form) && !BALLS.some((id) => bag.items[id]) && (
                 <p className="battle-bag__empty">No Poké Balls! Get some at the Poké Mart. Zzt.</p>
               )}
             </div>
@@ -1596,7 +1867,39 @@ export default function Adventure({ partner, items }) {
               )}
             </div>
           )}
+          {fight?.trainer && (partyOpen || fight.needSwitch) && (
+            <div className="party-panel" role="group" aria-label="Your Pokémon">
+              <span className="battle-bag__title">{fight.needSwitch ? 'Choose your next Pokémon!' : 'Switch Pokémon (takes your turn)'}</span>
+              {fight.myParty.map((f, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={`party-row${i === fight.myIndex ? ' is-active' : ''}${f.hp <= 0 ? ' is-fainted' : ''}`}
+                  onClick={() => choose({ switchTo: i })}
+                  disabled={acting || f.hp <= 0 || i === fight.myIndex}
+                >
+                  <img src={`${SPRITES}/${f.display?.shiny ? 'shiny/' : ''}${f.display?.id ?? 0}.png`} alt="" width="40" height="40" />
+                  <span className="party-row__name">
+                    {f.name} <small>Lv. {f.level}</small>
+                  </span>
+                  <HpBar value={hpPct(f)} />
+                  <small className="party-row__state">{f.hp <= 0 ? 'Fainted' : i === fight.myIndex ? 'In battle' : f.status ? f.status.toUpperCase() : ''}</small>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="battle-moves__bottom">
+            {fight?.trainer && (
+              <button
+                type="button"
+                className="adventure__run battle-moves__run"
+                onClick={() => setPartyOpen((open) => !open)}
+                disabled={acting || !fight || fight.needSwitch || ableIn(fight.myParty).length < 2}
+                aria-expanded={partyOpen}
+              >
+                {partyOpen ? 'Close' : 'Pokémon'}
+              </button>
+            )}
             <button
               type="button"
               className="adventure__run battle-moves__run"
@@ -1609,7 +1912,12 @@ export default function Adventure({ partner, items }) {
             >
               {bagOpen ? 'Close bag' : 'Bag'}
             </button>
-            <button type="button" className="adventure__run battle-moves__run" onClick={() => choose({ run: true })} disabled={acting || !fight}>
+            <button
+              type="button"
+              className="adventure__run battle-moves__run"
+              onClick={() => choose({ run: true })}
+              disabled={acting || !fight || Boolean(fight.trainer)}
+            >
               Run
             </button>
           </div>
@@ -1640,7 +1948,68 @@ export default function Adventure({ partner, items }) {
               )}
             </div>
           )}
-          {phase === 'found' ? (
+          {phase === 'found' && nearby.length > 0 && (
+            <div className="trainers-nearby" aria-label="Trainers nearby">
+              <span className="battle-bag__title">Trainers nearby — tap to battle</span>
+              {nearby.map((t) => (
+                <button key={t.key} type="button" className="trainer-chip" onClick={() => meetTrainer(t)} data-sfx="off">
+                  <TrainerSprite cls={t.cls} size={40} />
+                  <span>
+                    <b>{t.name}</b>
+                    <small>{t.team.length} Pokémon</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {phase === 'trainer' && trainer ? (
+            <div className="trainer-prep">
+              <div className="trainer-prep__head">
+                <TrainerSprite cls={trainer.cls} size={64} />
+                <div>
+                  <b>{trainer.name}</b>
+                  <span className="trainer-prep__balls" aria-label={`${trainer.team.length} Pokémon`}>
+                    {trainer.team.map((m, i) => (
+                      <span key={i} className="party-ball" />
+                    ))}
+                  </span>
+                  <small>Win: {formatMoney(trainerPrize(trainer))}</small>
+                </div>
+              </div>
+              <span className="battle-bag__title">Your team</span>
+              <div className="trainer-prep__team">
+                {myTeam.map((p) => (
+                  <span key={p.uid ?? p.id} className="trainer-prep__member">
+                    <img src={`${SPRITES}/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.png`} alt="" width="48" height="48" />
+                    <small>
+                      {partnerName(p)} · Lv. {p.level}
+                    </small>
+                  </span>
+                ))}
+              </div>
+              {team.length === 0 && <p className="battle-bag__empty">No team set — your partner battles alone. Set your team in PC → Team!</p>}
+              <div className="trainer-prep__actions">
+                <button type="button" className="adventure__go" onClick={trainerBattle} data-sfx="off" disabled={!ready}>
+                  Battle!
+                </button>
+                <a className="adventure__run trainer-prep__change" href="#/team">
+                  Change team
+                </a>
+                <button
+                  type="button"
+                  className="adventure__run"
+                  onClick={() => {
+                    setTrainer(null)
+                    setPhase('idle')
+                    sfxRun()
+                    say('You walked away. Bzzt!')
+                  }}
+                >
+                  Leave
+                </button>
+              </div>
+            </div>
+          ) : phase === 'found' ? (
             <>
               <button type="button" className="adventure__go" onClick={battle} data-sfx="off">
                 Battle!
