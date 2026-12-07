@@ -24,13 +24,28 @@ export function subscribeMysteryGifts(listener) {
   return () => listeners.delete(listener)
 }
 
-/** Connect and get the gifts on offer today (throws if offline). */
-export async function fetchGifts(now = new Date()) {
+// every gift out today (code-only ones too)
+async function giftsToday(now) {
   const response = await fetch(`${URL_}?t=${now.getTime()}`, { cache: 'no-store' })
   if (!response.ok) throw new Error(`Mystery Gift: ${response.status}`)
   const { gifts = [] } = await response.json()
   const today = dayOf(now)
   return gifts.filter((g) => (!g.from || g.from <= today) && (!g.until || today <= g.until))
+}
+
+/** Connect and get the gifts on offer today (throws if offline). Gifts with a code aren't listed. */
+export async function fetchGifts(now = new Date()) {
+  return (await giftsToday(now)).filter((g) => !g.code)
+}
+
+// codes ignore case, spaces and dashes
+const cleanCode = (code) => String(code ?? '').toUpperCase().replace(/[\s-]/g, '')
+
+/** The gift for a Mystery Gift code (connects; throws if offline), or null if no gift has that code today. */
+export async function findCodeGift(code, now = new Date()) {
+  const wanted = cleanCode(code)
+  if (!wanted) return null
+  return (await giftsToday(now)).find((g) => g.code && cleanCode(g.code) === wanted) ?? null
 }
 
 export const isReceived = (gift) => state.received.includes(gift.id)
@@ -46,6 +61,8 @@ export function receiveGift(gift) {
       level: gift.pokemon.level ?? 5,
       moves: gift.pokemon.moves ?? [],
       held: gift.pokemon.held ?? null,
+      shiny: Boolean(gift.pokemon.shiny),
+      abilitySlot: gift.pokemon.ability === 'hidden' ? 3 : (gift.pokemon.abilitySlot ?? null),
       gift: gift.title,
     })
   }

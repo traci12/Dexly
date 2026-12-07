@@ -48,7 +48,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -75,6 +75,8 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     mega, // { id, name, types, stats } when it holds its Mega Stone
     megaUsed: false,
     zUsed: false,
+    bond, // Battle Bond: { id, name, stats } of the form it becomes (Ash-Greninja), or null
+    bonded: false,
   }
 }
 
@@ -340,7 +342,10 @@ export function resolveTurn(state, action, random = Math.random) {
       push({ by, kind: 'miss', m: 0, text: `${used} It doesn’t affect ${target.lower}…` })
       return
     }
-    const hits = move.minHits ? move.minHits + Math.floor(random() * ((move.maxHits ?? move.minHits) - move.minHits + 1)) : 1
+    // Ash-Greninja's Water Shuriken: stronger, and always 3 hits
+    const shuriken = user.bonded && move.id === 'water-shuriken'
+    const power = shuriken ? 20 : move.power
+    const hits = shuriken ? 3 : move.minHits ? move.minHits + Math.floor(random() * ((move.maxHits ?? move.minHits) - move.minHits + 1)) : 1
     const physical = move.category === 'physical'
     const attack = user.stats[physical ? 'attack' : 'special-attack'] * stageMult(user.stages[physical ? 'attack' : 'special-attack'])
     const defense = target.stats[physical ? 'defense' : 'special-defense'] * stageMult(target.stages[physical ? 'defense' : 'special-defense'])
@@ -359,7 +364,7 @@ export function resolveTurn(state, action, random = Math.random) {
     let landed = 0
     for (let i = 0; i < hits && target.hp > 0; i++) {
       const crit = random() < critChance
-      const base = Math.floor(Math.floor((Math.floor((2 * user.level) / 5 + 2) * move.power * attack) / defense) / 50) + 2
+      const base = Math.floor(Math.floor((Math.floor((2 * user.level) / 5 + 2) * power * attack) / defense) / 50) + 2
       const spread = 0.85 + random() * 0.15
       let damage = Math.max(1, Math.floor(base * stab * m * spread * (crit ? 1.5 : 1) * itemBoost * (by === 'partner' ? 1.1 : 1)))
       // Focus Sash: at full HP, it hangs on with 1 HP (used up)
@@ -380,6 +385,24 @@ export function resolveTurn(state, action, random = Math.random) {
     ].filter(Boolean)
     push({ by, kind: 'move', m, crit: crits > 0, hits: landed, moveType: move.type, zMove: Boolean(move.zMove), zEffect: move.zEffect ?? null, text: `${used} ${notes.join(' ')}`.trim() })
     if (sash) push({ by, kind: 'info', text: `${target.name} hung on using its Focus Sash!` })
+    // Battle Bond: after its first hit, its bond with you peaks and it changes form (once per battle)
+    if (user.bond && !user.bonded && dealt > 0 && user.hp > 0) {
+      user.bonded = true
+      const stats = user.bond.stats
+      user.stats = {
+        attack: statAt(stats[1], user.level),
+        defense: statAt(stats[2], user.level),
+        'special-attack': statAt(stats[3], user.level),
+        'special-defense': statAt(stats[4], user.level),
+        speed: statAt(stats[5], user.level) * user.speedMod,
+      }
+      push({
+        by,
+        kind: 'bond',
+        formId: user.bond.id,
+        text: `${user.name} became fully charged due to its bond with its Trainer! ${user.name} became ${user.bond.name}!`,
+      })
+    }
     // a berry when HP falls to half (used up)
     if (effect(target) === 'berry' && !target.itemUsed && target.hp > 0 && target.hp <= target.maxHp / 2) {
       target.itemUsed = true

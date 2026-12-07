@@ -72,7 +72,14 @@ const clamp = (n) => Math.max(0, Math.min(100, n))
 // Partners chosen before levels existed start at Lv. 3 too.
 const withLevel = (p) => (p ? { level: START_LEVEL, exp: 0, ...p } : p)
 
-let state = withLevel(readPref('partner', null))
+// Abilities: each Pokémon keeps an ability slot (1 or 2: its regular abilities, 3: its hidden
+// ability — see lib/abilities.js), which stays the same when it evolves, like in the games.
+// Pokémon from before abilities get one now: a regular one at random (the Mystery Gift Mewtwo
+// its hidden ability, Unnerve).
+export const randomAbilitySlot = (random = Math.random) => (random() < 0.5 ? 1 : 2)
+const withAbility = (p) => (p && !p.abilitySlot ? { ...p, abilitySlot: p.gift && p.id === 150 ? 3 : randomAbilitySlot() } : p)
+
+let state = withAbility(withLevel(readPref('partner', null)))
 const listeners = new Set()
 
 function save(next) {
@@ -95,6 +102,7 @@ export function choosePartner(starter, nickname, now = new Date()) {
     id: starter.id,
     species: starter.name,
     nickname: nickname?.trim() || null,
+    abilitySlot: randomAbilitySlot(),
     chosenOn: today,
     level: START_LEVEL,
     exp: 0,
@@ -207,7 +215,7 @@ export function releasePartner() {
 // Each is kept just like your partner (level, EXP, moves, bond…), so any of them can become
 // your partner — and your partner goes back into the Box. One of each species.
 
-let box = readPref('box', [])
+let box = readPref('box', []).map(withAbility)
 const boxListeners = new Set()
 
 function saveBox(next) {
@@ -231,7 +239,10 @@ const same = (p, id, form) => p?.id === id && (p.form ?? null) === (form ?? null
 export const ownsSpecies = (id, form = null) => same(state, id, form) || box.some((p) => same(p, id, form))
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
-export function addCaught({ id, form = null, species, level, moves = [], gift = null, held = null }, now = new Date()) {
+export function addCaught(
+  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null },
+  now = new Date(),
+) {
   // (a Mystery Gift comes even if you already have one)
   if (!gift && ownsSpecies(id, form)) return false
   const today = dayOf(now)
@@ -255,6 +266,8 @@ export function addCaught({ id, form = null, species, level, moves = [], gift = 
       lastChange: null,
       moves: moves.slice(0, 4),
       held, // a held item it comes with (a Mystery Gift's Pikashunium Z…), or null
+      shiny, // a shiny Pokémon (its other colours)
+      abilitySlot: abilitySlot ?? randomAbilitySlot(),
     },
   ])
   return true
@@ -271,6 +284,11 @@ function arriving(p, now = new Date()) {
 /** What your partner holds (an item id, see lib/held.js), or null. Use giveHeld/takeHeld in bag.js. */
 export function setPartnerHeld(item) {
   if (state) save({ ...state, held: item ?? null })
+}
+
+/** Change your partner's ability slot (an Ability Capsule or Ability Patch). */
+export function setPartnerAbility(slot) {
+  if (state) save({ ...state, abilitySlot: slot })
 }
 
 /** Evolve one of your Pokémon (an evolution item or Link Cable): 'partner' or a Box index. */

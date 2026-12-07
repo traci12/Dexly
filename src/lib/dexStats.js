@@ -6,8 +6,10 @@ import { readCache, writeCache } from './cache.js'
 // data tables (3 small downloads, ≈170 KB) instead of 1025 API calls. Saved in localStorage and
 // refreshed monthly.
 const CSV = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv'
-const KEY = 'dexstats:7'
+const KEY = 'dexstats:8'
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
+// special forms Dexly needs the types, stats and abilities of: Battle Bond Greninja and Ash-Greninja
+const SPECIAL_FORM_IDS = new Set([10116, 10117])
 
 // PokéAPI type ids → names
 const TYPE_IDS = [
@@ -33,7 +35,7 @@ const rows = (text) =>
  */
 export function savedDexStats() {
   const saved = readCache(KEY)
-  return saved?.types && saved?.species && saved?.evolutions && saved?.forms ? saved : null
+  return saved?.types && saved?.species && saved?.evolutions && saved?.forms && saved?.abilities ? saved : null
 }
 
 // Evolution items Dexly sells (PokéAPI item id → our item id): the stones and other evolution
@@ -142,20 +144,20 @@ let pending = null
 
 export function loadDexStats() {
   const saved = readCache(KEY)
-  if (saved?.types && saved?.species && Date.now() - saved.at < MAX_AGE) return Promise.resolve(saved)
+  if (saved?.types && saved?.species && saved?.abilities && Date.now() - saved.at < MAX_AGE) return Promise.resolve(saved)
   pending ??= Promise.all(
-    ['pokemon_types', 'pokemon_stats', 'pokemon_species', 'pokemon_evolution', 'pokemon'].map((name) =>
+    ['pokemon_types', 'pokemon_stats', 'pokemon_species', 'pokemon_evolution', 'pokemon', 'pokemon_abilities', 'abilities'].map((name) =>
       fetch(`${CSV}/${name}.csv`).then((response) => {
         if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`)
         return response.text()
       }),
     ),
   )
-    .then(([typesCsv, statsCsv, speciesCsv, evolutionCsv, pokemonCsv]) => {
+    .then(([typesCsv, statsCsv, speciesCsv, evolutionCsv, pokemonCsv, pokemonAbilitiesCsv, abilitiesCsv]) => {
       const forms = regionalForms(pokemonCsv)
       // a species' default form has the species' id (< 10000); regional forms are kept too
       // (and Mega Evolutions' types and stats)
-      const wanted = (id) => id < 10000 || Boolean(forms[id]) || MEGA_FORM_IDS.has(id)
+      const wanted = (id) => id < 10000 || Boolean(forms[id]) || MEGA_FORM_IDS.has(id) || SPECIAL_FORM_IDS.has(id)
       const types = {}
       // pokemon_id,type_id,slot — the species' default form has the species' id (≤ 10000)
       for (const [pokemonId, typeId, slot] of rows(typesCsv)) {
@@ -186,7 +188,18 @@ export function loadDexStats() {
       }
       const stageOf = (id) => (from[id] ? 1 + stageOf(from[id]) : 1)
       for (const id of Object.keys(facts)) facts[id][1] = stageOf(Number(id))
-      const data = { at: Date.now(), types, stats, species: facts, evolutions: evolutionTable(evolutionCsv, from, names), forms }
+      // abilities: [slot 1, slot 2 (or null), hidden ability (or null)], as PokéAPI names
+      const abilityNames = {}
+      for (const [abilityId, identifier] of rows(abilitiesCsv)) abilityNames[abilityId] = identifier
+      const abilities = {}
+      // pokemon_id,ability_id,is_hidden,slot
+      for (const [pokemonId, abilityId, , slot] of rows(pokemonAbilitiesCsv)) {
+        const id = Number(pokemonId)
+        const name = abilityNames[abilityId]
+        if (!wanted(id) || !name) continue
+        ;(abilities[id] ??= [null, null, null])[Math.min(3, Number(slot)) - 1] = name
+      }
+      const data = { at: Date.now(), types, stats, species: facts, evolutions: evolutionTable(evolutionCsv, from, names), forms, abilities }
       writeCache(KEY, data)
       return data
     })

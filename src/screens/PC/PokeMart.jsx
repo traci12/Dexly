@@ -12,6 +12,7 @@ const SECTIONS = [
   ['held', 'Held items', ['held']],
   ['z', 'Z-Crystals', ['zcrystal']],
   ['mega', 'Mega Stones', ['mega']],
+  ['ability', 'Abilities', ['ability']],
 ]
 
 const KIND_LABEL = {
@@ -24,6 +25,7 @@ const KIND_LABEL = {
   stone: 'Evolution stones',
   evo: 'Evolution items',
   cable: 'Trade evolution',
+  ability: 'Ability items',
 }
 
 /** The Poké Mart: spend the Poké Dollars you win in battles on everyday items. */

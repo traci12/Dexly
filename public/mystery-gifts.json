@@ -18,15 +18,33 @@
     {
       "id": "mewtwo-mega-2026",
       "title": "Mewtwo with Mewtwonite X & Y",
-      "message": "A special Mewtwo arrived via the internet — holding power for two Mega Evolutions! Give it Mewtwonite X or Mewtwonite Y in the PC Box and Mega Evolve in battle.",
+      "message": "A special Mewtwo arrived via the internet with its hidden ability, Unnerve — and power for two Mega Evolutions! Give it Mewtwonite X or Mewtwonite Y in the PC Box and Mega Evolve in battle.",
       "pokemon": {
         "id": 150,
         "species": "Mewtwo",
-        "level": 70
+        "level": 70,
+        "ability": "hidden"
       },
       "items": {
         "mewtwonite-x": 1,
         "mewtwonite-y": 1
+      },
+      "from": "2026-12-07",
+      "until": null
+    },
+    {
+      "id": "ash-greninja-2026",
+      "code": "BATTLEBOND",
+      "title": "Shiny Greninja with Battle Bond",
+      "message": "A shiny Greninja with the Battle Bond ability! The first time it lands a hit in a battle, its bond with you peaks and it becomes Ash-Greninja — stronger and faster, with a 3-hit Water Shuriken.",
+      "pokemon": {
+        "id": 658,
+        "form": 10116,
+        "species": "Greninja",
+        "level": 50,
+        "shiny": true,
+        "abilitySlot": 1,
+        "moves": ["water-shuriken", "night-slash", "aerial-ace", "double-team"]
       },
       "from": "2026-12-07",
       "until": null

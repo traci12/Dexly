@@ -5,11 +5,12 @@ import useTypewriter from '../../hooks/useTypewriter.js'
 import { ITEMS, itemSprite } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playCry } from '../../lib/cry.js'
-import { fetchGifts, isReceived, receiveGift } from '../../lib/mysteryGift.js'
+import { fetchGifts, findCodeGift, isReceived, receiveGift } from '../../lib/mysteryGift.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { sfxCaught, sfxGrumble, sfxRadar } from '../../lib/sfx.js'
 
-const art = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
+const art = (id, shiny) => `${SPRITES}/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`
+const gifSprite = (p) => `${SPRITES}/other/showdown/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.gif`
 
 /** Mystery Gift (PC tab): connect via the internet and receive special gifts. */
 export default function MysteryGift() {
@@ -19,6 +20,34 @@ export default function MysteryGift() {
   const [opened, setOpened] = useState(null) // the gift being opened
   const [line, setLine] = useState('Bzzt! Mystery Gift! Connect to the internet to see if there’s a special gift for you. Zzt!')
   const rotom = useTypewriter(line, { voice: true })
+  const [code, setCode] = useState('')
+  const [checking, setChecking] = useState(false)
+
+  // Get with Code: some gifts are only for those who have their code
+  const redeem = async (event) => {
+    event.preventDefault()
+    if (!code.trim() || checking) return
+    setChecking(true)
+    setLine('Checking your code via the internet… Bzzt… bzzt…')
+    sfxRadar(0)
+    try {
+      const [gift] = await Promise.all([findCodeGift(code), new Promise((resolve) => setTimeout(resolve, 1400))])
+      if (!gift) {
+        sfxGrumble()
+        setLine('Zzt… that code isn’t right, or its gift isn’t out right now. Check the code and try again!')
+      } else if (isReceived(gift)) {
+        sfxGrumble()
+        setLine(`You already received ${gift.title}! Each gift can only be received once. Zzt.`)
+      } else {
+        setCode('')
+        receive(gift)
+      }
+    } catch {
+      sfxGrumble()
+      setLine('Zzt… I couldn’t connect. Check your internet connection and try again!')
+    }
+    setChecking(false)
+  }
 
   const connect = async () => {
     setStatus('connecting')
@@ -78,6 +107,25 @@ export default function MysteryGift() {
       )}
       {status === 'connecting' && <span className="mystery__signal" aria-hidden="true" />}
 
+      <form className="mystery-code" onSubmit={redeem}>
+        <label htmlFor="mystery-code">Get with Code</label>
+        <span className="mystery-code__row">
+          <input
+            id="mystery-code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Enter a Mystery Gift code"
+            maxLength={24}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck="false"
+          />
+          <button type="submit" disabled={!code.trim() || checking} data-sfx="off">
+            {checking ? '…' : 'Redeem'}
+          </button>
+        </span>
+      </form>
+
       {status === 'ready' && (
         <ul className="mystery__list">
           {gifts.map((gift) => {
@@ -86,7 +134,7 @@ export default function MysteryGift() {
               <li key={gift.id} className={`mystery-card${done ? ' is-done' : ''}`}>
                 <div className="mystery-card__art">
                   {gift.pokemon && (
-                    <img src={art(gift.pokemon.form ?? gift.pokemon.id)} alt="" width="120" height="120" loading="lazy" />
+                    <img src={art(gift.pokemon.form ?? gift.pokemon.id, gift.pokemon.shiny)} alt="" width="120" height="120" loading="lazy" />
                   )}
                   <span className="mystery-card__items">
                     {[...(gift.pokemon?.held ? [gift.pokemon.held] : []), ...Object.keys(gift.items ?? {})].map((id) => (
@@ -95,7 +143,12 @@ export default function MysteryGift() {
                   </span>
                 </div>
                 <b>{gift.title}</b>
-                {gift.pokemon && <span className="mystery-card__lv">Lv. {gift.pokemon.level}</span>}
+                {gift.pokemon && (
+                  <span className="mystery-card__lv">
+                    Lv. {gift.pokemon.level}
+                    {gift.pokemon.shiny ? ' · ✨ Shiny' : ''}
+                  </span>
+                )}
                 <p>{gift.message}</p>
                 <button type="button" className="adventure__go" onClick={() => receive(gift)} disabled={done} data-sfx="off">
                   {done ? 'Received ✓' : 'Receive'}
@@ -113,9 +166,9 @@ export default function MysteryGift() {
             🎁
           </div>
           <div className="mystery-open__reveal">
-            {opened.pokemon && <img src={`${SPRITES}/other/showdown/${opened.pokemon.form ?? opened.pokemon.id}.gif`} alt="" />}
+            {opened.pokemon && <img src={gifSprite(opened.pokemon)} alt="" className={opened.pokemon.shiny ? 'is-shiny' : undefined} />}
             <span>
-              {Object.keys(opened.items ?? {}).map((id) => (
+              {[...(opened.pokemon?.held ? [opened.pokemon.held] : []), ...Object.keys(opened.items ?? {})].map((id) => (
                 <img key={id} src={itemSprite(id)} alt="" width="30" height="30" />
               ))}
             </span>

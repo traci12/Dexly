@@ -6,6 +6,8 @@ import Adventure from './Adventure.jsx'
 import EvolveItems, { EvolveSceneHost } from './EvolveItems.jsx'
 import HeldItem from './HeldItem.jsx'
 import MysteryGift from './MysteryGift.jsx'
+import PartnerAbility from './PartnerAbility.jsx'
+import ShinySparkles from '../../components/ShinySparkles.jsx'
 import PartnerStats from './PartnerStats.jsx'
 import PokeMart from './PokeMart.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
@@ -48,7 +50,8 @@ import { typeStyle } from '../../lib/types.js'
 import '../Dex/Dex.css'
 import './PartnerPC.css'
 
-const gif = (id) => `${SPRITES}/other/showdown/${id}.gif`
+const gif = (id, shiny = false) => `${SPRITES}/other/showdown/${shiny ? 'shiny/' : ''}${id}.gif`
+const still = (id, shiny = false) => `${SPRITES}/${shiny ? 'shiny/' : ''}${id}.png`
 
 // Kept while the app is open: which PC view you were on.
 const memory = { view: 'box' }
@@ -337,11 +340,11 @@ function PCBox({ partner }) {
               {emoji}
             </span>
             <img
-              className="partner__sprite"
-              src={gif(partner.form ?? partner.id)}
+              className={`partner__sprite${partner.shiny ? ' is-shiny' : ''}`}
+              src={gif(partner.form ?? partner.id, partner.shiny)}
               onError={(event) => {
                 // no animated sprite for this form: the still one
-                if (event.currentTarget.src.endsWith('.gif')) event.currentTarget.src = `${SPRITES}/${partner.form ?? partner.id}.png`
+                if (event.currentTarget.src.endsWith('.gif')) event.currentTarget.src = still(partner.form ?? partner.id, partner.shiny)
               }}
               alt={name}
               crossOrigin="anonymous"
@@ -349,6 +352,7 @@ function PCBox({ partner }) {
             />
             <span className="partner__shadow" aria-hidden="true" />
           </button>
+          {partner.shiny && <ShinySparkles />}
           {heartsBurst > 0 && (
             <span className="partner__hearts" key={heartsBurst} aria-hidden="true">
               {['❤️', '💖', '❤️', '💕', '❤️'].map((heart, i) => (
@@ -370,7 +374,14 @@ function PCBox({ partner }) {
         <div className="partner-card__head">
           <div>
             <span className="partner-card__name">
-              {name} <span className="partner-card__lv">Lv. {partner.level}</span>
+              {name}
+              {partner.shiny && (
+                <span className="caught-card__shiny" title="Shiny">
+                  {' '}
+                  ✨
+                </span>
+              )}{' '}
+              <span className="partner-card__lv">Lv. {partner.level}</span>
             </span>
             <span className="partner-card__species">
               {partner.nickname ? `${partner.species} · ` : ''}EXP {partner.exp}/{expToNext(partner.level)}
@@ -423,6 +434,7 @@ function PCBox({ partner }) {
           </div>
         </dl>
         <PartnerStats partner={partner} />
+        <PartnerAbility partner={partner} />
         <KnownMoves partner={partner} />
         <HeldItem partner={partner} />
         <BagSummary />
@@ -489,8 +501,16 @@ function CaughtList() {
         <ul className="caught__list">
           {box.map((p, i) => (
             <li key={`${p.id}-${i}`} className="caught-card">
-              <img src={`${SPRITES}/${p.form ?? p.id}.png`} alt="" width="96" height="96" loading="lazy" />
-              <b>{partnerName(p)}</b>
+              <img src={still(p.form ?? p.id, p.shiny)} alt="" width="96" height="96" loading="lazy" />
+              <b>
+                {partnerName(p)}
+                {p.shiny && (
+                  <span className="caught-card__shiny" title="Shiny">
+                    {' '}
+                    ✨
+                  </span>
+                )}
+              </b>
               <span>
                 Lv. {p.level}
                 {p.gift && (

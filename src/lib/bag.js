@@ -45,14 +45,27 @@ export const ITEMS = {
     sprite: 'linking-cord',
     about: 'Triggers a trade evolution: Kadabra, Machoke, Graveler, Haunter, Onix, Scyther…',
   },
+  'ability-capsule': {
+    name: 'Ability Capsule',
+    price: 10000,
+    kind: 'ability',
+    about: 'Switches a Pokémon’s ability to its other regular ability (for Pokémon with two). Use it in the PC Box.',
+  },
+  'ability-patch': {
+    name: 'Ability Patch',
+    price: 30000,
+    kind: 'ability',
+    about: 'Switches a Pokémon’s ability to its hidden ability — or back to its regular one. Use it in the PC Box.',
+  },
 }
 // held items, Z-Crystals and Mega Stones (lib/held.js): Poké Mart only too
 Object.assign(ITEMS, HELD_ITEMS, Z_CRYSTALS, EVENT_Z_CRYSTALS, MEGA_ITEMS)
 export const EVOLUTION_KINDS = new Set(['stone', 'evo', 'cable'])
 export const HOLDABLE_KINDS = new Set(['held', 'zcrystal', 'mega'])
-// Every item, in Bag order; the Poké Mart sells all but event items (those come only from Mystery Gift)
+// Every item, in Bag order; the Poké Mart sells all but event items (those come only from Mystery
+// Gift) and Legendary / Mythical Pokémon's Mega Stones
 export const ALL_ITEMS = Object.keys(ITEMS)
-export const MART = ALL_ITEMS.filter((id) => !ITEMS[id].event)
+export const MART = ALL_ITEMS.filter((id) => !ITEMS[id].event && !ITEMS[id].notSold)
 
 export const itemSprite = (id) => `${ITEM_SPRITES}/${ITEMS[id]?.sprite ?? id}.png`
 export const formatMoney = (n) => `₽${Math.max(0, Math.round(n)).toLocaleString('en-US')}`

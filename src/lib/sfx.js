@@ -488,6 +488,31 @@ export function sfxZMove(type) {
   tone(ctx, { type: 'sine', from: 90, to: 35, at: 1.1, length: 0.7, volume: 0.2 })
 }
 
+/** A shiny Pokémon appears: the games' quick twinkly sparkle. */
+export function sfxShiny() {
+  const ctx = out()
+  if (!ctx) return
+  ;[96, 100, 103, 108, 103, 108].forEach((n, i) => tone(ctx, { type: 'sine', from: note(n), at: i * 0.055, length: 0.22, volume: 0.06 }))
+  noiseHit(ctx, { at: 0.02, length: 0.5, from: 9000, to: 5000, type: 'highpass', volume: 0.1 })
+}
+
+/**
+ * Battle Bond (≈2.6 s, with the scene): rushing water swells up while a heroic arpeggio climbs,
+ * then a big splash and a bright chord as it becomes Ash-Greninja.
+ */
+export function sfxBattleBond() {
+  const ctx = out()
+  if (!ctx) return
+  duckMusic(3)
+  noiseHit(ctx, { length: 1.75, from: 300, to: 2600, type: 'bandpass', q: 1.2, volume: 0.32 })
+  tone(ctx, { type: 'sine', from: 80, to: 220, length: 1.75, volume: 0.12 })
+  tune(ctx, [[55, 1], [62, 1], [67, 1], [71, 1], [74, 1], [79, 1], [83, 1], [86, 2]], { beat: 0.16, type: 'triangle', volume: 0.06, at: 0.3 })
+  // the burst
+  noiseHit(ctx, { at: 1.75, length: 0.7, from: 5000, to: 200, volume: 0.45 })
+  for (const n of [62, 67, 71, 74]) tone(ctx, { type: 'sawtooth', from: note(n), at: 1.75, length: 0.9, volume: 0.035 })
+  tone(ctx, { type: 'square', from: note(86), at: 1.78, length: 0.5, volume: 0.04 })
+}
+
 // ---------- Moves ----------
 
 // a type's own little sound, layered on its moves

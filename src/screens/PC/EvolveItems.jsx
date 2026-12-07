@@ -12,7 +12,7 @@ import { evolveOwned, partnerName } from '../../lib/partner.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { sfxEvolveCharge, sfxEvolveDone } from '../../lib/sfx.js'
 
-const front = (id) => `${SPRITES}/${id}.png`
+const front = (id, shiny = false) => `${SPRITES}/${shiny ? 'shiny/' : ''}${id}.png`
 
 // The evolution playing now. Kept outside the components: evolving your partner changes it,
 // and the PC Box redraws for the new Pokémon while the scene plays on.
@@ -70,6 +70,7 @@ export default function EvolveItems({ partner }) {
     setScene({
       fromId: p.form ?? p.id,
       toId: evo.form ?? evo.to,
+      shiny: Boolean(p.shiny),
       from,
       to: evo.name,
       item: ITEMS[item].name,
@@ -105,7 +106,7 @@ export default function EvolveItems({ partner }) {
                   onClick={() => use(item, where, p, evo)}
                   disabled={Boolean(playing)}
                 >
-                  <img src={front(p.form ?? p.id)} alt="" width="40" height="40" />
+                  <img src={front(p.form ?? p.id, p.shiny)} alt="" width="40" height="40" />
                   {partnerName(p)} → {evo.name}
                   {where === 'partner' && <small>Partner</small>}
                 </button>
@@ -135,7 +136,7 @@ function EvolveScene({ scene, onClose }) {
   return (
     <div className="evo-scene" role="dialog" aria-label="Evolution" onClick={onClose}>
       <div className={`evolve${scene.done ? ' is-done' : ''}`}>
-        <img src={front(scene.done ? scene.toId : scene.fromId)} alt="" crossOrigin="anonymous" />
+        <img src={front(scene.done ? scene.toId : scene.fromId, scene.shiny)} alt="" crossOrigin="anonymous" />
       </div>
       <p className="adventure__line evo-scene__line" aria-live="polite">
         {rotom.shown}

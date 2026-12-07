@@ -11,6 +11,7 @@ import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive,
 import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
 import { zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
+import { abilityList, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
 import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
 import { buzzPhone } from '../../lib/buzz.js'
@@ -58,6 +59,8 @@ import {
   sfxZPower,
   sfxLearn,
   sfxMegaEvolve,
+  sfxBattleBond,
+  sfxShiny,
   sfxLevelUp,
   sfxLose,
   sfxRadar,
@@ -70,11 +73,17 @@ import { typeStyle } from '../../lib/types.js'
 import CategoryIcon from '../../components/CategoryIcon.jsx'
 import MegaEvolveEffect, { MEGA_BURST, MEGA_DURATION } from '../../components/MegaEvolveEffect.jsx'
 import MoveEffect from '../../components/MoveEffect.jsx'
+import BattleBondEffect, { BOND_BURST, BOND_DURATION } from '../../components/BattleBondEffect.jsx'
+import ShinySparkles from '../../components/ShinySparkles.jsx'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
 import RegionScene from './RegionScene.jsx'
 
-const front = (id) => `${SPRITES}/other/showdown/${id}.gif`
-const back = (id) => `${SPRITES}/other/showdown/back/${id}.gif`
+const front = (id, shiny = false) => `${SPRITES}/other/showdown/${shiny ? 'shiny/' : ''}${id}.gif`
+const back = (id, shiny = false) => `${SPRITES}/other/showdown/back/${shiny ? 'shiny/' : ''}${id}.gif`
+// how rare shiny wild Pokémon are
+const SHINY_ODDS = 1 / 256
+// Battle Bond: the form it becomes (Ash-Greninja, PokéAPI's greninja-ash)
+const ASH_GRENINJA = 10117
 // how long each battle message stays up: long enough to read it
 const eventMs = (text) => Math.max(1150, 450 + text.length * 24)
 const CHANSEY = 113
@@ -112,6 +121,14 @@ const roll = () => Math.random()
 const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && zMatches(fight.me.item, move) && move.ppLeft > 0
 const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
 const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed
+
+// Battle Bond: a Greninja with the Battle Bond ability becomes Ash-Greninja after its first hit.
+// { id, name, stats } or null.
+function bondOf(partner, dexStats) {
+  if (abilityOf(dexStats, partner)?.name !== 'battle-bond') return null
+  const stats = dexStats?.stats[ASH_GRENINJA]
+  return stats ? { id: ASH_GRENINJA, name: 'Ash-Greninja', stats } : null
+}
 
 // The Mega Evolution your partner can do in battle: when it holds its own Mega Stone (and isn't
 // a regional form). { id, name, types, stats } or null.
@@ -197,6 +214,8 @@ export default function Adventure({ partner, items }) {
   const [megaLook, setMegaLook] = useState(null)
   const [zFlash, setZFlash] = useState(null)
   const [megaFx, setMegaFx] = useState(null) // the Mega Evolution scene playing (a key)
+  const [bondFx, setBondFx] = useState(null) // the Battle Bond scene playing (a key)
+  const [shinyBurst, setShinyBurst] = useState(null) // a shiny just appeared (a key)
   const [moveFx, setMoveFx] = useState(null) // { anim, by, key, quake }: a move's animation
   const [lunge, setLunge] = useState(null) // who's lunging at the other
   const [zEffect, setZEffect] = useState(null) // { type, key }: the Z-Move's own animation
@@ -326,8 +345,15 @@ export default function Adventure({ partner, items }) {
         say('Zzt… nothing nearby. Let’s scan again!')
         return
       }
-      setWild(found)
+      // now and then it's shiny; it has one of its regular abilities (never its hidden one)
+      const shiny = roll() < SHINY_ODDS
+      const abilitySlot = wildAbilitySlot(abilityList(dexStats, found.item.id, found.form), roll)
+      setWild({ ...found, shiny, abilitySlot })
       setPhase('found')
+      if (shiny) {
+        setShinyBurst(roll())
+        later(sfxShiny, 300)
+      }
       wildMoves.current = movesAt(found.shape, found.level).catch(() => null)
       markSeen(found.item.id)
       sfxEncounter(found.rarity)
@@ -345,6 +371,9 @@ export default function Adventure({ partner, items }) {
       } else if (found.rarity === 'pseudo') {
         buzzPhone([60, 50, 60])
         say(`Bzzt! A rare ${wildName}, Lv. ${found.level}! Those hardly ever show up!`)
+      } else if (shiny) {
+        buzzPhone([40, 40, 40, 40, 120])
+        say(`Bzzt-bzzt!! A SHINY ${wildName}, Lv. ${found.level}! Its colours are different! Don’t let it get away!`)
       } else say(`A wild ${wildName}, Lv. ${found.level}, is nearby!${when} Battle it? Zzt!`)
     }, 2400)
   }
@@ -375,6 +404,7 @@ export default function Adventure({ partner, items }) {
         // an exclusive Z-Crystal (Pikashunium Z) does nothing unless its own Pokémon holds it
         item: heldItem?.zType && !zFits(heldItem, partner.id, partner.form) ? { ...heldItem, zType: null } : heldItem,
         mega: megaOf(partner, heldItem, dexStats),
+        bond: bondOf(partner, dexStats),
       },
       wild: { name: wildName, level: wild.level, types: wild.types, stats: wild.stats, moves: foeMoves?.length ? foeMoves : basicMoves(wild.types) },
       chart,
@@ -384,6 +414,10 @@ export default function Adventure({ partner, items }) {
     setMegaArmed(false)
     setZArmed(false)
     setMegaLook(null)
+    if (partner.shiny) {
+      setShinyBurst(roll())
+      later(sfxShiny, 500)
+    }
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     later(() => {
       setActing(false)
@@ -447,6 +481,19 @@ export default function Adventure({ partner, items }) {
         }, MEGA_BURST)
         later(() => setStatFx(null), MEGA_BURST + 900)
         later(() => setMegaFx(null), MEGA_DURATION + 100)
+        break
+      case 'bond':
+        // Battle Bond: water swirls up and bursts, revealing Ash-Greninja
+        sfxBattleBond()
+        setBondFx(roll())
+        buzzPhone([60, 40, 60, 40, 200])
+        later(() => {
+          setMegaLook(event.formId)
+          buzzPhone([200])
+          setStatFx({ on: 'partner', up: true })
+        }, BOND_BURST)
+        later(() => setStatFx(null), BOND_BURST + 900)
+        later(() => setBondFx(null), BOND_DURATION + 100)
         break
       case 'zmove':
         sfxZPower()
@@ -520,6 +567,8 @@ export default function Adventure({ partner, items }) {
       at +=
         event.kind === 'mega'
           ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
+          : event.kind === 'bond'
+          ? Math.max(BOND_DURATION + 400, eventMs(event.text))
           : event.anim
             ? eventMs(event.text) + moveStyle(event.anim).strike
             : event.zMove
@@ -557,7 +606,15 @@ export default function Adventure({ partner, items }) {
     battleEmotion(won)
     if (caught) {
       setPhase('won')
-      addCaught({ id: wild.item.id, form: wild.form, species: wildName, level: wild.level, moves: caught.moves.map((m) => m.id) })
+      addCaught({
+        id: wild.item.id,
+        form: wild.form,
+        species: wildName,
+        level: wild.level,
+        moves: caught.moves.map((m) => m.id),
+        shiny: Boolean(wild.shiny),
+        abilitySlot: wild.abilitySlot,
+      })
       later(() => playCry(wild.item.id), 1700)
       say(`Gotcha! ${wildName} was caught! It’s been sent to your PC Box. Bzzt-bzzt!`)
     } else if (won) {
@@ -698,12 +755,14 @@ export default function Adventure({ partner, items }) {
         {zFlash && <span className="field__zflash" style={{ '--type-color': typeStyle(zFlash).background }} aria-hidden="true" />}
         {moveFx && <MoveEffect anim={moveFx.anim} by={moveFx.by} playKey={moveFx.key} />}
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
+        {bondFx && <BattleBondEffect playKey={bondFx} />}
+        {(wild?.shiny || partner.shiny) && <ShinySparkles burstKey={shinyBurst} />}
         {megaFx && <MegaEvolveEffect playKey={megaFx} icon={heldItem ? itemSprite(heldItem.id) : null} />}
 
         {resting && !busy && (
           <div className="rest" aria-live="polite">
             <img className="rest__chansey" src={front(CHANSEY)} alt="Chansey" crossOrigin="anonymous" />
-            <img className="rest__partner" src={front(look)} alt="" crossOrigin="anonymous" />
+            <img className="rest__partner" src={front(look, partner.shiny)} alt="" crossOrigin="anonymous" />
             <span className="rest__hearts" aria-hidden="true">
               <span>💗</span>
               <span>💗</span>
@@ -775,8 +834,8 @@ export default function Adventure({ partner, items }) {
             </div>
             <img
               key={wild.shape}
-              className={`field__wild${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
-              src={front(wild.shape)}
+              className={`field__wild${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
+              src={front(wild.shape, wild.shiny)}
               style={sizeStyle(spriteHeight(heights, wild.item.id, false))}
               alt={wild.name}
               crossOrigin="anonymous"
@@ -789,19 +848,19 @@ export default function Adventure({ partner, items }) {
 
         {phase === 'evolving' && evolution ? (
           <div className={`evolve${evolution.done ? ' is-done' : ''}`} aria-live="polite">
-            <img src={front(evolution.done ? look : evolution.fromId)} alt="" crossOrigin="anonymous" />
+            <img src={front(evolution.done ? look : evolution.fromId, partner.shiny)} alt="" crossOrigin="anonymous" />
           </div>
         ) : (
           <img
             key={shown?.id ?? megaLook ?? look}
-            className={`field__partner${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
-            src={back(shown?.id ?? megaLook ?? look)}
+            className={`field__partner${partner.shiny ? ' is-shiny' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            src={back(shown?.id ?? megaLook ?? look, partner.shiny)}
             style={sizeStyle(spriteHeight(heights, partner.id, true))}
             alt={shown?.name ?? name}
             crossOrigin="anonymous"
             onError={(event) => {
               // no back sprite: use the front one
-              if (event.currentTarget.src.includes('/back/')) event.currentTarget.src = front(shown?.id ?? megaLook ?? look)
+              if (event.currentTarget.src.includes('/back/')) event.currentTarget.src = front(shown?.id ?? megaLook ?? look, partner.shiny)
             }}
           />
         )}

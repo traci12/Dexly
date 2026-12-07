@@ -210,7 +210,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
     thunderbolt with a white-out flash, rainbow shock rings and a shaking field (≈3 s); its own sound:
     a squeaky "pi-ka" over a rising hum and crackles, seven zaps climbing a scale, then a huge
     thunderclap and rumble. Any other Pokémon holding it gets no Z-Move.
-  - **Mega Stones** (92, from Venusaurite to Baxcalibrite, ₽8,000): when your partner holds its
+  - **Mega Stones** (from Venusaurite to Baxcalibrite, ₽8,000; Legendary and Mythical Pokémon's
+    stones — Mewtwonite X/Y, Latiasite, Latiosite, Diancite, Zygardite, Heatranite, Darkranite,
+    Magearnite, Zeraorite — aren't sold, only gifted): when your partner holds its
     own stone, a **Mega Evolve** button appears; turn it on and before your next move it Mega
     Evolves (sprite, types and stats from PokéAPI's Mega forms; HP stays) until the battle
     ends — once per battle. It plays a **Mega Evolution scene** (`components/MegaEvolveEffect.jsx`):
@@ -237,9 +239,33 @@ search by name or number and filter by generation. Each Pokémon's page has:
   goes out without an app update; `from`/`until` dates optional). Each gift can be received
   once: a Pokémon goes to the PC Box (marked 🎁, even if you already have one) and items to the
   Bag, with a gift-opening animation (a gift Pokémon can come holding an item: `pokemon.held`).
-  Out now: **Pikachu in a Cap (Lv. 50) holding Pikashunium Z** (Thunderbolt, Quick Attack, Iron
-  Tail, Electro Ball; Pikachu in a Cap can't evolve) and **Mewtwo (Lv. 70) with Mewtwonite X and
-  Mewtwonite Y** — give it either stone to Mega Evolve into Mega Mewtwo X or Y.
+  **Get with Code**: type a Mystery Gift code (case, spaces and dashes don't matter) to receive a
+  gift that's only for code holders — a gift with a `code` in the JSON isn't listed otherwise.
+  Gift Pokémon can be shiny (`pokemon.shiny`) and have a set ability (`pokemon.ability: "hidden"`
+  or `pokemon.abilitySlot`). Out now: **Pikachu in a Cap (Lv. 50) holding Pikashunium Z**
+  (Thunderbolt, Quick Attack, Iron Tail, Electro Ball; Pikachu in a Cap can't evolve), **Mewtwo
+  (Lv. 70) with its hidden ability Unnerve, Mewtwonite X and Mewtwonite Y** — give it either stone
+  to Mega Evolve into Mega Mewtwo X or Y — and, with the code **BATTLEBOND**, a **shiny Greninja
+  (Lv. 50) with Battle Bond** (Water Shuriken, Night Slash, Aerial Ace, Double Team).
+- **Battle Bond** (Greninja's ability): the first time it lands a hit in a battle, it "became fully
+  charged due to its bond with its Trainer" and turns into **Ash-Greninja** until the battle ends —
+  Ash-Greninja's stats (Atk 145, Sp. Atk 153, Speed 132) and a Water Shuriken that's 20 power and
+  always hits 3 times. Its scene (`components/BattleBondEffect.jsx`): the field dims, a column of
+  water spirals up around Greninja, a giant water shuriken forms on its back and the water bursts
+  to reveal Ash-Greninja; its sound (`sfxBattleBond`): rushing water, a climbing heroic arpeggio,
+  then a splash and a bright chord.
+- **Abilities** (`lib/abilities.js`, from PokéAPI's pokemon_abilities table): every Pokémon you own
+  has an ability, shown with what it does on the PC Box card (marked **Hidden ability** when it is).
+  Each keeps its ability slot (1 or 2 regular, or hidden), so it keeps it when it evolves. Wild
+  Pokémon have one of their regular abilities at random — never their hidden one — and keep it
+  when caught. **Ability Capsule** (₽10,000) switches to the other regular ability; **Ability
+  Patch** (₽30,000) switches to the hidden ability, or back — Poké Mart → Abilities, used from
+  the PC Box card.
+- **Shiny Pokémon** (`components/ShinySparkles.jsx`): 1 in 256 wild Pokémon is shiny — its other
+  colours, a burst of stars and a twinkly chime when it appears (`sfxShiny`), and Rotom gets
+  excited. Shiny Pokémon (wild, or yours: caught or gifted) sparkle the whole time in the
+  Adventure and in the PC Box, with little stars twinkling around them; yours show ✨ by their name
+  and use their shiny sprites everywhere (battle, PC Box, evolution).
 - **Gifts:** once a day, tapping Rotom on the start screen gets you a present after it
   chatters — money, Poké Balls, Potions, now and then a Great/Ultra Ball or a Revive — and each
   Rotom form (Heat, Wash, Frost, Fan, Mow) gives its own daily present after its attack. Your
