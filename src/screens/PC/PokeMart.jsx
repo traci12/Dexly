@@ -3,7 +3,8 @@ import { useState } from 'react'
 import useBag from '../../hooks/useBag.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { buy, formatMoney, ITEMS, itemSprite, MART } from '../../lib/bag.js'
-import { sfxGift, sfxGrumble } from '../../lib/sfx.js'
+import { buzzPhone } from '../../lib/buzz.js'
+import { sfxBuy, sfxGrumble } from '../../lib/sfx.js'
 
 // the Mart's sections
 const SECTIONS = [
@@ -37,22 +38,28 @@ export default function PokeMart() {
   const [line, setLine] = useState('Bzzt! Welcome to the Poké Mart! Win battles in the Adventure to earn Poké Dollars. Zzt!')
   const rotom = useTypewriter(line, { speed: 24 })
   const [section, setSection] = useState('everyday')
+  // the last purchase (or one you couldn't afford): its row pops, coins fly, the wallet shows what you spent
+  const [bought, setBought] = useState(null) // { id, count, cost, key, failed }
   const shown = MART.filter((id) => SECTIONS.find(([key]) => key === section)[2].includes(ITEMS[id].kind))
 
   const purchase = (id, count) => {
     const item = ITEMS[id]
+    const key = Date.now()
     if (!buy(id, count)) {
       sfxGrumble()
+      setBought({ id, count, cost: item.price * count, key, failed: true })
       setLine(`Zzt… you need ${formatMoney(item.price * count)} for that. Win some battles first! Bzzt!`)
       return
     }
-    sfxGift(true)
-    setLine(`Here you go: ${count} × ${item.name}! Thank you! Bzzt!`)
+    sfxBuy()
+    buzzPhone([20, 40, 30])
+    setBought({ id, count, cost: item.price * count, key, failed: false })
+    setLine(`Ka-ching! Here you go: ${count} × ${item.name}! Thank you! Bzzt!`)
   }
 
   return (
     <section className="mart" aria-label="Poké Mart">
-      <div className="mart__wallet">
+      <div className={`mart__wallet${bought ? (bought.failed ? ' is-short' : ' is-paying') : ''}`} key={bought?.key ?? 'wallet'}>
         <span className="mart__coin" aria-hidden="true">
           ₽
         </span>
@@ -60,6 +67,11 @@ export default function PokeMart() {
           <small>Poké Dollars</small>
           {formatMoney(bag.money)}
         </span>
+        {bought && !bought.failed && (
+          <span className="mart__spent" aria-hidden="true">
+            −{formatMoney(bought.cost)}
+          </span>
+        )}
       </div>
 
       <p className="adventure__line mart__rotom" aria-live="polite">
@@ -92,8 +104,21 @@ export default function PokeMart() {
                 {heading}
               </li>
             ),
-            <li key={id} className="mart-item">
+            <li
+              key={bought?.id === id ? `${id}-${bought.key}` : id}
+              className={`mart-item${bought?.id === id ? (bought.failed ? ' is-short' : ' is-bought') : ''}`}
+            >
               <img className="mart-item__icon" src={itemSprite(id)} alt="" width="30" height="30" loading="lazy" />
+              {bought?.id === id && !bought.failed && (
+                <span className="mart-item__fx" aria-hidden="true">
+                  <span className="mart-item__plus">+{bought.count}</span>
+                  {Array.from({ length: 6 }, (_, k) => (
+                    <span key={k} className="mart-item__coin" style={{ '--k': k }}>
+                      ₽
+                    </span>
+                  ))}
+                </span>
+              )}
               <span className="mart-item__info">
                 <b>{item.name}</b>
                 <span>{item.about}</span>

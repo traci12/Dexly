@@ -143,7 +143,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Pokémon's level; ×2 for pseudo-legendary lines, ×3 for legendaries). Spend it in the PC's
   **Poké Mart** tab on everyday items only — Poké Ball ₽200, Great Ball ₽600, Ultra Ball ₽800,
   Potion ₽200 (+20 HP), Super Potion ₽700 (+60), Hyper Potion ₽1,500 (+120), Revive ₽2,000;
-  no rare items (no Master Balls, Rare Candies…). In battle, **Bag** uses a Potion (it takes
+  no rare items (no Master Balls, Rare Candies…). Buying rings the till — a clunk, coins
+  dropping in and a "ka-ching!" bell (`sfxBuy`) — the item hops with "+1" and a spray of coins, and
+  the wallet's coin spins with what you spent ("−₽200"); a buy you can't afford shakes. The PC's
+  **tabs** (PC Box, Adventure, Poké Mart) are a chunky game-style switch: each has its own icon (a
+  PC with a Poké Ball, Rotom's sweeping radar, the Mart's shopfront), and a red tab slides under
+  the one you pick with a bounce, a shine and a blip (`sfxTab`). In battle, **Bag** uses a Potion (it takes
   your turn); a **Revive** skips Chansey's rest. Poké Balls are kept for catching. The PC Box
   card shows your money and items.
 - **Catching:** in a battle, open the **Bag** and throw a Poké Ball (it takes your turn). The

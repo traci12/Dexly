@@ -858,6 +858,26 @@ export function sfxGift(short = false) {
   tune(ctx, [[60, 3], [67, 3], [72, 3]], { beat: 0.085, type: 'triangle', volume: 0.06 })
 }
 
+/** Buying at the Poké Mart: the till's clunk, coins dropping in, and a bright "ka-ching!" bell. */
+export function sfxBuy() {
+  const ctx = out()
+  if (!ctx) return
+  noiseHit(ctx, { length: 0.08, from: 900, to: 200, volume: 0.25 })
+  tone(ctx, { type: 'square', from: 180, to: 120, length: 0.06, volume: 0.05 })
+  for (let i = 0; i < 3; i++) tone(ctx, { type: 'square', from: 2200 + i * 330, at: 0.07 + i * 0.06, length: 0.05, volume: 0.035 })
+  tone(ctx, { type: 'triangle', from: 1568, at: 0.26, length: 0.55, volume: 0.09 })
+  tone(ctx, { type: 'sine', from: 2093, at: 0.26, length: 0.65, volume: 0.07 })
+  tone(ctx, { type: 'sine', from: 3136, at: 0.28, length: 0.45, volume: 0.035 })
+}
+
+/** Switching PC tabs: a quick two-step blip. */
+export function sfxTab() {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'square', from: 660, to: 990, length: 0.05, volume: 0.04 })
+  tone(ctx, { type: 'square', from: 1320, at: 0.05, length: 0.07, volume: 0.035 })
+}
+
 /** Learned a new move: a short bright fanfare. */
 export function sfxLearn() {
   const ctx = out()
