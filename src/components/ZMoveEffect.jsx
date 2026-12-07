@@ -496,8 +496,10 @@ export default function ZMoveEffect({ type, playKey }) {
     ctx.scale(dpr, dpr)
     const w = rect.width
     const h = rect.height
-    const foe = { x: w * 0.7, y: h * 0.36 }
-    const partner = { x: w * 0.27, y: h * 0.78 }
+    // the Pokémon's spots: centred on their platforms, 90px either side of the middle
+    const k = h / 300
+    const foe = { x: Math.min(w / 2 + 90 * k, w * 0.77), y: 118 * k }
+    const partner = { x: Math.max(w / 2 - 90 * k, w * 0.23), y: 215 * k }
     const state = setup(type, w, h)
     const start = performance.now()
     let frame = 0
