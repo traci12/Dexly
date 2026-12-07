@@ -10,6 +10,7 @@ import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB } from '../../lib/bag.js'
 import { battleExp, createBattle, effectiveness, resolveTurn, teraShift } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
+import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
 import { megaFits, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
@@ -64,6 +65,7 @@ import {
   sfxBattleBond,
   sfxGigantamax,
   sfxTerastallize,
+  sfxStyle,
   sfxGmaxEnd,
   sfxMaxMove,
   sfxShiny,
@@ -140,8 +142,27 @@ const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
 const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed && !fight.me.dynamax
 // Gigantamax: holding Max Soup, with a Gigantamax form, once per battle
 // Terastallize: holding a Tera Shard, once per battle
+// Strong / Agile Style: holding the Seed of Mastery (a Hisuian Pokémon)
+const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.dynamax
 const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.me.dynamax
 const canGmax = (fight) => Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && !fight.me.megaUsed
+
+// Strong Style: a fist with impact lines; Agile Style: a swift wing with speed lines
+function StyleIcon({ style }) {
+  return style === 'strong' ? (
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M9 13c0-2 1.5-3 3-3h9c2.5 0 4 1.5 4 4v6c0 4-3 7-7 7h-3c-3.5 0-6-2.5-6-6z" fill="#ffd2a8" stroke="#3b0a10" strokeWidth="2" />
+      <path d="M12 10v5M16 10v5M20 10v5M9 18h7" stroke="#3b0a10" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M4 6l3 3M16 2v4M27 5l-3 3" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  ) : (
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M8 24c6-1 13-6 18-17-7 3-11 4-15 9-2 2.5-3 5-3 8z" fill="#d6f4ff" stroke="#0b3a5a" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M12 21c3-3 7-7 10-11" stroke="#0b3a5a" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M2 14h6M3 19h5M5 9h5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 // Tera Shift (Terapagos's ability): its Terastal Form when a battle starts. { id, name, stats } or null.
 function shiftOf(partner, dexStats) {
@@ -251,6 +272,8 @@ export default function Adventure({ partner, items }) {
   const [megaArmed, setMegaArmed] = useState(false)
   const [gmaxArmed, setGmaxArmed] = useState(false)
   const [teraArmed, setTeraArmed] = useState(false)
+  const [styleArmed, setStyleArmed] = useState(null) // 'strong' / 'agile' for the next move
+  const [styleFx, setStyleFx] = useState(null) // the style banner and aura this turn: { style, key }
   const [teraFx, setTeraFx] = useState(null) // the Terastallization scene: { key, type }
   const [teraOn, setTeraOn] = useState(null) // its Tera Type while Terastallized
   // a sprite with no animated version shows a still picture: it gets a gentle idle motion
@@ -460,6 +483,7 @@ export default function Adventure({ partner, items }) {
         gmax: heldItem?.effect === 'max-soup' ? gmaxOf(partner) : null,
         tera: teraOf(partner, heldItem, dexStats),
         isTerapagos: partner.id === TERAPAGOS,
+        mastery: heldItem?.effect === 'seed-of-mastery' && masteryFits(dexStats, partner),
         shift: shiftOf(partner, dexStats),
       },
       wild: { name: wildName, level: wild.level, types: wild.types, stats: wild.stats, moves: foeMoves?.length ? foeMoves : basicMoves(wild.types) },
@@ -471,6 +495,8 @@ export default function Adventure({ partner, items }) {
     setZArmed(false)
     setGmaxArmed(false)
     setTeraArmed(false)
+    setStyleArmed(null)
+    setStyleFx(null)
     setTeraOn(null)
     setMegaLook(null)
     setGiant(false)
@@ -562,6 +588,12 @@ export default function Adventure({ partner, items }) {
         later(() => cry(event.megaId, partner.id), MEGA_BURST + 350)
         later(() => setStatFx(null), MEGA_BURST + 900)
         later(() => setMegaFx(null), MEGA_DURATION + 100)
+        break
+      case 'style':
+        // Strong / Agile Style: its banner sweeps across, with its sound
+        setStyleFx({ style: event.style, key: roll() })
+        sfxStyle(event.style)
+        buzzPhone(event.style === 'strong' ? [120] : [30, 40, 30])
         break
       case 'shift':
         // Tera Shift: crystal light gathers and shatters, revealing its Terastal Form
@@ -693,11 +725,12 @@ export default function Adventure({ partner, items }) {
       setBallFx({ id: action.ballId, stage: 'ready', shake: 0 })
       action = { ball: ITEMS[action.ballId] }
     }
-    if (action.move !== undefined) action = { ...action, mega: megaArmed, z: zArmed, gmax: gmaxArmed, tera: teraArmed }
+    if (action.move !== undefined) action = { ...action, mega: megaArmed, z: zArmed, gmax: gmaxArmed, tera: teraArmed, style: styleArmed }
     setMegaArmed(false)
     setZArmed(false)
     setGmaxArmed(false)
     setTeraArmed(false)
+    setStyleArmed(null)
     const { battle: next, events } = resolveTurn(fight, action)
     setFight(next)
     setActing(true)
@@ -709,6 +742,8 @@ export default function Adventure({ partner, items }) {
           ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
           : event.kind === 'gmax'
           ? Math.max(GMAX_DURATION + 400, eventMs(event.text))
+          : event.kind === 'style'
+          ? Math.max(1400, eventMs(event.text))
           : event.kind === 'tera'
           ? Math.max(TERA_DURATION + 300, eventMs(event.text))
           : event.kind === 'bond'
@@ -728,6 +763,7 @@ export default function Adventure({ partner, items }) {
     later(() => {
       // a berry or Focus Sash it used up is gone
       if (next.over && next.me.itemUsed) setPartnerHeld(null)
+      setStyleFx(null)
       if (next.over) {
         setMegaLook(null)
         setGiant(false)
@@ -910,6 +946,11 @@ export default function Adventure({ partner, items }) {
         {moveFx && <MoveEffect anim={moveFx.anim} by={moveFx.by} playKey={moveFx.key} />}
         {maxFx && <GMaxMoveEffect anim={maxFx.anim} by={maxFx.by} playKey={maxFx.key} />}
         {teraOn && <TeraAura type={teraOn} />}
+        {styleFx && (
+          <div key={styleFx.key} className={`style-banner is-${styleFx.style}`} aria-hidden="true">
+            <span>{styleFx.style === 'strong' ? 'Strong Style' : 'Agile Style'}</span>
+          </div>
+        )}
         {teraFx && <TeraEffect playKey={teraFx.key} type={teraFx.type} />}
         {gmaxFx && <GigantamaxEffect playKey={gmaxFx.key} ending={gmaxFx.ending} />}
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
@@ -1012,7 +1053,7 @@ export default function Adventure({ partner, items }) {
         ) : (
           <img
             key={shown?.id ?? megaLook ?? look}
-            className={`field__partner${still.partner ? ' is-still' : ''}${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            className={`field__partner${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(shown?.id ?? megaLook ?? look, partner.shiny)}
             onLoad={onSprite('partner')}
             style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, partner.id, true))}
@@ -1113,7 +1154,7 @@ export default function Adventure({ partner, items }) {
               <button
                 key={base.id}
                 type="button"
-                className={`move${zReady ? ' is-z' : ''}${fight?.me.dynamax || gmaxArmed ? ' is-max' : ''}${teraBoost ? ` is-tera-boost${teraUser.terastal === 'stellar' ? ' is-stellar' : ''}` : ''}`}
+                className={`move${zReady ? ' is-z' : ''}${fight?.me.dynamax || gmaxArmed ? ' is-max' : ''}${teraBoost ? ` is-tera-boost${teraUser.terastal === 'stellar' ? ' is-stellar' : ''}` : ''}${styleArmed && !zReady ? ` is-${styleArmed}-style` : ''}`}
                 style={{ ...typeStyle(move.type), '--tera-glow': TERA_COLORS[teraUser?.terastal]?.[0] ?? '#7fd8ff' }}
                 aria-label={`${move.name}, ${move.type}, ${move.category === 'status' ? 'status move' : `power ${move.power}`}, PP ${move.ppLeft} of ${move.pp}${hint ? `, ${hint[2]}` : ''}`}
                 onClick={() => choose({ move: i })}
@@ -1129,6 +1170,9 @@ export default function Adventure({ partner, items }) {
                   <span className={`move__pp${outOfPp ? ' is-out' : ''}`}>
                     PP {move.ppLeft}/{move.pp}
                   </span>
+                  {styleArmed && !zReady && move.power > 0 && (
+                    <span className={`move__style is-${styleArmed}`}>{styleArmed === 'strong' ? '×1.5' : '×0.75 ×2'}</span>
+                  )}
                   {teraBoost && (
                     <span className="move__tera" aria-label={`Tera boost ×${teraBoost}`}>
                       <img src={TERA_ORB} alt="" width="13" height="13" />×{teraBoost}
@@ -1186,8 +1230,29 @@ export default function Adventure({ partner, items }) {
               )}
             </div>
           )}
-          {fight && !fight.over && (canMega(fight) || hasZ(fight) || canGmax(fight) || canTera(fight)) && (
+          {fight && !fight.over && (canMega(fight) || hasZ(fight) || canGmax(fight) || canTera(fight) || canStyle(fight)) && (
             <div className="battle-moves__power">
+              {canStyle(fight) && (
+                <div className="style-btns">
+                  {['strong', 'agile'].map((style) => (
+                    <button
+                      key={style}
+                      type="button"
+                      className={`power-btn power-btn--${style}${styleArmed === style ? ' is-on' : ''}`}
+                      onClick={() => {
+                        setStyleArmed((on) => (on === style ? null : style))
+                        setZArmed(false)
+                        setGmaxArmed(false)
+                      }}
+                      disabled={acting}
+                      aria-pressed={styleArmed === style}
+                    >
+                      <StyleIcon style={style} />
+                      {style === 'strong' ? 'Strong Style' : 'Agile Style'}
+                    </button>
+                  ))}
+                </div>
+              )}
               {canTera(fight) && (
                 <button
                   type="button"
@@ -1214,6 +1279,7 @@ export default function Adventure({ partner, items }) {
                     setMegaArmed(false)
                     setZArmed(false)
                     setTeraArmed(false)
+                    setStyleArmed(null)
                   }}
                   disabled={acting}
                   aria-pressed={gmaxArmed}
@@ -1246,6 +1312,7 @@ export default function Adventure({ partner, items }) {
                     setZArmed((on) => !on)
                     setGmaxArmed(false)
                     setTeraArmed(false)
+                    setStyleArmed(null)
                   }}
                   disabled={acting}
                   aria-pressed={zArmed}

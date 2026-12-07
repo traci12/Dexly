@@ -513,6 +513,29 @@ export function sfxBattleBond() {
   tone(ctx, { type: 'square', from: note(86), at: 1.78, length: 0.5, volume: 0.04 })
 }
 
+// ---------- Strong / Agile Style ----------
+
+/**
+ * Strong Style: a heavy taiko hit and a low, powerful swell. Agile Style: two quick whooshes and
+ * a bright rising flick.
+ */
+export function sfxStyle(style) {
+  const ctx = out()
+  if (!ctx) return
+  if (style === 'strong') {
+    tone(ctx, { type: 'sine', from: 120, to: 45, length: 0.5, volume: 0.32 })
+    noiseHit(ctx, { length: 0.35, from: 900, to: 80, volume: 0.45 })
+    tone(ctx, { type: 'sawtooth', from: 80, to: 160, at: 0.15, length: 0.7, volume: 0.07 })
+    noiseHit(ctx, { at: 0.55, length: 0.3, from: 700, to: 60, volume: 0.35 })
+    tune(ctx, [[43, 1], [50, 3]], { beat: 0.12, type: 'square', volume: 0.04, at: 0.2 })
+  } else {
+    noiseHit(ctx, { length: 0.16, from: 1500, to: 6000, type: 'bandpass', q: 2, volume: 0.3 })
+    noiseHit(ctx, { at: 0.18, length: 0.16, from: 1500, to: 6000, type: 'bandpass', q: 2, volume: 0.3 })
+    tone(ctx, { type: 'triangle', from: 900, to: 2600, at: 0.3, length: 0.25, volume: 0.05 })
+    tone(ctx, { type: 'sine', from: note(91), at: 0.45, length: 0.3, volume: 0.04 })
+  }
+}
+
 // ---------- Terastallization ----------
 
 /**

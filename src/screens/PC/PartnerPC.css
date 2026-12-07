@@ -3098,3 +3098,167 @@
     transform: translateY(-3px) scale(1.02, 0.98) rotate(2deg);
   }
 }
+
+/* ---------- Strong / Agile Style (Seed of Mastery) ---------- */
+.style-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.power-btn--strong {
+  background: linear-gradient(135deg, #ff7a3d, #c8231a 65%, #7a0e0a);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.power-btn--agile {
+  background: linear-gradient(135deg, #5fe3ff, #1f8fd6 65%, #0b4a8a);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.power-btn--strong.is-on {
+  box-shadow: 0 0 0 3px #fff, 0 0 18px 4px #ff5a2a;
+}
+
+.power-btn--agile.is-on {
+  box-shadow: 0 0 0 3px #fff, 0 0 18px 4px #5fe3ff;
+}
+
+.move.is-strong-style {
+  box-shadow: 0 4px 0 #3b0a10, 0 0 0 3px #ff5a2a, 0 0 16px 3px rgb(255 90 42 / 0.75);
+}
+
+.move.is-agile-style {
+  box-shadow: 0 4px 0 #3b0a10, 0 0 0 3px #5fe3ff, 0 0 16px 3px rgb(95 227 255 / 0.75);
+}
+
+.move__style {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  color: #3b0a10;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 15px;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+.move__style.is-strong {
+  color: #b3200f;
+}
+
+.move__style.is-agile {
+  color: #0b5fa0;
+}
+
+/* the banner (like Legends: Arceus): a brush stroke sweeps across the field with the style's name */
+.style-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42%;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  height: 54px;
+  pointer-events: none;
+  animation: style-sweep 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.style-banner::before {
+  content: '';
+  position: absolute;
+  inset: 4px -10%;
+  transform: skewX(-18deg);
+  clip-path: polygon(0 18%, 6% 0, 100% 8%, 96% 100%, 3% 88%);
+}
+
+.style-banner.is-strong::before {
+  background: linear-gradient(90deg, rgb(122 14 10 / 0), #c8231a 18%, #ff7a3d 50%, #c8231a 82%, rgb(122 14 10 / 0));
+}
+
+.style-banner.is-agile::before {
+  background: linear-gradient(90deg, rgb(11 74 138 / 0), #1f8fd6 18%, #5fe3ff 50%, #1f8fd6 82%, rgb(11 74 138 / 0));
+}
+
+.style-banner span {
+  position: relative;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  -webkit-text-stroke: 1.5px #3b0a10;
+  text-shadow: 0 3px 0 #3b0a10;
+  font-style: italic;
+}
+
+.style-banner.is-strong span {
+  animation: style-slam 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.style-banner.is-agile span {
+  animation: style-dash 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes style-sweep {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  18% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  80% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes style-slam {
+  0%,
+  10% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  24% {
+    transform: scale(0.92);
+    opacity: 1;
+  }
+  32%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes style-dash {
+  0%,
+  8% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  26% {
+    transform: translateX(6%) skewX(-12deg);
+    opacity: 1;
+  }
+  34%,
+  100% {
+    transform: translateX(0) skewX(-8deg);
+  }
+}
+
+/* while it's in a style this turn: a red power aura (Strong) or blue speed afterimages (Agile) */
+.field__partner.is-strong-style {
+  filter: drop-shadow(0 0 6px #ff5a2a) drop-shadow(0 0 14px rgb(255 90 42 / 0.6));
+}
+
+.field__partner.is-agile-style {
+  filter: drop-shadow(-10px 0 0 rgb(95 227 255 / 0.45)) drop-shadow(-20px 0 0 rgb(95 227 255 / 0.22))
+    drop-shadow(0 0 8px #5fe3ff);
+}

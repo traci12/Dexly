@@ -1,6 +1,20 @@
 {
   "gifts": [
     {
+      "id": "enamorus-mastery-2026",
+      "title": "Enamorus with the Seed of Mastery",
+      "message": "Enamorus, the Love-Hate Pokémon of Hisui, arrived via the internet holding the Seed of Mastery! In battle, pick Strong Style to hit harder, or Agile Style to strike first and move twice in one turn — just like in Legends: Arceus.",
+      "pokemon": {
+        "id": 905,
+        "species": "Enamorus",
+        "level": 50,
+        "held": "seed-of-mastery",
+        "moves": ["springtide-storm", "moonblast", "extrasensory", "crunch"]
+      },
+      "from": "2026-12-07",
+      "until": null
+    },
+    {
       "id": "terapagos-stellar-2026",
       "title": "Terapagos with a Stellar Tera Shard",
       "message": "Terapagos arrived via the internet, holding a Stellar Tera Shard! In battle, tap Terastallize and pick a move: it becomes its Stellar Form, and every move gets stronger — its Stellar moves Tera Starstorm and Tera Blast most of all.",

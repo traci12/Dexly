@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="s" cx="38%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#fff6c2"/>
+      <stop offset="0.45" stop-color="#f2b632"/>
+      <stop offset="1" stop-color="#8a5a12"/>
+    </radialGradient>
+    <linearGradient id="l" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b9f27a"/>
+      <stop offset="1" stop-color="#2f9a3a"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 58c-11 0-18-8-18-18 0-12 9-22 18-27 9 5 18 15 18 27 0 10-7 18-18 18z" fill="url(#s)" stroke="#3b2208" stroke-width="2.5"/>
+  <path d="M32 18c0 10-2 22 0 36" fill="none" stroke="#a8741c" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  <path d="M32 14c-2-5-7-9-14-9 1 7 6 11 14 9z" fill="url(#l)" stroke="#1d5e22" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M33 13c3-6 9-9 15-8-2 7-8 10-15 8z" fill="url(#l)" stroke="#1d5e22" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24 30c1-4 4-7 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+  <path d="M50 30l2-5 2 5 5 2-5 2-2 5-2-5-5-2z" fill="#fff8c4" stroke="#c9961e" stroke-width="1"/>
+</svg>

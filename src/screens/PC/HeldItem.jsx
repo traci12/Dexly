@@ -4,6 +4,8 @@ import useBag from '../../hooks/useBag.js'
 import { giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite, ALL_ITEMS, takeHeld } from '../../lib/bag.js'
 import { gmaxOf } from '../../lib/gmax.js'
 import { megaFits } from '../../lib/held.js'
+import { masteryFits } from '../../lib/mastery.js'
+import { savedDexStats } from '../../lib/dexStats.js'
 import { partnerName } from '../../lib/partner.js'
 import { sfxGift } from '../../lib/sfx.js'
 
@@ -22,6 +24,8 @@ export default function HeldItem({ partner }) {
     const item = ITEMS[id]
     if (item.kind === 'mega') return megaFits(item, partner) ? 'Can Mega Evolve!' : `Not for ${name}`
     if (item.kind === 'tera') return `Can Terastallize into the ${item.teraType[0].toUpperCase()}${item.teraType.slice(1)} type!`
+    if (item.effect === 'seed-of-mastery')
+      return masteryFits(savedDexStats(), partner) ? 'Can use Strong Style and Agile Style!' : 'Only for Hisuian Pokémon'
     if (item.effect === 'max-soup') return gmaxOf(partner) ? 'Can Gigantamax! (once per battle, for 3 moves)' : `${name} has no Gigantamax form`
     return item.about.replace(/^Held: /, '')
   }

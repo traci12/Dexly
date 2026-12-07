@@ -1,4 +1,5 @@
 import { maxMoveOf, GMAX_TURNS } from './gmax.js'
+import { AGILE_STYLE, STRONG_STYLE } from './mastery.js'
 import { stabOf, teraMove, teraName } from './tera.js'
 import { zMatches, zMoveFor } from './held.js'
 import { multiplier } from './teamAnalysis.js'
@@ -50,7 +51,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -90,6 +91,8 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     terastal: null, // its Tera Type once Terastallized
     origTypes: null, // its types before it Terastallized
     isTerapagos,
+    mastery, // holds the Seed of Mastery (a Hisuian Pokémon): it can use Strong and Agile Style
+    style: null, // 'strong' / 'agile' this turn
     shift, // Tera Shift (Terapagos's ability): { id, name, stats } of its Terastal Form, or null
     burning: 0, // turns left of a G-Max Move's lingering damage (G-Max Wildfire…)
     burnBy: null,
@@ -343,11 +346,33 @@ export function resolveTurn(state, action, random = Math.random) {
       : quick || speedOf(me) !== speedOf(foe)
         ? quick || speedOf(me) > speedOf(foe)
         : random() < 0.5
-  const order = myFirst ? [['partner', myMove], ['wild', wildMove]] : [['wild', wildMove], ['partner', myMove]]
-  for (const [by, move] of order) {
+  // Strong / Agile Style (Seed of Mastery, like Legends: Arceus): Strong hits harder; Agile hits
+  // softer but goes first and moves twice this turn
+  me.style = me.mastery && action.move !== undefined && !me.dynamax && !myMove.zMove ? (action.style ?? null) : null
+  if (me.style) {
+    push({
+      by: 'partner',
+      kind: 'style',
+      style: me.style,
+      text: me.style === 'strong' ? `${me.name} readies a Strong Style move!` : `${me.name} readies an Agile Style move!`,
+    })
+  }
+  const order =
+    me.style === 'agile'
+      ? [['partner', myMove], ['wild', wildMove], ['partner', myMove, 'again']]
+      : myFirst
+        ? [['partner', myMove], ['wild', wildMove]]
+        : [['wild', wildMove], ['partner', myMove]]
+  for (const [by, move, again] of order) {
     if (battle.over) break
+    if (again) {
+      // Agile Style: a second move this turn (if it has the PP)
+      if (me.hp <= 0 || (move.ppLeft <= 0 && move.id !== 'struggle' && !move.maxMove)) break
+      push({ by: 'partner', kind: 'info', text: `${me.name} is quick on its feet — it moves again!` })
+    }
     act(by, move)
   }
+  me.style = null
   endOfTurn()
   // Gigantamax lasts for 3 of its moves
   if (me.dynamax && action.move !== undefined && !battle.over) {
@@ -405,6 +430,7 @@ export function resolveTurn(state, action, random = Math.random) {
       heal: move.healing > 0,
       drain: move.drain > 0,
       maxMove: Boolean(move.maxMove),
+      style: by === 'partner' ? user.style : null,
       gmaxFx: move.gmaxFx ?? null,
       hits: used.hits ?? 1,
     }
@@ -425,7 +451,8 @@ export function resolveTurn(state, action, random = Math.random) {
     else if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
     // Terastallized: Tera Blast (and Terapagos's Tera Starstorm) take its Tera Type
     move = teraMove(move, user)
-    const used = `${user.name} used ${move.name}!`
+    const styleName = by === 'partner' && user.style ? (user.style === 'strong' ? ' in Strong Style' : ' in Agile Style') : ''
+    const used = `${user.name} used ${move.name}${styleName}!`
     const firstTurn = !user.acted
     user.acted = true
     if (FIRST_TURN_ONLY.has(move.id) && !firstTurn) {
@@ -489,7 +516,9 @@ export function resolveTurn(state, action, random = Math.random) {
       (effect(user) === 'muscle-band' && physical ? 1.1 : 1) *
       (effect(user) === 'wise-glasses' && !physical ? 1.1 : 1) *
       (effect(user) === 'expert-belt' && m >= 2 ? 1.2 : 1) *
-      (effect(user) === 'life-orb' ? 1.3 : 1)
+      (effect(user) === 'life-orb' ? 1.3 : 1) *
+      // Strong Style ×1.5, Agile Style ×0.75
+      (user.style === 'strong' ? STRONG_STYLE : user.style === 'agile' ? AGILE_STYLE : 1)
     let dealt = 0
     let sash = false
     let crits = 0
