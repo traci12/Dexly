@@ -109,7 +109,7 @@ export default function EvolveItems({ partner }) {
                 disabled={Boolean(playing)}
               >
                 <img src={front(p.form ?? p.id, p.shiny)} alt="" width="40" height="40" />
-                {partnerName(p)} → {evo.name}
+                {partnerName(p)} → {evo.label ?? evo.name}
                 {where === 'partner' && <small>Partner</small>}
               </button>
             ))}

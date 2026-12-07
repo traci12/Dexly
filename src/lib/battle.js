@@ -1,3 +1,4 @@
+import { maxMoveOf, GMAX_TURNS } from './gmax.js'
 import { zMatches, zMoveFor } from './held.js'
 import { multiplier } from './teamAnalysis.js'
 
@@ -48,7 +49,7 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null }) {
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, bond = null, gmax = null }) {
   const hp = hpAt(stats[0], level)
   return {
     name,
@@ -77,6 +78,12 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     zUsed: false,
     bond, // Battle Bond: { id, name, stats } of the form it becomes (Ash-Greninja), or null
     bonded: false,
+    gmax, // its Gigantamax (lib/gmax.js: { id, move, type, fx }) when it holds Max Soup, or null
+    dynamax: null, // { turns } left while Gigantamaxed
+    critBoost: 1,
+    protecting: false, // Max Guard this turn
+    burning: 0, // turns left of a G-Max Move's lingering damage (G-Max Wildfire…)
+    burnBy: null,
   }
 }
 
@@ -96,6 +103,23 @@ export function createBattle({ partner, wild, chart, mods = {} }) {
     runs: 0,
     turn: 0,
     over: null, // 'won' | 'lost' | 'ran' | 'caught'
+  }
+}
+
+/**
+ * Your partner Gigantamaxes (at the start of a battle, holding Max Soup): HP doubles and its moves
+ * become Max Moves for GMAX_TURNS of its moves. Returns { battle, events } like resolveTurn.
+ */
+export function gigantamax(state) {
+  const battle = { ...state, me: structuredClone(state.me) }
+  const { me } = battle
+  if (!me.gmax || me.dynamax) return { battle: state, events: [] }
+  me.dynamax = { turns: GMAX_TURNS }
+  me.hp *= 2
+  me.maxHp *= 2
+  return {
+    battle,
+    events: [{ by: 'partner', kind: 'gmax', formId: me.gmax.id, m: 1, crit: false, hpPartner: hpPct(me), hpWild: hpPct(battle.foe), faint: null, text: `${me.name} Gigantamaxed!` }],
   }
 }
 
@@ -213,6 +237,14 @@ export function resolveTurn(state, action, random = Math.random) {
   let myMove = me.moves[action.move]?.ppLeft > 0 ? me.moves[action.move] : me.moves.some((m) => m.ppLeft > 0) ? me.moves.find((m) => m.ppLeft > 0) : { ...STRUGGLE }
   if (myMove.id === 'struggle') push({ by: 'partner', kind: 'info', text: `${me.name} has no moves left!` })
 
+  // Gigantamaxed: the move becomes its Max Move (its PP goes down as usual)
+  if (me.dynamax && action.move !== undefined && myMove.id !== 'struggle') {
+    if (myMove.ppLeft > 0) myMove.ppLeft -= 1
+    myMove = { ...maxMoveOf(myMove, me.gmax), ppLeft: 1 }
+  }
+  me.protecting = false
+  foe.protecting = false
+
   // Mega Evolution (once per battle, before anyone moves): new types and stats (HP stays)
   if (action.mega && me.mega && !me.megaUsed) {
     me.megaUsed = true
@@ -256,11 +288,34 @@ export function resolveTurn(state, action, random = Math.random) {
     act(by, move)
   }
   endOfTurn()
+  // Gigantamax lasts for 3 of its moves
+  if (me.dynamax && action.move !== undefined && !battle.over) {
+    me.dynamax.turns -= 1
+    if (me.dynamax.turns <= 0) {
+      me.dynamax = null
+      me.hp = Math.max(1, Math.ceil(me.hp / 2))
+      me.maxHp /= 2
+      push({ by: 'partner', kind: 'gmax-end', text: `${me.name} returned to its normal size!` })
+    }
+  }
   return { battle, events }
 
   // Leftovers at the end of the turn
   function endOfTurn() {
     if (battle.over) return
+    // a G-Max Move's lingering damage (fire, vines, cannons, rocks, sand, spikes)
+    for (const [f, by] of [
+      [foe, 'partner'],
+      [me, 'wild'],
+    ]) {
+      if (f.burning > 0 && f.hp > 0) {
+        f.burning -= 1
+        f.hp = Math.max(0, f.hp - Math.max(1, Math.floor(f.maxHp / 8)))
+        push({ by, kind: 'move', m: 1, recoilOn: f === me ? 'partner' : 'wild', text: `${f.name} is hurt by ${f.burnBy}!` })
+        faintCheck(f, f)
+        if (battle.over) return
+      }
+    }
     for (const [f, by] of [
       [me, 'partner'],
       [foe, 'wild'],
@@ -288,6 +343,8 @@ export function resolveTurn(state, action, random = Math.random) {
       self: move.category === 'status' && selfTargeted(move),
       heal: move.healing > 0,
       drain: move.drain > 0,
+      maxMove: Boolean(move.maxMove),
+      gmaxFx: move.gmaxFx ?? null,
       hits: used.hits ?? 1,
     }
   }
@@ -300,7 +357,9 @@ export function resolveTurn(state, action, random = Math.random) {
       push({ by, kind: 'skip', text: `${me.name} ${excuses[Math.floor(random() * excuses.length)]}!` })
       return
     }
-    if (move.zMove)
+    if (move.maxMove) {
+      // (its PP already went down)
+    } else if (move.zMove)
       push({ by, kind: 'zmove', moveType: move.type, zEffect: move.zEffect ?? null, text: `${user.name} surrounded itself with its Z-Power! ${user.name} unleashes its full-force Z-Move!` })
     else if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
     const used = `${user.name} used ${move.name}!`
@@ -311,6 +370,16 @@ export function resolveTurn(state, action, random = Math.random) {
       return
     }
     const aimsAtTarget = move.category !== 'status' || !selfTargeted(move)
+    // Max Guard protects it from everything this turn
+    if (move.maxGuard) {
+      user.protecting = true
+      push({ by, kind: 'stat-up', statOn: by, text: `${used} ${user.name} protected itself!` })
+      return
+    }
+    if (aimsAtTarget && target.protecting) {
+      push({ by, kind: 'miss', text: `${used} ${target.name} protected itself!` })
+      return
+    }
 
     // accuracy (moves with no accuracy never miss)
     if (aimsAtTarget && move.accuracy != null) {
@@ -350,7 +419,7 @@ export function resolveTurn(state, action, random = Math.random) {
     const attack = user.stats[physical ? 'attack' : 'special-attack'] * stageMult(user.stages[physical ? 'attack' : 'special-attack'])
     const defense = target.stats[physical ? 'defense' : 'special-defense'] * stageMult(target.stages[physical ? 'defense' : 'special-defense'])
     const stab = move.type && user.types.includes(move.type) ? 1.5 : 1
-    const critChance = Math.min(0.5, user.crit * (move.critRate >= 2 ? 6 : move.critRate ? 3 : 1) * (effect(user) === 'scope-lens' ? 2 : 1))
+    const critChance = Math.min(0.5, user.crit * user.critBoost * (move.critRate >= 2 ? 6 : move.critRate ? 3 : 1) * (effect(user) === 'scope-lens' ? 2 : 1))
     // held items that power up moves
     const itemBoost =
       (user.item?.boost && user.item.boost === move.type ? 1.2 : 1) *
@@ -429,6 +498,30 @@ export function resolveTurn(state, action, random = Math.random) {
       const recoil = move.id === 'struggle' ? Math.floor(user.maxHp / 4) : Math.floor((dealt * -move.drain) / 100)
       user.hp = Math.max(0, user.hp - Math.max(1, recoil))
       push({ by, kind: 'move', m: 1, text: `${user.name} is damaged by recoil!`, recoilOn: by })
+    }
+
+    // what a Max Move / G-Max Move also does
+    const extra = move.maxEffect
+    if (extra && dealt > 0) {
+      if (extra.user.length && user.hp > 0) changeStats(by, { statChanges: extra.user }, user, '')
+      if (extra.target.length && target.hp > 0) changeStats(by, { statChanges: extra.target }, target, '')
+      if (extra.burn && target.hp > 0) {
+        target.burning = 4
+        target.burnBy = move.name
+        push({ by, kind: 'info', text: `${target.name} is caught in ${move.name}!` })
+      }
+      if (extra.heal && user.hp > 0 && user.hp < user.maxHp) {
+        user.hp = Math.min(user.maxHp, user.hp + Math.floor(user.maxHp / extra.heal))
+        push({ by, kind: 'heal', text: `${user.name} regained health from ${move.name}!` })
+      }
+      if (extra.money) {
+        battle.goldRush = (battle.goldRush ?? 0) + 1
+        push({ by, kind: 'info', text: 'Coins scattered everywhere!' })
+      }
+      if (extra.crit && user.critBoost < 4) {
+        user.critBoost *= 2
+        push({ by, kind: 'stat-up', statOn: by, text: `${user.name} is getting pumped!` })
+      }
     }
 
     if (move.statChanges.length && random() * 100 < (move.statChance || 100)) {

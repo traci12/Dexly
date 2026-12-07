@@ -1,6 +1,23 @@
 {
   "gifts": [
     {
+      "id": "kubfu-scrolls-2026",
+      "title": "Kubfu with the Secret Armor Scrolls & Max Soup",
+      "message": "Kubfu arrived via the internet, holding Max Soup, with the Scroll of Darkness and the Scroll of Waters! Use either scroll from the PC Box to evolve it: Darkness makes Single Strike Urshifu, Waters makes Rapid Strike Urshifu. Holding Max Soup, Urshifu Gigantamaxes at the start of a battle!",
+      "pokemon": {
+        "id": 891,
+        "species": "Kubfu",
+        "level": 30,
+        "held": "max-soup"
+      },
+      "items": {
+        "scroll-of-darkness": 1,
+        "scroll-of-waters": 1
+      },
+      "from": "2026-12-07",
+      "until": null
+    },
+    {
       "id": "pikachu-cap-2026",
       "title": "Pikachu in a Cap with Pikashunium Z",
       "message": "Pikachu in a Cap arrived via the internet, holding the event-only Pikashunium Z! In battle, turn on Z-Move and pick Thunderbolt to unleash its own Z-Move: 10,000,000 Volt Thunderbolt. (Pikachu in a Cap can't evolve.)",

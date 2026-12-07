@@ -56,3 +56,39 @@
     transform: translate(-48px, 40px);
   }
 }
+
+/* the Dynamax clouds while your partner is Gigantamaxed: behind the Pokémon */
+.zmove-fx.dynamax-sky {
+  z-index: 0;
+}
+
+/* Gigantamaxed: huge, with a red Dynamax glow; it grows in when it Gigantamaxes */
+.field__partner.is-giant {
+  filter: drop-shadow(0 0 6px #ff2d6f) drop-shadow(0 0 14px rgb(255 45 111 / 0.6));
+  animation: gmax-grow 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both, gmax-glow 1.6s ease-in-out 700ms infinite;
+}
+
+@keyframes gmax-grow {
+  from {
+    transform: scale(0.45);
+  }
+}
+
+@keyframes gmax-glow {
+  50% {
+    filter: drop-shadow(0 0 10px #ff2d6f) drop-shadow(0 0 22px rgb(255 45 111 / 0.8));
+  }
+}
+
+/* Max Moves on the move buttons */
+.move.is-max {
+  box-shadow: 0 4px 0 #3b0a10, 0 0 0 3px #ff2d6f, 0 0 16px 2px rgb(255 45 111 / 0.7);
+}
+
+.field__partner.is-giant.is-hit {
+  animation: field-hit 450ms steps(2) both;
+}
+
+.field__partner.is-giant.is-lunge {
+  animation: lunge-up 620ms cubic-bezier(0.5, 0, 0.5, 1) both;
+}

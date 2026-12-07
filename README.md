@@ -249,8 +249,26 @@ search by name or number and filter by generation. Each Pokémon's page has:
   and evolution items aren't offered for them (the PC Box only lists items one of your Pokémon
   can use right now), **Mewtwo
   (Lv. 70) with its hidden ability Unnerve, Mewtwonite X and Mewtwonite Y** — give it either stone
-  to Mega Evolve into Mega Mewtwo X or Y — and, with the code **BATTLEBOND**, a **shiny Greninja
+  to Mega Evolve into Mega Mewtwo X or Y — **Kubfu (Lv. 30) holding Max Soup, with the Scroll of
+  Darkness and the Scroll of Waters** (use either from the PC Box: Darkness → Single Strike Urshifu,
+  Waters → Rapid Strike Urshifu) — and, with the code **BATTLEBOND**, a **shiny Greninja
   (Lv. 50) with Battle Bond** (Water Shuriken, Night Slash, Aerial Ace, Double Team).
+- **Gigantamax** (`lib/gmax.js`): a Pokémon with a Gigantamax form (Venusaur, Charizard,
+  Blastoise, Butterfree, Pikachu, Meowth, Machamp, Gengar, Kingler, Lapras, Eevee, Snorlax,
+  Garbodor, Melmetal, the Galar starters, Corviknight, Orbeetle, Drednaw, Coalossal, Flapple,
+  Appletun, Sandaconda, Toxtricity, Centiskorch, Hatterene, Grimmsnarl, Alcremie, Copperajah,
+  Duraludon, both Urshifu) holding **Max Soup** (event item) Gigantamaxes by itself when a battle
+  starts: the sky turns red, Dynamax clouds roll in, energy pours down and it bursts out as its huge
+  Gigantamax form with a red glow (`components/GigantamaxEffect.jsx`, `sfxGigantamax`: rumble, red
+  lightning, rising roar, colossal boom). Its HP doubles and its moves become **Max Moves** (Max
+  Flare, Max Geyser… with the games' power and stat effects), its own type's moves its **G-Max
+  Move** (G-Max Wildfire, Gold Rush, Rapid Flow… with their effects: lingering flames / vines /
+  rocks, extra prize money, healing, stat drops, crits up), status moves **Max Guard**. After 3
+  moves it returns to normal size (HP halves back; `sfxGmaxEnd`), and always after the battle. Each
+  G-Max Move has its own animation (`components/GMaxMoveEffect.jsx`): a ring of fire pillars, giant
+  vines, water cannons, a lightning storm, a shower of coins, giant fists, ghostly eyes, bubbles, an
+  aurora, hearts, berries, a tornado, gravity rings, a sandstorm, a giant fireball or water beam,
+  steel spikes… — and its own sound on top of the Max Move boom. Max Moves have their type's.
 - **Battle Bond** (Greninja's ability): the gift is a regular shiny Greninja; the first time it
   takes damage in a battle (and stays standing), it "became fully charged due to its bond with its
   Trainer" and turns into **Ash-Greninja**, changing back to normal when the battle ends —

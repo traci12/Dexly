@@ -45,6 +45,31 @@ export const ITEMS = {
     sprite: 'linking-cord',
     about: 'Triggers a trade evolution: Kadabra, Machoke, Graveler, Haunter, Onix, Scyther…',
   },
+  // event items: Mystery Gift only (never sold)
+  'scroll-of-darkness': {
+    name: 'Scroll of Darkness',
+    price: 0,
+    kind: 'evo',
+    event: true,
+    about: 'Event item (Mystery Gift only). Evolves Kubfu into Single Strike Urshifu (Fighting/Dark).',
+  },
+  'scroll-of-waters': {
+    name: 'Scroll of Waters',
+    price: 0,
+    kind: 'evo',
+    event: true,
+    about: 'Event item (Mystery Gift only). Evolves Kubfu into Rapid Strike Urshifu (Fighting/Water).',
+  },
+  'max-soup': {
+    name: 'Max Soup',
+    price: 0,
+    kind: 'held',
+    event: true,
+    effect: 'max-soup',
+    sprite: 'max-mushrooms',
+    about:
+      'Event item (Mystery Gift only). Held: a Pokémon with a Gigantamax form Gigantamaxes at the start of a battle, for 3 moves.',
+  },
   'ability-capsule': {
     name: 'Ability Capsule',
     price: 10000,

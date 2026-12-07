@@ -8,7 +8,8 @@ import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { REGIONS, regionById, scanForPokemon } from '../../lib/adventure.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem } from '../../lib/bag.js'
-import { battleExp, createBattle, effectiveness, resolveTurn } from '../../lib/battle.js'
+import { battleExp, createBattle, effectiveness, gigantamax, resolveTurn } from '../../lib/battle.js'
+import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
 import { abilityList, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
@@ -60,6 +61,9 @@ import {
   sfxLearn,
   sfxMegaEvolve,
   sfxBattleBond,
+  sfxGigantamax,
+  sfxGmaxEnd,
+  sfxMaxMove,
   sfxShiny,
   sfxLevelUp,
   sfxLose,
@@ -73,6 +77,8 @@ import { typeStyle } from '../../lib/types.js'
 import CategoryIcon from '../../components/CategoryIcon.jsx'
 import MegaEvolveEffect, { MEGA_BURST, MEGA_DURATION } from '../../components/MegaEvolveEffect.jsx'
 import MoveEffect from '../../components/MoveEffect.jsx'
+import GigantamaxEffect, { DynamaxSky, GMAX_BURST, GMAX_DURATION, GMAX_END_DURATION } from '../../components/GigantamaxEffect.jsx'
+import GMaxMoveEffect, { MAX_LENGTH, MAX_STRIKE } from '../../components/GMaxMoveEffect.jsx'
 import BattleBondEffect, { BOND_BURST, BOND_DURATION } from '../../components/BattleBondEffect.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
@@ -106,6 +112,8 @@ function spriteHeight(heights, id, near) {
   const px = Math.max(20, (dm / 10) * PX_PER_METRE) * (near ? 1.35 : 1)
   return Math.round(Math.min(near ? 240 : 160, px))
 }
+// Gigantamaxed: huge (cut off at the field's edges, like in the games)
+const GIANT_STYLE = { height: '290px', width: 'auto', scale: 1 }
 const sizeStyle = (height) => (height ? { height: `${height}px`, width: 'auto', scale: 1 } : undefined)
 
 // a Z-Move strikes this long after it starts (its sound and animation build up first)
@@ -118,9 +126,9 @@ const zStrikeAt = (event) => SIGNATURE_Z[event.zEffect]?.strike ?? Z_STRIKE
 const roll = () => Math.random()
 
 // Can your partner use a Z-Move with this move / at all, or Mega Evolve, right now?
-const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && zMatches(fight.me.item, move) && move.ppLeft > 0
+const canZ = (fight, move) => Boolean(fight) && !fight.me.dynamax && !fight.me.zUsed && zMatches(fight.me.item, move) && move.ppLeft > 0
 const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
-const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed
+const canMega = (fight) => Boolean(fight.me.mega) && !fight.me.megaUsed && !fight.me.dynamax
 
 // Battle Bond: a Greninja with the Battle Bond ability becomes Ash-Greninja the first time it
 // takes damage in a battle (and goes back to normal after).
@@ -216,6 +224,9 @@ export default function Adventure({ partner, items }) {
   const [zFlash, setZFlash] = useState(null)
   const [megaFx, setMegaFx] = useState(null) // the Mega Evolution scene playing (a key)
   const [bondFx, setBondFx] = useState(null) // the Battle Bond scene playing (a key)
+  const [gmaxFx, setGmaxFx] = useState(null) // the Gigantamax scene: { key, ending }
+  const [giant, setGiant] = useState(false) // your partner is Gigantamaxed (shown huge)
+  const [maxFx, setMaxFx] = useState(null) // a Max Move's animation: { anim, by, key }
   const [shinyBurst, setShinyBurst] = useState(null) // a shiny just appeared (a key)
   const [moveFx, setMoveFx] = useState(null) // { anim, by, key, quake }: a move's animation
   const [lunge, setLunge] = useState(null) // who's lunging at the other
@@ -406,6 +417,7 @@ export default function Adventure({ partner, items }) {
         item: heldItem?.zType && !zFits(heldItem, partner.id, partner.form) ? { ...heldItem, zType: null } : heldItem,
         mega: megaOf(partner, heldItem, dexStats),
         bond: bondOf(partner, dexStats),
+        gmax: heldItem?.effect === 'max-soup' ? gmaxOf(partner) : null,
       },
       wild: { name: wildName, level: wild.level, types: wild.types, stats: wild.stats, moves: foeMoves?.length ? foeMoves : basicMoves(wild.types) },
       chart,
@@ -415,21 +427,41 @@ export default function Adventure({ partner, items }) {
     setMegaArmed(false)
     setZArmed(false)
     setMegaLook(null)
+    setGiant(false)
     if (partner.shiny) {
       setShinyBurst(roll())
       later(sfxShiny, 500)
     }
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
-    later(() => {
-      setActing(false)
-      say(`What will ${name} do?`)
-    }, 700)
+    // holding Max Soup, a Pokémon with a Gigantamax form Gigantamaxes right away
+    const gmaxed = start.me.gmax ? gigantamax(start) : null
+    if (gmaxed) {
+      later(() => {
+        setFight(gmaxed.battle)
+        showEvent(gmaxed.events[0])
+      }, 900)
+    }
+    later(
+      () => {
+        setActing(false)
+        say(`What will ${name} do?`)
+      },
+      gmaxed ? 900 + GMAX_DURATION + 600 : 700,
+    )
   }
 
   // Show one thing that happened in a turn: the message, HP, a hit, a sound.
   const showEvent = (event) => {
     say(event.text)
     // every move plays its own animation and sound first; what it does shows when it lands
+    if (event.anim?.maxMove) {
+      // a Max Move / G-Max Move: its own huge animation
+      setMaxFx({ anim: event.anim, by: event.by, key: roll() })
+      later(() => setMaxFx(null), MAX_LENGTH + 100)
+      sfxMaxMove(event.anim)
+      later(() => land(event), event.anim.id === 'max-guard' ? 500 : MAX_STRIKE)
+      return
+    }
     if (event.anim) {
       const style = moveStyle(event.anim)
       setMoveFx({ anim: event.anim, by: event.by, key: roll(), quake: style.impact === 'quake' })
@@ -482,6 +514,28 @@ export default function Adventure({ partner, items }) {
         }, MEGA_BURST)
         later(() => setStatFx(null), MEGA_BURST + 900)
         later(() => setMegaFx(null), MEGA_DURATION + 100)
+        break
+      case 'gmax':
+        // Gigantamax: the Dynamax clouds roll in, energy pours down, and it bursts out huge
+        sfxGigantamax()
+        setGmaxFx({ key: roll(), ending: false })
+        buzzPhone([80, 50, 80, 50, 300])
+        later(() => {
+          setMegaLook(event.formId)
+          setGiant(true)
+          buzzPhone([300])
+        }, GMAX_BURST)
+        later(() => setGmaxFx(null), GMAX_DURATION + 100)
+        break
+      case 'gmax-end':
+        // back to normal size
+        sfxGmaxEnd()
+        setGmaxFx({ key: roll(), ending: true })
+        later(() => {
+          setGiant(false)
+          setMegaLook(null)
+        }, 350)
+        later(() => setGmaxFx(null), GMAX_END_DURATION + 100)
         break
       case 'bond':
         // Battle Bond: water swirls up and bursts, revealing Ash-Greninja
@@ -570,8 +624,12 @@ export default function Adventure({ partner, items }) {
           ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
           : event.kind === 'bond'
           ? Math.max(BOND_DURATION + 400, eventMs(event.text))
+          : event.anim?.maxMove
+            ? Math.max(eventMs(event.text), MAX_LENGTH) + 200
           : event.anim
             ? eventMs(event.text) + moveStyle(event.anim).strike
+          : event.kind === 'gmax-end'
+            ? Math.max(eventMs(event.text), GMAX_END_DURATION + 300)
             : event.zMove
             ? Math.max(zStrikeAt(event) + 1500, eventMs(event.text))
             : event.kind === 'zmove'
@@ -581,7 +639,10 @@ export default function Adventure({ partner, items }) {
     later(() => {
       // a berry or Focus Sash it used up is gone
       if (next.over && next.me.itemUsed) setPartnerHeld(null)
-      if (next.over) setMegaLook(null)
+      if (next.over) {
+        setMegaLook(null)
+        setGiant(false)
+      }
       if (next.over === 'ran') {
         setFight(null)
         setActing(false)
@@ -589,7 +650,7 @@ export default function Adventure({ partner, items }) {
         setWild(null)
         setHp({ partner: 100, wild: 100 })
         say('Got away safely! Bzzt!')
-      } else if (next.over) finish(next.over !== 'lost', next.over === 'caught' ? next.foe : null)
+      } else if (next.over) finish(next.over !== 'lost', next.over === 'caught' ? next.foe : null, next.goldRush ?? 0)
       else {
         setActing(false)
         say(`What will ${name} do?`)
@@ -599,7 +660,7 @@ export default function Adventure({ partner, items }) {
 
   // The battle is over: win / lose, EXP, level up, new moves, evolution.
   // `caught`: the wild Pokémon's battle state, when it was caught.
-  const finish = (won, caught = null) => {
+  const finish = (won, caught = null, goldRush = 0) => {
     const wildName = wild.name
     const exp = Math.round(battleExp(wild, won) * (heldItem?.effect === 'lucky-egg' ? 1.5 : 1))
     setActing(false)
@@ -622,7 +683,8 @@ export default function Adventure({ partner, items }) {
       setPhase('won')
       sfxWin()
       later(() => playCry(partner.id), 900)
-      const prize = battlePrize(wild) * (heldItem?.effect === 'amulet-coin' ? 2 : 1)
+      // (G-Max Gold Rush: more money for each time it was used, up to 3)
+      const prize = battlePrize(wild) * (heldItem?.effect === 'amulet-coin' ? 2 : 1) * (1 + Math.min(3, goldRush))
       receive({ money: prize }, null, 'prize')
       say(`${name} defeated the wild ${wildName}! You got ${formatMoney(prize)}! Bzzt!`)
     } else {
@@ -754,7 +816,10 @@ export default function Adventure({ partner, items }) {
 
         <RegionScene region={region} time={daytime} />
         {zFlash && <span className="field__zflash" style={{ '--type-color': typeStyle(zFlash).background }} aria-hidden="true" />}
+        {fight?.me.dynamax && <DynamaxSky />}
         {moveFx && <MoveEffect anim={moveFx.anim} by={moveFx.by} playKey={moveFx.key} />}
+        {maxFx && <GMaxMoveEffect anim={maxFx.anim} by={maxFx.by} playKey={maxFx.key} />}
+        {gmaxFx && <GigantamaxEffect playKey={gmaxFx.key} ending={gmaxFx.ending} />}
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
         {bondFx && <BattleBondEffect playKey={bondFx} />}
         {(wild?.shiny || partner.shiny) && <ShinySparkles burstKey={shinyBurst} />}
@@ -854,9 +919,9 @@ export default function Adventure({ partner, items }) {
         ) : (
           <img
             key={shown?.id ?? megaLook ?? look}
-            className={`field__partner${partner.shiny ? ' is-shiny' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            className={`field__partner${partner.shiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(shown?.id ?? megaLook ?? look, partner.shiny)}
-            style={sizeStyle(spriteHeight(heights, partner.id, true))}
+            style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, partner.id, true))}
             alt={shown?.name ?? name}
             crossOrigin="anonymous"
             onError={(event) => {
@@ -926,14 +991,19 @@ export default function Adventure({ partner, items }) {
           {(fight?.me.moves ?? []).map((base, i) => {
             // in Z mode, moves of the Z-Crystal's type show their Z-Move; the others wait
             const zReady = zArmed && canZ(fight, base)
-            const move = zReady ? { ...zMoveFor(fight.me.item, base), ppLeft: base.ppLeft, pp: base.pp } : base
+            // Gigantamaxed: its moves are Max Moves (and its G-Max Move)
+            const move = fight?.me.dynamax
+              ? { ...maxMoveOf(base, fight.me.gmax), ppLeft: base.ppLeft, pp: base.pp }
+              : zReady
+                ? { ...zMoveFor(fight.me.item, base), ppLeft: base.ppLeft, pp: base.pp }
+                : base
             const hint = EFFECT_HINT(effectiveness(chart, move, wild?.types ?? []), move)
             const outOfPp = move.ppLeft === 0
             return (
               <button
-                key={move.id}
+                key={base.id}
                 type="button"
-                className={`move${zReady ? ' is-z' : ''}`}
+                className={`move${zReady ? ' is-z' : ''}${fight?.me.dynamax ? ' is-max' : ''}`}
                 style={typeStyle(move.type)}
                 aria-label={`${move.name}, ${move.type}, ${move.category === 'status' ? 'status move' : `power ${move.power}`}, PP ${move.ppLeft} of ${move.pp}${hint ? `, ${hint[2]}` : ''}`}
                 onClick={() => choose({ move: i })}

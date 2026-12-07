@@ -36,8 +36,11 @@ export function nextEvolution(dexStats, id, level, context = {}, random = Math.r
   return best.length ? result(pickOne(best, random)) : null
 }
 
-/** What species `id` becomes with evolution item `item`, or null: { to, name }. */
+/** What species `id` becomes with evolution item `item`, or null: { to, name } (and `form`). */
 export function itemEvolution(dexStats, id, item) {
+  // Kubfu + Scroll of Waters → Rapid Strike Urshifu (a form; Scroll of Darkness: Single Strike)
+  if (id === 891 && item === 'scroll-of-waters') return { to: 892, name: 'Urshifu', form: 10191, label: 'Rapid Strike Urshifu' }
+  if (id === 891 && item === 'scroll-of-darkness') return { to: 892, name: 'Urshifu', label: 'Single Strike Urshifu' }
   return result((dexStats?.evolutions?.[id] ?? []).find(([, , rule]) => rule.k === 'item' && rule.item === item))
 }
 

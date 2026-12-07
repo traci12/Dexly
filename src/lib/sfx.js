@@ -513,6 +513,83 @@ export function sfxBattleBond() {
   tone(ctx, { type: 'square', from: note(86), at: 1.78, length: 0.5, volume: 0.04 })
 }
 
+// ---------- Gigantamax ----------
+
+/**
+ * Gigantamax (≈3 s, with the scene): a deep rumble and storm wind as the Dynamax clouds roll in,
+ * crackles of red lightning, a rising roar as the energy pours down, then a colossal boom.
+ */
+export function sfxGigantamax() {
+  const ctx = out()
+  if (!ctx) return
+  duckMusic(3.4)
+  noiseHit(ctx, { length: 2.1, from: 200, to: 900, volume: 0.35 })
+  tone(ctx, { type: 'sine', from: 45, to: 90, length: 2.1, volume: 0.22 })
+  tone(ctx, { type: 'sawtooth', from: 60, to: 240, at: 0.6, length: 1.5, volume: 0.08 })
+  for (let i = 0; i < 6; i++) noiseHit(ctx, { at: 0.15 + i * 0.3, length: 0.08, from: 9000, to: 2500, type: 'highpass', volume: 0.15 })
+  tune(ctx, [[43, 2], [46, 2], [50, 2], [55, 4]], { beat: 0.14, type: 'square', volume: 0.04, at: 0.9 })
+  // the boom
+  noiseHit(ctx, { at: 2.1, length: 1.1, from: 3000, to: 40, volume: 0.55 })
+  tone(ctx, { type: 'sine', from: 90, to: 28, at: 2.1, length: 1, volume: 0.3 })
+  for (const n of [43, 50, 55, 59]) tone(ctx, { type: 'sawtooth', from: note(n), at: 2.12, length: 0.8, volume: 0.03 })
+}
+
+/** Back to normal size: energy fizzling away with a falling tone. */
+export function sfxGmaxEnd() {
+  const ctx = out()
+  if (!ctx) return
+  tone(ctx, { type: 'sawtooth', from: 400, to: 60, length: 0.9, volume: 0.07 })
+  noiseHit(ctx, { length: 1, from: 4000, to: 300, type: 'bandpass', q: 1, volume: 0.25 })
+  for (let i = 0; i < 4; i++) tone(ctx, { type: 'triangle', from: 1400 - i * 250, at: 0.1 + i * 0.12, length: 0.12, volume: 0.04 })
+}
+
+// how each G-Max Move sounds on top of the Max Move boom
+const GMAX_SOUND = {
+  goldrush: (ctx, at) => {
+    for (let i = 0; i < 10; i++) tone(ctx, { type: 'square', from: 2000 + (i % 3) * 400, at: at - 0.4 + i * 0.07, length: 0.08, volume: 0.03 })
+  },
+  cuddle: (ctx, at) => tune(ctx, [[84, 1], [88, 1], [91, 2]], { beat: 0.1, type: 'triangle', volume: 0.05, at: at - 0.3 }),
+  finale: (ctx, at) => tune(ctx, [[79, 1], [84, 1], [88, 1], [91, 3]], { beat: 0.09, type: 'triangle', volume: 0.05, at: at - 0.3 }),
+  sweetness: (ctx, at) => tune(ctx, [[81, 1], [85, 1], [88, 2]], { beat: 0.1, type: 'sine', volume: 0.05, at: at - 0.3 }),
+  replenish: (ctx, at) => {
+    for (let i = 0; i < 6; i++) tone(ctx, { type: 'sine', from: 500, to: 250, at: at - 0.4 + i * 0.1, length: 0.1, volume: 0.05 })
+  },
+  snooze: (ctx, at) => tone(ctx, { type: 'sine', from: 300, to: 150, at: at - 0.4, length: 1.2, volume: 0.06 }),
+  terror: (ctx, at) => {
+    tone(ctx, { type: 'sine', from: 600, to: 180, at: at - 0.5, length: 1.4, volume: 0.06 })
+    tone(ctx, { type: 'sine', from: 612, to: 176, at: at - 0.5, length: 1.4, volume: 0.06 })
+  },
+  drumsolo: (ctx, at) => {
+    for (let i = 0; i < 6; i++) noiseHit(ctx, { at: at - 0.5 + i * 0.12, length: 0.12, from: 300, to: 60, volume: 0.35 })
+  },
+  chistrike: (ctx, at) => {
+    for (let i = 0; i < 3; i++) noiseHit(ctx, { at: at - 0.35 + i * 0.16, length: 0.15, from: 900, to: 60, volume: 0.4 })
+  },
+  rapidflow: (ctx, at) => {
+    for (let i = 0; i < 6; i++) noiseHit(ctx, { at: at - 0.35 + i * 0.09, length: 0.1, from: 1200, to: 300, type: 'bandpass', q: 2, volume: 0.3 })
+  },
+  oneblow: (ctx, at) => noiseHit(ctx, { at, length: 0.5, from: 600, to: 30, volume: 0.6 }),
+}
+
+/** A Max Move / G-Max Move (≈2 s): a deep Dynamax charge, its type's sound, then a huge boom. */
+export function sfxMaxMove(anim) {
+  const ctx = out()
+  if (!ctx) return
+  const strike = 1.1
+  if (anim.id === 'max-guard') {
+    tone(ctx, { type: 'triangle', from: 400, to: 1200, length: 0.5, volume: 0.06 })
+    tone(ctx, { type: 'sine', from: 1600, to: 1500, at: 0.3, length: 0.8, volume: 0.04 })
+    return
+  }
+  duckMusic(2.4)
+  tone(ctx, { type: 'sawtooth', from: 70, to: 200, length: strike, volume: 0.08 })
+  noiseHit(ctx, { length: strike, from: 300, to: 1400, volume: 0.2 })
+  ;(TYPE_SOUND[anim.type] ?? TYPE_SOUND.normal)(ctx, strike - 0.45, 0.6)
+  GMAX_SOUND[anim.gmaxFx]?.(ctx, strike)
+  noiseHit(ctx, { at: strike, length: 0.9, from: 5000, to: 50, volume: 0.5 })
+  tone(ctx, { type: 'sine', from: 100, to: 30, at: strike, length: 0.8, volume: 0.25 })
+}
+
 // ---------- Moves ----------
 
 // a type's own little sound, layered on its moves
