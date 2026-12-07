@@ -244,7 +244,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   items and the day you got it. **Get with Code**: type a Mystery Gift code (case, spaces and dashes don't matter) to receive a
   gift that's only for code holders — a gift with a `code` in the JSON isn't listed otherwise.
   Gift Pokémon can be shiny (`pokemon.shiny`) and have a set ability (`pokemon.ability: "hidden"`
-  or `pokemon.abilitySlot`). Out now: **Pikachu in a Cap (Lv. 50) holding Pikashunium Z**
+  or `pokemon.abilitySlot`). Out now: **Terapagos (Lv. 50) holding a Stellar Tera Shard** (Tera
+  Starstorm, Tera Blast, Earth Power, Ancient Power), **Pikachu in a Cap (Lv. 50) holding Pikashunium Z**
   (Thunderbolt, Quick Attack, Iron Tail, Electro Ball). Only the original Pikachu and Eevee
   evolve: Pikachu in a Cap, Cosplay Pikachu, Partner Pikachu / Eevee and other special forms don't,
   and evolution items aren't offered for them. The PC Box only lists the evolution items your
@@ -275,6 +276,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
   vines, water cannons, a lightning storm, a shower of coins, giant fists, ghostly eyes, bubbles, an
   aurora, hearts, berries, a tornado, gravity rings, a sandstorm, a giant fireball or water beam,
   steel spikes… — and its own sound on top of the Max Move boom. Max Moves have their type's.
+- **Terastallization** (`lib/tera.js`): a Pokémon holding a **Tera Shard** (Poké Mart → Tera
+  Shards: one per type, ₽6,000; the **Stellar Tera Shard** is Mystery Gift only) gets a
+  **Terastallize** button in battle with the Tera Jewel mark (`components/TeraIcon.jsx`; once per
+  battle). Turn it on and pick a move: crystal shards gather into a crystal shell around it that
+  shatters (`components/TeraEffect.jsx`, `sfxTerastallize`: climbing crystal chimes, a glassy
+  shimmer, a shattering chord, then its cry), and it stays Terastallized for the battle — crystal
+  glints sweep across it and its Tera Jewel crown floats above its head, in its Tera Type's colours.
+  Its type becomes its Tera Type and moves of that type get stronger (×1.5, or ×2 if it was already
+  its type; it keeps its old types' boost too); Tera Blast becomes its Tera Type (physical when its
+  Attack is higher). **Stellar** keeps its types but boosts every move — its own types ×2, others
+  ×1.2, Stellar moves ×1.5 — and turns Tera Blast and Terapagos's Tera Starstorm into Stellar moves
+  (Stellar moves hit every type normally); Terapagos becomes its Stellar Form.
 - **Battle Bond** (Greninja's ability): the gift is a regular shiny Greninja; the first time it
   takes damage in a battle (and stays standing), it "became fully charged due to its bond with its
   Trainer" and turns into **Ash-Greninja**, changing back to normal when the battle ends —
