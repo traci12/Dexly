@@ -9,6 +9,8 @@ import { partnerStage } from './partner.js'
 // - Pokémon first found in the chosen region (its generation; Hisui adds its own species).
 // - Level: your partner's level, up to 2 above or below.
 // - Evolution stage: the same as your partner's or lower (a basic partner meets basic Pokémon).
+//   A partner that won't evolve any further — fully evolved, a Pokémon that never evolves (most
+//   legendaries, Tauros…) or a special form that can't (Partner Pikachu) — meets every stage.
 // - Mythical Pokémon never appear. Pseudo-legendary lines are very rare (×0.03) and legendary
 //   Pokémon extremely rare (×0.003).
 // - Regional forms only in their region: in Alola, Rattata is Alolan Rattata (and Alola's pool
@@ -72,7 +74,10 @@ export function encounterPool(regionId, partner, items, dexStats, time = null) {
   const region = regionById(regionId)
   const regional = regionalSpecies(dexStats, regionId)
   // (a caught partner's stage comes from the species data; starters' from partner.js)
-  const stage = dexStats.species[partner.id]?.[1] ?? partnerStage(partner)
+  const mine = dexStats.species[partner.id]
+  const special = partner.form && !dexStats.forms?.[partner.form] // (Partner Pikachu, caps…: can't evolve)
+  const final = mine && (mine[5] === 0 || special)
+  const stage = final ? 3 : (mine?.[1] ?? partnerStage(partner))
   return items.filter((item) => {
     const facts = dexStats.species[item.id]
     const inRegion =

@@ -89,7 +89,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
   Paldea, Hisui) and scan with Rotom's radar: a wild Pokémon from that region appears — its level
   within 2 of your partner's (but always 1–2 levels *lower* when its type is super effective
-  against your partner, e.g. a Water-type facing Charmander), the same evolution stage or lower, never mythical; **regional forms only in their own
+  against your partner, e.g. a Water-type facing Charmander), the same evolution stage or lower (a partner that won't evolve any further — fully evolved, a
+  Pokémon that never evolves like most legendaries, or a special form like Partner Pikachu — meets
+  every stage), never mythical; **regional forms only in their own
   region** (in Alola it's Alolan Rattata, Alolan Vulpix, Alolan Geodude…, and Alola's Pokémon
   include them; Galar, Hisui and Paldea likewise; elsewhere you meet the usual forms) — a caught
   regional form keeps its look, types, stats and moves, and evolves into its region's form

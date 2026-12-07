@@ -7,7 +7,7 @@ import { readCache, writeCache } from './cache.js'
 // data tables (3 small downloads, ≈170 KB) instead of 1025 API calls. Saved in localStorage and
 // refreshed monthly.
 const CSV = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv'
-const KEY = 'dexstats:12'
+const KEY = 'dexstats:13'
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
 // special forms Dexly needs the types, stats and abilities of: Battle Bond Greninja and
 // Ash-Greninja, Partner Pikachu, Eternal Flower Floette, Terapagos's forms, Rapid Strike Urshifu, Low Key Toxtricity, and the
@@ -32,7 +32,7 @@ const rows = (text) =>
 
 /**
  * { types: { [id]: ['grass', 'poison'] }, stats: { [id]: [hp, atk, def, spa, spd, spe] },
- *   species: { [id]: [generation, stage, legendary 0/1, mythical 0/1, capture rate] } } for each
+ *   species: { [id]: [generation, stage, legendary 0/1, mythical 0/1, capture rate, evolves 0/1] } } for each
  * species (its default form), or null if not saved yet. Stage: 1 = basic, 2 = first evolution,
  * 3 = second. Capture rate: 3 (hardest to catch) … 255 (easiest).
  */
@@ -192,6 +192,9 @@ export function loadDexStats() {
       }
       const stageOf = (id) => (from[id] ? 1 + stageOf(from[id]) : 1)
       for (const id of Object.keys(facts)) facts[id][1] = stageOf(Number(id))
+      // [5]: 1 if it evolves into something (0: fully evolved, or never evolves)
+      for (const id of Object.keys(facts)) facts[id][5] = 0
+      for (const [to, f] of Object.entries(from)) if (f && facts[f] && Number(to) <= 1025) facts[f][5] = 1
       // abilities: [slot 1, slot 2 (or null), hidden ability (or null)], as PokéAPI names
       const abilityNames = {}
       for (const [abilityId, identifier] of rows(abilitiesCsv)) abilityNames[abilityId] = identifier
