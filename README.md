@@ -87,7 +87,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (`lib/partner.js`, `screens/PC/`).
 - **Partner levels & Adventure** (PC → Adventure): your partner starts at Lv. 3 (EXP to the next
   level = 10 × level) and evolves at the game levels (16, then 32/36). Pick a region (Kanto …
-  Paldea, Hisui) and scan with Rotom's radar: a wild Pokémon from that region appears — its level
+  Paldea, Hisui) and scan with Rotom's radar: a wild Pokémon from that region appears (Hisui uses
+  the real **Legends: Arceus Hisui Pokédex** — its 242 species from every generation, like Rowlet,
+  Cyndaquil, Oshawott, Zorua, Goomy, Hippopotas and the Hisuian newcomers, from PokéAPI's
+  pokedex 30) — its level
   within 2 of your partner's (but always 1–2 levels *lower* when its type is super effective
   against your partner, e.g. a Water-type facing Charmander), the same evolution stage or lower (a partner that won't evolve any further — fully evolved, a
   Pokémon that never evolves like most legendaries, or a special form like Partner Pikachu — meets
@@ -102,7 +105,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   and pseudo-legendary Pokémon any time; pseudo-legendary
   lines are very rare (×0.03) and legendaries extremely rare (×0.003). Battle it for EXP, or run. Species facts come from PokéAPI's `pokemon_species` table
   (`lib/adventure.js`, `screens/PC/Adventure.jsx`). Each region (Kanto … Paldea, plus Hisui —
-  ancient Sinnoh with its own species) has its own drawn battle background
+  ancient Sinnoh with its own Pokédex) has its own drawn battle background
   (`screens/PC/RegionScene.jsx`) with a parallax sway — sky, horizon and ground drift at
   different speeds like a camera circling the battle, while the platforms stay put — and **day and night** from your device's clock (night: the
   scene dims to deep blue, stars twinkle and a moon rises where the sun was; 6:00–17:59 is day) — and every moment has a synthesised sound: radar pings,

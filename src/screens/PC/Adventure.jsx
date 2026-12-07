@@ -109,7 +109,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
 // The saved region (older versions saved a generation number).
 function savedRegion() {
   const saved = readPref('adventureRegion', 'kanto')
-  if (typeof saved === 'number') return REGIONS.find((r) => r.gens[0] === saved && !r.extra)?.id ?? 'kanto'
+  if (typeof saved === 'number') return REGIONS.find((r) => r.gens?.[0] === saved && !r.dex)?.id ?? 'kanto'
   return regionById(saved).id
 }
 
