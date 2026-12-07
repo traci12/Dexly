@@ -103,6 +103,7 @@ import ShinySparkles from '../../components/ShinySparkles.jsx'
 import SendOutEffect, { TrainerStanding } from '../../components/SendOutEffect.jsx'
 import LeaveNotice from '../../components/LeaveNotice.jsx'
 import { leaveAnyway, setLeaveGuard } from '../../hooks/useHashRoute.js'
+import { bestStat, bumpStat } from '../../lib/trainerStats.js'
 import StatusEffects from '../../components/StatusEffects.jsx'
 import { STATUS_LABEL } from '../../lib/conditions.js'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
@@ -594,6 +595,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
   const saveChain = (next) => {
     setChainState(next)
     writePref('dexnavChain', next)
+    bestStat('bestChain', next.count)
   }
   const breakChain = (why) => {
     if (chain.count > 0) later(() => say(`${why} Zzt… the DexNav chain of ${chain.count} was broken.`), 1600)
@@ -697,6 +699,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
       setWild({ ...found, shiny, abilitySlot, hidden, eggMove: null })
       setPhase('found')
       if (shiny) {
+        bumpStat('shiniesSeen')
         setShinyBurst(roll())
         later(sfxShiny, 300)
       }
@@ -739,6 +742,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
     setWild(null)
     sfxRun()
     say('Got away safely! Bzzt!')
+    bumpStat('runs')
     breakChain('You ran.')
   }
 
@@ -882,6 +886,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
   // A Trainer battle is over: a big prize for a win — and nothing else (no EXP, no catching)
   const finishTrainer = (won, final = null) => {
     const t = trainer
+    bumpStat('foesDefeated', final?.foeParty?.filter((f) => f.hp <= 0).length ?? 0)
     setActing(false)
     setFight(null)
     setShown(null)
@@ -898,6 +903,8 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
       setPhase('won')
       sfxWin()
       receive({ money: prize }, null, 'prize')
+      bumpStat('trainerWins')
+      bumpStat('prizeMoney', prize)
       buzzPhone([60, 40, 60, 40, 200])
       // your partner fainted in it: it rests with Chansey before you can explore again
       const partnerDown = final?.myParty?.some((f) => f.display?.uid === partner.uid && f.hp <= 0)
@@ -906,6 +913,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
     } else {
       setPhase('lost')
       sfxLose()
+      bumpStat('trainerLosses')
       // your whole team rests with Chansey (longer the higher their levels) — no scanning till then
       const level = Math.round(myTeam.reduce((sum, p) => sum + p.level, 0) / myTeam.length)
       const seconds = startRest(new Date(), {
@@ -1356,6 +1364,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
         setWild(null)
         setHp({ partner: 100, wild: 100 })
         say('Got away safely! Bzzt!')
+        bumpStat('runs')
         breakChain('You ran.')
       } else if (next.over) {
         // the DexNav chain grows with every win or catch (keeping Moxie-like boosts); a loss breaks it
@@ -1384,6 +1393,8 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
     battleEmotion(won)
     if (caught) {
       setPhase('won')
+      bumpStat('catches')
+      if (wild.shiny) bumpStat('shinyCatches')
       addCaught({
         id: wild.item.id,
         form: wild.form,
@@ -1403,10 +1414,13 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
       // (G-Max Gold Rush: more money for each time it was used, up to 3)
       const prize = battlePrize(wild) * (holds('amulet-coin') ? 2 : 1) * (1 + Math.min(3, goldRush))
       receive({ money: prize }, null, 'prize')
+      bumpStat('wildWins')
+      bumpStat('foesDefeated')
       say(`${name} defeated the wild ${wildName}! You got ${formatMoney(prize)}! Bzzt!`)
     } else {
       setPhase('lost')
       sfxLose()
+      bumpStat('wildLosses')
       say(`${name} fainted… Zzt. Don’t worry, it still learned something!`)
     }
     later(() => {
@@ -1450,6 +1464,7 @@ export default function Adventure({ partner, items, trainerName = 'You', onRenam
         later(() => {
           setPhase('evolving')
           setEvolution({ fromId: before.form ?? before.id, from: gained.evolved.from, to: gained.evolved.to })
+          bumpStat('evolutions')
           say(`What? ${name} is evolving! Bzzt-bzzt!`)
           buzzPhone([60, 60, 60, 60, 200])
           sfxEvolveCharge(3.4)

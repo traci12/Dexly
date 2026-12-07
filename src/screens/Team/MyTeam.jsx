@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
-import RotomPick from '../../components/RotomPick.jsx'
 import useBox from '../../hooks/useBox.js'
 import usePartner from '../../hooks/usePartner.js'
 import useTeam from '../../hooks/useTeam.js'
@@ -68,7 +67,6 @@ export default function MyTeam() {
   const [chart, setChart] = useState(null)
   const [ideaIndex, setIdeaIndex] = useState(0)
   const [picking, setPicking] = useState(false)
-  const [asking, setAsking] = useState(false)
   const [selected, setSelected] = useState(null) // a member's key
   const [withItems, setWithItems] = useState(true) // the team's types with its held items' forms
 
@@ -344,13 +342,7 @@ export default function MyTeam() {
         )}
       </main>
 
-      <AppTabBar
-        active="pc"
-        onAskRotom={() => setAsking(true)}
-        askOpen={asking}
-        askDisabled={dex.status !== 'ready'}
-      />
-      {asking && dex.status === 'ready' && <RotomPick pool={dex.items} onClose={() => setAsking(false)} />}
+      <AppTabBar active="pc" />
       {picking && dexStats && (
         <TeamPicker
           candidates={candidates}

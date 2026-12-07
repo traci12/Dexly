@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import MovingGrid from '../../components/MovingGrid.jsx'
-import RotomPick from '../../components/RotomPick.jsx'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { describeGift, quizPrize } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
@@ -53,7 +52,6 @@ export default function WhosThat() {
   const [best, setBest] = useState(() => readPref('quizBest', 0))
   const [line, setLine] = useState('')
   const [listening, setListening] = useState(false)
-  const [asking, setAsking] = useState(false)
   const stopListening = useRef(null)
   const host = useTypewriter(line, { speed: 28, delay: 120 })
 
@@ -293,13 +291,7 @@ export default function WhosThat() {
         )}
       </main>
 
-      <AppTabBar
-        active="quiz"
-        onAskRotom={() => setAsking(true)}
-        askOpen={asking}
-        askDisabled={list.status !== 'ready'}
-      />
-      {asking && list.status === 'ready' && <RotomPick pool={list.items} onClose={() => setAsking(false)} />}
+      <AppTabBar active="quiz" />
     </div>
   )
 }

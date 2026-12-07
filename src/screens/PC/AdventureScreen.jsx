@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 
 import AppTabBar from '../../components/AppTabBar.jsx'
-import RotomPick from '../../components/RotomPick.jsx'
 import usePartner from '../../hooks/usePartner.js'
 import { loadDexList } from '../../lib/pokeapi.js'
 import Adventure from './Adventure.jsx'
@@ -13,7 +12,6 @@ import './PartnerPC.css'
 /** Adventure (its own tab): scan a region with the DexNav, battle and catch wild Pokémon with your partner. */
 export default function AdventureScreen() {
   const partner = usePartner()
-  const [asking, setAsking] = useState(false)
   const [items, setItems] = useState(null)
   // your Trainer name: asked before your first adventure; tap yourself on the field to change it
   const [trainerName, setTrainerName] = useState(() => readPref('trainerName', ''))
@@ -52,11 +50,10 @@ export default function AdventureScreen() {
           </div>
         )}
       </main>
-      <AppTabBar active="adventure" onAskRotom={() => setAsking(true)} askOpen={asking} askDisabled={!items} />
+      <AppTabBar active="adventure" />
       {partner && (!trainerName || renaming) && (
         <TrainerNameDialog current={trainerName} onSave={saveName} onClose={trainerName ? () => setRenaming(false) : null} />
       )}
-      {asking && items && <RotomPick pool={items} onClose={() => setAsking(false)} />}
     </div>
   )
 }

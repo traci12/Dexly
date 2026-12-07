@@ -1,14 +1,13 @@
-import rotomPhone from '../assets/icons/rotom-phone.webp'
 import usePartner from '../hooks/usePartner.js'
 import { canPetToday } from '../lib/partner.js'
 import Icon from './Icon.jsx'
 
 /**
  * The Pokédex app's tab bar: Pokédex (list), Quiz (Who's That Pokémon?), PC (your partner, your
- * team and Mystery Gift), Adventure, Poké Mart and Rotom (Ask Rotom).
- * `active`: 'dex' | 'quiz' | 'pc' | 'adventure' | 'mart'.
+ * team and Mystery Gift), Adventure, Poké Mart and Trainer (your Trainer card, record and Ask Rotom).
+ * `active`: 'dex' | 'quiz' | 'pc' | 'adventure' | 'mart' | 'trainer'.
  */
-export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisabled = false }) {
+export default function AppTabBar({ active }) {
   const partner = usePartner()
   // A dot on PC when there's something to do there: choose a partner, or today's visit.
   const pcDot = !partner || canPetToday(partner)
@@ -63,15 +62,14 @@ export default function AppTabBar({ active, onAskRotom, askOpen = false, askDisa
         <Icon name="shop" size={22} />
         Mart
       </a>
-      <button
-        type="button"
-        className={`tab-bar__item tab-bar__item--rotom${askOpen ? ' is-active' : ''}`}
-        onClick={onAskRotom}
-        disabled={askDisabled}
+      <a
+        className={`tab-bar__item${active === 'trainer' ? ' is-active' : ''}`}
+        href="#/trainer"
+        aria-current={active === 'trainer' ? 'page' : undefined}
       >
-        <img src={rotomPhone} alt="" width="24" height="24" draggable="false" />
-        Rotom
-      </button>
+        <Icon name="trainer" size={22} />
+        Trainer
+      </a>
     </nav>
   )
 }

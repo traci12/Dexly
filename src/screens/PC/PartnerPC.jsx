@@ -9,7 +9,6 @@ import PartnerAbility from './PartnerAbility.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
 import PartnerStats from './PartnerStats.jsx'
 import PCTabs from './PCTabs.jsx'
-import RotomPick from '../../components/RotomPick.jsx'
 import CategoryIcon from '../../components/CategoryIcon.jsx'
 import useBag from '../../hooks/useBag.js'
 import useBox from '../../hooks/useBox.js'
@@ -44,7 +43,7 @@ import {
   switchPartner,
   visitAction,
 } from '../../lib/partner.js'
-import { artworkUrl, loadDexList, SPRITES } from '../../lib/pokeapi.js'
+import { artworkUrl, SPRITES } from '../../lib/pokeapi.js'
 import { sfxFlash, sfxGrumble, sfxStart, sfxZap } from '../../lib/sfx.js'
 import { typeStyle } from '../../lib/types.js'
 import '../Dex/Dex.css'
@@ -56,18 +55,6 @@ const still = (id, shiny = false) => `${SPRITES}/${shiny ? 'shiny/' : ''}${id}.p
 /** The PC: choose a partner (first time), then visit it in your PC box (Team and Gifts are its other tabs). */
 export default function PartnerPC() {
   const partner = usePartner()
-  const [asking, setAsking] = useState(false)
-  const [items, setItems] = useState(null)
-
-  useEffect(() => {
-    let alive = true
-    loadDexList()
-      .then((data) => alive && setItems(data.items))
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [])
 
   return (
     <div className="app pc-app">
@@ -86,8 +73,7 @@ export default function PartnerPC() {
           <StarterChoice />
         )}
       </main>
-      <AppTabBar active="pc" onAskRotom={() => setAsking(true)} askOpen={asking} askDisabled={!items} />
-      {asking && items && <RotomPick pool={items} onClose={() => setAsking(false)} />}
+      <AppTabBar active="pc" />
     </div>
   )
 }

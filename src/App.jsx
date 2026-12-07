@@ -10,6 +10,7 @@ import GiftsScreen from './screens/PC/GiftsScreen.jsx'
 import AdventureScreen from './screens/PC/AdventureScreen.jsx'
 import MartScreen from './screens/PC/MartScreen.jsx'
 import Welcome from './screens/Welcome/Welcome.jsx'
+import TrainerScreen from './screens/Trainer/TrainerScreen.jsx'
 
 export default function App() {
   const { screen, id, form } = useHashRoute()
@@ -24,9 +25,10 @@ export default function App() {
   else if (screen === 'gifts') page = <GiftsScreen />
   else if (screen === 'adventure') page = <AdventureScreen />
   else if (screen === 'mart') page = <MartScreen />
+  else if (screen === 'trainer') page = <TrainerScreen />
   else page = <Welcome />
 
-  const onWelcome = !['dex', 'quiz', 'team', 'pc', 'gifts', 'adventure', 'mart'].includes(screen)
+  const onWelcome = !['dex', 'quiz', 'team', 'pc', 'gifts', 'adventure', 'mart', 'trainer'].includes(screen)
   // Status bar: over the start screen, light for the Pokédex app's list, red over a Pokémon.
   const tone = onWelcome ? 'clear' : id ? 'red' : 'light'
   return (

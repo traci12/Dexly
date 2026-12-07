@@ -9,6 +9,7 @@ import { playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { itemEvolution, nextEvolution, timeOfDay, tradeEvolution, withForm } from '../../lib/evolution.js'
 import { evolveOwned, partnerName } from '../../lib/partner.js'
+import { bumpStat } from '../../lib/trainerStats.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { sfxEvolveCharge, sfxEvolveDone } from '../../lib/sfx.js'
 
@@ -36,6 +37,7 @@ const useScene = () =>
 function playEvolution(where, p, evo, item = null) {
   const from = partnerName(p)
   evolveOwned(where, evo.to, evo.name, evo.form ?? null)
+  bumpStat('evolutions')
   setScene({
     fromId: p.form ?? p.id,
     toId: evo.form ?? evo.to,

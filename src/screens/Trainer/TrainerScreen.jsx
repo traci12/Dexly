@@ -1,0 +1,194 @@
+import { useEffect, useState } from 'react'
+
+import throwStrip from '../../assets/throw.png'
+import rotomPhone from '../../assets/icons/rotom-phone.webp'
+import AppTabBar from '../../components/AppTabBar.jsx'
+import RotomPick from '../../components/RotomPick.jsx'
+import TrainerNameDialog from '../../components/TrainerNameDialog.jsx'
+import useBag from '../../hooks/useBag.js'
+import useBox from '../../hooks/useBox.js'
+import useDexProgress from '../../hooks/useDexProgress.js'
+import useMysteryGifts from '../../hooks/useMysteryGifts.js'
+import usePartner from '../../hooks/usePartner.js'
+import useTrainerStats from '../../hooks/useTrainerStats.js'
+import { formatMoney } from '../../lib/bag.js'
+import { partnerName } from '../../lib/partner.js'
+import { loadDexList, SPRITES } from '../../lib/pokeapi.js'
+import { readPref, writePref } from '../../lib/prefs.js'
+import '../Dex/Dex.css'
+import '../PC/PartnerPC.css'
+import './TrainerScreen.css'
+
+const day = (iso) =>
+  iso
+    ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : '—'
+const count = (n) => (n ?? 0).toLocaleString('en-US')
+
+// A Trainer ID from your name and first day (always the same for you), like the games' ID No.
+const trainerId = (name, since) => {
+  let h = 7
+  for (const ch of `${name}|${since}`) h = (h * 31 + ch.charCodeAt(0)) % 100000
+  return String(h).padStart(5, '0')
+}
+
+/** Trainer (its own tab): your Trainer card and record — and Ask Rotom. */
+export default function TrainerScreen() {
+  const partner = usePartner()
+  const box = useBox()
+  const bag = useBag()
+  const dex = useDexProgress()
+  const stats = useTrainerStats()
+  const gifts = useMysteryGifts()
+  const [name, setName] = useState(() => readPref('trainerName', ''))
+  const [renaming, setRenaming] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const [items, setItems] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    loadDexList()
+      .then((data) => alive && setItems(data.items))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const saveName = (value) => {
+    writePref('trainerName', value)
+    setName(value)
+    setRenaming(false)
+  }
+
+  const owned = [partner, ...box].filter(Boolean)
+  const shinies = owned.filter((p) => p.shiny).length
+  const topLevel = owned.reduce((top, p) => Math.max(top, p.level ?? 0), 0)
+  const trainerBattles = stats.trainerWins + stats.trainerLosses
+  const winRate = trainerBattles ? Math.round((stats.trainerWins / trainerBattles) * 100) : null
+
+  const battles = [
+    {
+      label: 'Pokémon defeated',
+      value: count(stats.foesDefeated),
+      icon: '💥',
+      hint: 'Wild & Trainers’ Pokémon',
+    },
+    { label: 'Trainers defeated', value: count(stats.trainerWins), icon: '🏆' },
+    { label: 'Lost to Trainers', value: count(stats.trainerLosses), icon: '💫' },
+    { label: 'Trainer win rate', value: winRate === null ? '—' : `${winRate}%`, icon: '📈' },
+    { label: 'Wild battles won', value: count(stats.wildWins), icon: '🌿' },
+    { label: 'Lost to wild Pokémon', value: count(stats.wildLosses), icon: '🩹' },
+    { label: 'Got away', value: count(stats.runs), icon: '💨' },
+    { label: 'Prize money won', value: formatMoney(stats.prizeMoney), icon: '💰' },
+  ]
+  const collection = [
+    { label: 'Pokémon caught', value: count(stats.catches), icon: '🎯' },
+    { label: 'Pokémon owned', value: count(owned.length), icon: '📦' },
+    {
+      label: 'Shiny Pokémon',
+      value: count(shinies),
+      icon: '✨',
+      hint: `${count(stats.shinyCatches)} caught · ${count(stats.shiniesSeen)} met`,
+    },
+    { label: 'Pokédex caught', value: count(dex.caught.length), icon: '📕', hint: `${count(dex.seen.length)} seen` },
+    { label: 'Evolutions', value: count(stats.evolutions), icon: '🧬' },
+    { label: 'Best DexNav chain', value: count(stats.bestChain), icon: '⛓' },
+    { label: 'Highest level', value: topLevel ? `Lv. ${topLevel}` : '—', icon: '⭐' },
+    { label: 'Mystery Gifts', value: count(gifts.received.length), icon: '🎁' },
+  ]
+
+  return (
+    <div className="app pc-app">
+      <header className="quiz-bar">
+        <h1 className="quiz-bar__title">Trainer</h1>
+      </header>
+      <main className="quiz-body pc-body trainer-body">
+        {/* the Trainer card */}
+        <section className="trainer-card" aria-label="Trainer card">
+          <span className="trainer-card__label">Trainer Card</span>
+          <span className="trainer-card__id">ID No. {trainerId(name, stats.since)}</span>
+          <span className="trainer-card__me" style={{ backgroundImage: `url(${throwStrip})` }} aria-hidden="true" />
+          <div className="trainer-card__info">
+            {name ? (
+              <button
+                type="button"
+                className="trainer-card__name"
+                onClick={() => setRenaming(true)}
+                title="Change your name"
+              >
+                {name} <span aria-hidden="true">✎</span>
+              </button>
+            ) : (
+              <button type="button" className="trainer-card__set" onClick={() => setRenaming(true)}>
+                Set your name
+              </button>
+            )}
+            <span className="trainer-card__row">
+              <small>Money</small>
+              <b>{formatMoney(bag.money)}</b>
+            </span>
+            <span className="trainer-card__row">
+              <small>Pokédex</small>
+              <b>{count(dex.caught.length)}</b>
+            </span>
+            <span className="trainer-card__row">
+              <small>Since</small>
+              <b>{day(partner?.chosenOn && partner.chosenOn < stats.since ? partner.chosenOn : stats.since)}</b>
+            </span>
+            {partner && (
+              <span className="trainer-card__partner">
+                <img
+                  src={`${SPRITES}/${partner.shiny ? 'shiny/' : ''}${partner.form ?? partner.id}.png`}
+                  alt=""
+                  width="40"
+                  height="40"
+                />
+                <span>
+                  <small>Partner</small>
+                  <b>{partnerName(partner)}</b> <span className="trainer-card__lv">Lv. {partner.level}</span>
+                </span>
+              </span>
+            )}
+          </div>
+        </section>
+
+        <StatGrid title="Battles" stats={battles} />
+        <StatGrid title="Collection" stats={collection} />
+
+        {/* Ask Rotom: moved here from the tab bar */}
+        <button type="button" className="trainer-rotom" onClick={() => setAsking(true)} disabled={!items}>
+          <img src={rotomPhone} alt="" width="56" height="56" draggable="false" />
+          <span>
+            <b>Ask Rotom</b>
+            <small>Can’t decide? Rotom picks a Pokémon for you to check out. Bzzt!</small>
+          </span>
+        </button>
+        <p className="trainer-note">Battle and catch counts start from when the Trainer tab was added.</p>
+      </main>
+      <AppTabBar active="trainer" />
+      {asking && items && <RotomPick pool={items} onClose={() => setAsking(false)} />}
+      {renaming && <TrainerNameDialog current={name} onSave={saveName} onClose={() => setRenaming(false)} />}
+    </div>
+  )
+}
+
+function StatGrid({ title, stats }) {
+  return (
+    <section className="trainer-stats" aria-label={title}>
+      <h2 className="trainer-stats__title">{title}</h2>
+      <ul className="trainer-stats__grid">
+        {stats.map((s) => (
+          <li key={s.label} className="trainer-stat" title={s.hint}>
+            <span className="trainer-stat__icon" aria-hidden="true">
+              {s.icon}
+            </span>
+            <b className="trainer-stat__value">{s.value}</b>
+            <span className="trainer-stat__label">{s.label}</span>
+            {s.hint && <small className="trainer-stat__hint">{s.hint}</small>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

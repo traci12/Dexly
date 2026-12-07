@@ -50,7 +50,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Pokédex app:** the list looks like an app running on the Rotom Phone — light app bar
   (‹ Home, small DEXLY logo, Rotom Phone icon), large "Pokédex" title with a count, frosted
   search + generation bar that sticks under the status bar, app tiles, and a tab bar (Pokédex —
-  tap again to jump to the top — Quiz, PC, Adventure, Mart and Rotom). Opens with an
+  tap again to jump to the top — Quiz, PC, Adventure, Mart and Trainer). Opens with an
   app-launch zoom.
 - **My Team** (`#/team`, the PC's **Team** tab): up to 6 of **the Pokémon you've caught** — your partner and your PC Box
   (add from the empty slots, which list only your own Pokémon, or with **Add to team** on a
@@ -78,8 +78,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   any base stat (highest first), from a bottom sheet; cards show their types and the stat being
   sorted by. Types and stats for every species come from PokéAPI's data tables (2 small
   downloads, saved on the device; `lib/dexStats.js`).
-- **Ask Rotom:** Rotom pops up in the Pokédex app, "scans" and recommends a Pokémon (from your
-  current search / generation), showing its picture, number and types, and types out a comment
+- **Trainer** (`#/trainer`, `screens/Trainer/TrainerScreen.jsx`, the last bottom tab): your
+  **Trainer Card** — you (breathing), your name (tap to change it), ID No., money, Pokédex count,
+  since when, and your partner — and your record (`lib/trainerStats.js`, kept from when the tab
+  was added): **Battles** — Pokémon defeated (wild and Trainers' Pokémon knocked out), Trainers
+  defeated, lost to Trainers, Trainer win rate, wild battles won, lost to wild Pokémon, got away,
+  prize money won; **Collection** — Pokémon caught, owned, shiny Pokémon (owned; plus shinies
+  caught and met), Pokédex caught/seen, evolutions, best DexNav chain, highest level, Mystery
+  Gifts. **Ask Rotom** lives here now (it was the tab bar's Rotom button).
+- **Ask Rotom** (Trainer tab): Rotom pops up, "scans" and recommends a Pokémon, showing its picture, number and types, and types out a comment
   built from its real data — its category and types plus a fun fact (size or weight compared to
   everyday things, or a line from its Pokédex entry). "Show me!" opens it, "Another!" asks
   again (`components/RotomPick.*`, `lib/rotomTalk.js`).

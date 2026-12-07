@@ -9,7 +9,6 @@ import useDexProgress from '../../hooks/useDexProgress.js'
 import { dexStatus } from '../../lib/dexProgress.js'
 import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
-import RotomPick from '../../components/RotomPick.jsx'
 import { queueCry } from '../../lib/cry.js'
 import { sfxHover } from '../../lib/sfx.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
@@ -62,7 +61,6 @@ export default function DexList() {
   const sentinel = useRef(null)
   // The first time this visit: the app "opens" like launching an app on the phone.
   const [opening] = useState(() => !memory.opened)
-  const [asking, setAsking] = useState(false) // Rotom's recommendation open
   useEffect(() => {
     memory.opened = true
   }, [])
@@ -401,12 +399,7 @@ export default function DexList() {
         )}
       </main>
 
-      <AppTabBar
-        active="dex"
-        onAskRotom={() => setAsking(true)}
-        askOpen={asking}
-        askDisabled={result.status !== 'ready'}
-      />
+      <AppTabBar active="dex" />
 
       {sheet && (
         <FilterSheet
@@ -418,9 +411,6 @@ export default function DexList() {
         />
       )}
 
-      {asking && (
-        <RotomPick pool={visible.length > 0 ? visible : result.items} onClose={() => setAsking(false)} />
-      )}
     </div>
   )
 }

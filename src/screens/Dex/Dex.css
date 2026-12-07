@@ -1569,21 +1569,6 @@
   transform: scale(0.94);
 }
 
-.tab-bar__item--rotom img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
-  transform: rotate(-8deg);
-  filter: grayscale(0.35) opacity(0.8);
-  transition: transform 150ms ease, filter 150ms ease;
-}
-
-.tab-bar__item--rotom:hover img,
-.tab-bar__item--rotom.is-active img {
-  filter: none;
-  transform: rotate(-8deg) scale(1.12);
-}
-
 .tab-bar__item:disabled {
   opacity: 0.4;
   cursor: default;
