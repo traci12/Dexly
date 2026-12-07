@@ -22,7 +22,7 @@
 /* ---------- Slots ---------- */
 .team-slots {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -358,4 +358,236 @@
 .team-option:has(input:checked) {
   border-color: var(--red);
   color: var(--red);
+}
+
+/* ---------- Members: your own Pokémon, with level, held items and what they can do ---------- */
+button.team-slot__link {
+  width: 100%;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.team-slot.is-selected {
+  box-shadow:
+    0 0 0 3px var(--red),
+    0 6px 16px rgb(29 27 32 / 0.1);
+}
+
+.team-slot__lv {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #3b0a10;
+  color: #ffd23f;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.team-slot__held {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+  margin-top: 2px;
+}
+
+.team-slot__held img {
+  width: 20px;
+  height: 20px;
+  image-rendering: pixelated;
+}
+
+.team-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.team-chip {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-chip.is-mega {
+  background: linear-gradient(90deg, #b06bff, #ff5aa0, #ffb13b);
+}
+
+.team-chip.is-gmax {
+  background: #d4143a;
+}
+
+.team-chip.is-z {
+  background: #e0a800;
+  color: #3b0a10;
+}
+
+.team-chip.is-tera {
+  background: linear-gradient(90deg, #4cc3ff, #8a6bff);
+}
+
+.team-chip.is-style {
+  background: linear-gradient(90deg, #c8231a, #1f6fd8);
+}
+
+.team-items-toggle {
+  justify-self: start;
+}
+
+.team-picker__held {
+  display: flex;
+  gap: 1px;
+  margin-left: auto;
+}
+
+.team-picker__held img {
+  image-rendering: pixelated;
+}
+
+/* ---------- The selected member's details ---------- */
+.team-detail {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 18px;
+  background: var(--white);
+  box-shadow: 0 4px 0 #3b0a10;
+  animation: quiz-pop 260ms ease;
+}
+
+.team-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.team-detail__head img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.team-detail__name {
+  display: block;
+  font: 400 20px/1.1 'Lilita One', system-ui, sans-serif;
+}
+
+.team-detail__lv {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.team-detail__close {
+  margin-left: auto;
+  align-self: start;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.team-detail__title {
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.team-detail__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.team-detail__items li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.team-detail__items img {
+  image-rendering: pixelated;
+}
+
+.team-detail .team-chips {
+  justify-content: flex-start;
+}
+
+.team-detail .team-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+
+.team-detail__notes {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.team-detail__forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.team-detail__facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.team-detail__facts div {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-detail__facts dt {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.team-detail__facts dd {
+  margin: 0;
+}
+
+.team-detail__types {
+  justify-content: flex-start;
+}
+
+.team-detail__none {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.team-detail__dex {
+  justify-self: start;
+  text-decoration: none;
 }

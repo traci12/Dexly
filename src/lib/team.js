@@ -1,14 +1,32 @@
+import { findOwned, getBox, getPartner, ownedPokemon, partnerName } from './partner.js'
 import { readPref, writePref } from './prefs.js'
 
-// My Team: up to 6 Pokémon, saved on the device. A member is
-// { key, id, form, name, types, art } — `form` is the PokéAPI form/variety name for alternate
-// forms (Mega, Alolan…), null for the original.
+// My Team: up to 6 of the Pokémon you own (your partner and your PC Box), saved on the device.
+// A member is { key, uid, id, form, name, types, art } — `uid` is the owned Pokémon's own id
+// (lib/partner.js); its level, held items, form… are read from it, so they stay up to date.
 
 export const TEAM_MAX = 6
 
 const valid = (list) => (Array.isArray(list) ? list.filter((m) => m && m.key && m.id && Array.isArray(m.types)) : [])
 
-let team = valid(readPref('team', []))
+// Teams from before: members that match a Pokémon you own (same species, original form) become
+// that Pokémon; the rest are dropped.
+function migrate(list) {
+  if (list.every((m) => m.uid)) return list
+  const used = new Set(list.filter((m) => m.uid).map((m) => m.uid))
+  return list
+    .map((m) => {
+      if (m.uid) return m
+      const owned = ownedPokemon().find((p) => !used.has(p.uid) && p.id === m.id && !m.form && !p.form)
+      if (!owned) return null
+      used.add(owned.uid)
+      return { ...m, key: `own:${owned.uid}`, uid: owned.uid, form: null }
+    })
+    .filter(Boolean)
+}
+
+let team = migrate(valid(readPref('team', [])))
+if (getPartner() || getBox().length) writePref('team', team)
 const listeners = new Set()
 
 function save(next) {
@@ -19,6 +37,20 @@ function save(next) {
 
 export const getTeam = () => team
 export const memberKey = (id, form) => `${id}:${form ?? ''}`
+
+/** A team member for a Pokémon you own (`types` from dexStats). */
+export const ownedMember = (p, dexStats) => ({
+  key: `own:${p.uid}`,
+  uid: p.uid,
+  id: p.id,
+  form: p.form ?? null,
+  name: partnerName(p),
+  types: dexStats?.types[p.form ?? p.id] ?? dexStats?.types[p.id] ?? [],
+  art: null,
+})
+
+/** The owned Pokémon behind a team member (null if you no longer have it). */
+export const memberOwned = (member) => (member.uid ? findOwned(member.uid) : null)
 export const isInTeam = (key) => team.some((m) => m.key === key)
 
 /** Add a member. Returns false when the team is full or it's already there. */

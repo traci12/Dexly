@@ -52,13 +52,19 @@ search by name or number and filter by generation. Each Pokémon's page has:
   search + generation bar that sticks under the status bar, app tiles, and a tab bar (Pokédex —
   tap again to jump to the top — Quiz, Team, PC, Gifts and Rotom). Opens with an
   app-launch zoom.
-- **My Team** (`#/team`): up to 6 Pokémon (add the form you're viewing from its page, or from
-  the empty slots with a quick search), saved on the device. Team weaknesses per attacking type
-  (members weak · resist, danger spots highlighted, ×4 weighs double), attack coverage (which
-  of the 18 types the team's types hit ×2), and Rotom's suggestion to fill the gaps — the
-  Pokémon that best resists the team's weak spots, adds coverage, avoids piling on weaknesses
-  and has strong base stats — with Add / Another idea / View (`lib/team.js`,
-  `lib/teamAnalysis.js`, `screens/Team/`).
+- **My Team** (`#/team`): up to 6 of **the Pokémon you've caught** — your partner and your PC Box
+  (add from the empty slots, which list only your own Pokémon, or with **Add to team** on a
+  Pokémon's Pokédex page, which shows "Catch it to add to your team" until you own it in that form).
+  Each slot shows its **level**, types, **held items** and what they let it do — Mega X / Y,
+  G-Max or Dynamax, Z (type), Tera (type), Strong / Agile. Tap one for its **details**: its held
+  items, its Z-Move, Max Move and Tera Type, and — switching between Base, each Mega form and
+  Terastallized — its types, **weaknesses** (×4, ×2, resists, immune), the types it attacks with
+  (its types plus its Z-Crystal's, Tera Type's and Max Move's) and its **attack coverage**. The
+  team's weaknesses per attacking type (members weak · resist, danger spots highlighted, ×4 weighs
+  double) and attack coverage use those forms too ("With held items", on by default). Rotom's
+  suggestion comes **only from the Pokémon you own** that aren't in the team — the one that best
+  resists the team's weak spots and adds coverage. Teams from before keep the Pokémon you own
+  (`lib/team.js`, `lib/teamAnalysis.js`, `lib/teamGimmicks.js`, `screens/Team/`).
 - **Who's That Pokémon?** (`#/quiz`): a silhouette on a spotlight stage, Rotom asks (out loud),
   you tap one of four names or say it into the microphone (speech recognition, forgiving
   matching), then it's revealed with its cry. Cry hint, skip, score, accuracy, streak and best
@@ -477,8 +483,6 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Hisui in the Pokédex:** the Pokémon first found in Hisui (Wyrdeer, Kleavor, Ursaluna,
   Basculegion, Sneasler, Overqwil, Enamorus) are their own "Gen VIII · Hisui" group in the list,
   quiz and Adventure instead of Galar.
-- **My Team options:** legendary and mythical Pokémon are left out of team picks and Rotom's
-  suggestions unless "Include legendaries" / "Include mythicals" is ticked.
 - **Dancing Rotom form:** at the bottom centre of the start screen, one of Rotom's forms (Heat,
   Wash, Frost, Fan, Mow — never the same as last visit) dances with its animated sprite
   (bounces, sways, shimmies, hops; no spins), sometimes strolls left or right, and now and then

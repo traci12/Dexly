@@ -12,7 +12,8 @@ import Icon from '../../components/Icon.jsx'
 import RotomLoader from '../../components/RotomLoader.jsx'
 import { goBack, replaceRoute } from '../../hooks/useHashRoute.js'
 import useTeam from '../../hooks/useTeam.js'
-import useTeamOptions from '../../hooks/useTeamOptions.js'
+import useBox from '../../hooks/useBox.js'
+import usePartner from '../../hooks/usePartner.js'
 import { savedDexStats } from '../../lib/dexStats.js'
 import { clearQueuedCry, peekQueuedCry, playCry, preloadCry, queueCry } from '../../lib/cry.js'
 import {
@@ -28,7 +29,7 @@ import {
 } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
 import { breatheSeconds, sizeScale } from '../../lib/size.js'
-import { addToTeam, allowedInTeam, memberKey, removeFromTeam, specialKind, TEAM_MAX } from '../../lib/team.js'
+import { addToTeam, ownedMember, removeFromTeam, TEAM_MAX } from '../../lib/team.js'
 import { typeStyle } from '../../lib/types.js'
 import Abilities from './Abilities.jsx'
 import Evolution from './Evolution.jsx'
@@ -683,42 +684,47 @@ function EntryHead({ data, form, shown, style, types }) {
           ))}
         </ul>
         <TeamButton
-          member={{
-            key: memberKey(data.id, isAltForm ? form.key : null),
-            id: data.id,
-            form: isAltForm ? form.key : null,
-            name: isAltForm ? `${data.name} (${form.label})` : data.name,
-            types,
-            art: (style ? style.art[0] : shown.art.male[0]) ?? null,
-          }}
+          id={data.id}
+          // (the form's own Pokémon id, from its artwork's file name)
+          form={isAltForm ? formPokemonId(form) : null}
+          name={isAltForm ? `${data.name} (${form.label})` : data.name}
         />
       </div>
     </>
   )
 }
 
-// Add the Pokémon (in the form being viewed) to My Team, or take it off.
-function TeamButton({ member }) {
+// A form's own Pokémon id (Alolan Raichu: 10100), from its official artwork's file name
+const formPokemonId = (form) => {
+  const url = [...(form?.art?.male ?? [])].reverse().find((u) => /\/official-artwork\/(\d+)\.png$/.test(u))
+  return url ? Number(url.match(/(\d+)\.png$/)[1]) : null
+}
+
+// Add the Pokémon (in the form being viewed) to My Team, or take it off — only if you've caught
+// it (it's your partner or in your PC Box).
+function TeamButton({ id, form, name }) {
   const team = useTeam()
-  const options = useTeamOptions()
+  const partner = usePartner()
+  const box = useBox()
   const dexStats = savedDexStats()
-  const inTeam = team.some((m) => m.key === member.key)
-  const full = !inTeam && team.length >= TEAM_MAX
-  // legendary / mythical Pokémon join only when switched on in My Team
-  const blocked = !inTeam && !allowedInTeam(member.id, dexStats, options)
-  if (blocked)
+  const mine = [partner, ...box].filter((p) => p && p.id === id && (p.form ?? null) === (form ?? null))
+  const member = mine.find((p) => team.some((m) => m.uid === p.uid)) ?? mine[0] ?? null
+  if (!member)
     return (
-      <span className="team-btn is-blocked" title="Switch on in My Team to add">
-        {specialKind(member.id, dexStats) === 'mythical' ? 'Mythical' : 'Legendary'} · off in My Team
+      <span className="team-btn is-blocked" title="Catch it in the Adventure to add it to your team">
+        Catch it to add to your team
       </span>
     )
+  const key = `own:${member.uid}`
+  const inTeam = team.some((m) => m.key === key)
+  const full = !inTeam && team.length >= TEAM_MAX
   return (
     <button
       type="button"
       className={`team-btn${inTeam ? ' is-in' : ''}`}
       disabled={full}
-      onClick={() => (inTeam ? removeFromTeam(member.key) : addToTeam(member))}
-      aria-label={inTeam ? `Remove ${member.name} from your team` : `Add ${member.name} to your team`}
+      onClick={() => (inTeam ? removeFromTeam(key) : addToTeam(ownedMember(member, dexStats)))}
+      aria-label={inTeam ? `Remove ${name} from your team` : `Add ${name} to your team`}
     >
       <Icon name={inTeam ? 'check' : 'plus'} size={16} />
       {inTeam ? `In team · ${team.length}/${TEAM_MAX}` : full ? 'Team full' : 'Add to team'}

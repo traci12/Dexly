@@ -26,6 +26,8 @@ export const multiplier = (chart, attack, types) => types.reduce((m, t) => m * (
  *   (pressure: ×4 weighs double)
  * - danger: attacking types where more members are weak than resist (worst first)
  * - covered: types the team's own types hit super effectively; missing: the rest
+ * A member may have `attackTypes` (the types it attacks with: its types, plus a Z-Crystal's or
+ * Tera Type…) besides `types` (the types it's hit as).
  */
 export function analyzeTeam(chart, team) {
   const defense = {}
@@ -48,7 +50,7 @@ export function analyzeTeam(chart, team) {
   const danger = ALL_TYPES.filter((t) => defense[t].weak > defense[t].resist && defense[t].weak >= 1)
     .map((t) => ({ type: t, score: Math.max(1, defense[t].pressure) }))
     .sort((a, b) => b.score - a.score || defense[b.type].weak - defense[a.type].weak)
-  const ownTypes = [...new Set(team.flatMap((m) => m.types))]
+  const ownTypes = [...new Set(team.flatMap((m) => m.attackTypes ?? m.types))]
   const covered = ALL_TYPES.filter((d) => ownTypes.some((t) => chart[t]?.[d] === 2))
   const missing = ALL_TYPES.filter((d) => !covered.includes(d))
   return { defense, danger, covered, missing }
@@ -60,7 +62,7 @@ export function analyzeTeam(chart, team) {
  * weaknesses or repeat its types, with strong base stats.
  * Returns [{ item, types, total, resists, adds, score }].
  */
-export function suggestMembers(chart, team, analysis, items, dexStats, count = 8) {
+export function suggestMembers(chart, team, analysis, items, dexStats, count = 8, { minTotal = 400 } = {}) {
   const inTeam = new Set(team.map((m) => m.id))
   const teamTypes = new Set(team.flatMap((m) => m.types))
   const dangerScore = Object.fromEntries(analysis.danger.map((d) => [d.type, d.score]))
@@ -70,7 +72,7 @@ export function suggestMembers(chart, team, analysis, items, dexStats, count = 8
     const stats = dexStats.stats[item.id]
     if (!types?.length || !stats || inTeam.has(item.id)) continue
     const total = stats.reduce((a, b) => a + b, 0)
-    if (total < 400) continue // fully evolved / strong Pokémon only
+    if (total < minTotal) continue // (by default: fully evolved / strong Pokémon only)
     let score = 0
     const resists = []
     for (const attack of ALL_TYPES) {

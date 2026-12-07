@@ -3,15 +3,18 @@ import { useEffect, useMemo, useState } from 'react'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import RotomPick from '../../components/RotomPick.jsx'
-import { navigate } from '../../hooks/useHashRoute.js'
+import useBox from '../../hooks/useBox.js'
+import usePartner from '../../hooks/usePartner.js'
 import useTeam from '../../hooks/useTeam.js'
-import useTeamOptions from '../../hooks/useTeamOptions.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
+import { ITEMS, itemSprite } from '../../lib/bag.js'
 import { queueCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
-import { ALL_TYPES, artworkUrl, formatName, formatNumber, loadDexList, spriteUrl, SPRITES } from '../../lib/pokeapi.js'
-import { addToTeam, allowedInTeam, memberKey, removeFromTeam, setTeamOption, TEAM_MAX } from '../../lib/team.js'
+import { ALL_TYPES, loadDexList, SPRITES } from '../../lib/pokeapi.js'
+import { partnerName } from '../../lib/partner.js'
+import { addToTeam, memberOwned, ownedMember, removeFromTeam, TEAM_MAX } from '../../lib/team.js'
 import { analyzeTeam, loadTypeChart, suggestMembers } from '../../lib/teamAnalysis.js'
+import { battleTypes, coverageOf, gimmicksOf, weaknessesOf } from '../../lib/teamGimmicks.js'
 import { typeStyle } from '../../lib/types.js'
 import '../Dex/Dex.css'
 import './MyTeam.css'
@@ -19,30 +22,25 @@ import './MyTeam.css'
 const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1)
 const list = (words) =>
   words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
-
-const memberFrom = (item, types) => ({
-  key: memberKey(item.id, null),
-  id: item.id,
-  form: null,
-  name: formatName(item.name),
-  types,
-  art: artworkUrl(item.id),
-})
+const art = (p) => `${SPRITES}/other/official-artwork/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.png`
 
 // What Rotom says about the team.
 function rotomLine(team, analysis, idea) {
-  const pick = idea ? formatName(idea.item.name) : null
+  const pick = idea ? idea.item.label : null
   if (team.length === 0)
     return pick
-      ? `Bzzt! Your team is empty! Add Pokémon from the Pokédex, or start with my pick: ${pick}! Zzt!`
-      : 'Bzzt! Your team is empty! Add Pokémon from the Pokédex! Zzt!'
+      ? `Bzzt! Your team is empty! Add the Pokémon you’ve caught, or start with my pick from your PC: ${pick}! Zzt!`
+      : 'Bzzt! Your team is empty! Catch Pokémon in the Adventure, then add them here! Zzt!'
   const parts = []
   const weak = analysis.danger.slice(0, 2).map((d) => cap(d.type))
   parts.push(weak.length ? `Zzt… your team is weak to ${list(weak)}!` : 'Bzzt! No big weak spots, nice!')
   if (analysis.missing.length)
-    parts.push(`It can’t hit ${analysis.missing.length} type${analysis.missing.length > 1 ? 's' : ''} super effectively yet.`)
+    parts.push(
+      `It can’t hit ${analysis.missing.length} type${analysis.missing.length > 1 ? 's' : ''} super effectively yet.`,
+    )
   else parts.push('It hits every type super effectively!')
   if (team.length >= TEAM_MAX) parts.push('Your team is full! Remove one to make room. Bzzt!')
+  else if (!idea) parts.push('Catch more Pokémon in the Adventure — I only suggest ones you own! Bzzt!')
   else if (idea) {
     const why = []
     if (idea.resists.length) why.push(`resists ${list(idea.resists.slice(0, 2).map(cap))}`)
@@ -53,19 +51,24 @@ function rotomLine(team, analysis, idea) {
 }
 
 /**
- * My Team: up to 6 Pokémon, what types the team's own types hit super effectively (coverage),
- * where it's weak (per attacking type: members weak vs resisting), and Rotom's suggestion for a
- * Pokémon to fill the gaps. Add from a Pokémon's page or from the empty slots here.
+ * My Team: up to 6 of the Pokémon you own (your partner and your PC Box). Each slot shows its
+ * level, held items and what they let it do (Mega Evolve, Gigantamax / Dynamax, a Z-Move,
+ * Terastallize, Strong / Agile Style); tap one for its weaknesses and attack coverage in each form.
+ * Below: the team's weaknesses and coverage — with its held items' forms and types, or without —
+ * and Rotom's suggestion from the Pokémon you own.
  */
 export default function MyTeam() {
   const team = useTeam()
-  const options = useTeamOptions()
+  const partner = usePartner()
+  const box = useBox()
   const [dex, setDex] = useState({ status: 'loading' })
   const [dexStats, setDexStats] = useState(savedDexStats)
   const [chart, setChart] = useState(null)
   const [ideaIndex, setIdeaIndex] = useState(0)
   const [picking, setPicking] = useState(false)
   const [asking, setAsking] = useState(false)
+  const [selected, setSelected] = useState(null) // a member's key
+  const [withItems, setWithItems] = useState(true) // the team's types with its held items' forms
 
   useEffect(() => {
     let alive = true
@@ -83,27 +86,51 @@ export default function MyTeam() {
     }
   }, [])
 
-  const analysis = useMemo(() => (chart ? analyzeTeam(chart, team) : null), [chart, team])
-  const ideas = useMemo(
-    () =>
-      chart && analysis && dexStats && dex.status === 'ready'
-        ? suggestMembers(
-            chart,
-            team,
-            analysis,
-            // legendary / mythical Pokémon only when allowed
-            dex.items.filter((item) => allowedInTeam(item.id, dexStats, options)),
-            dexStats,
-          )
-        : [],
-    [chart, analysis, dexStats, dex, team, options],
+  // the Pokémon you own, and the team's members as they are now (a released one drops out)
+  const owned = useMemo(() => [partner, ...box].filter(Boolean), [partner, box])
+  // (worked out on every render: levels, items and forms of the Pokémon you own change)
+  const members = team
+    .map((member) => {
+      const p = memberOwned(member)
+      if (!p || !dexStats) return null
+      const types = dexStats.types[p.form ?? p.id] ?? dexStats.types[p.id] ?? member.types
+      const gimmicks = gimmicksOf(p, dexStats)
+      // with its held items: as its (first) Mega form, Terastallized, with its Z / Max Move types
+      const strong = battleTypes(types, gimmicks, { mega: gimmicks.megas.length ? 0 : null, tera: true })
+      return { member, p, types, gimmicks, strong }
+    })
+    .filter(Boolean)
+  useEffect(() => {
+    // a released Pokémon leaves the team
+    for (const member of team) if (dexStats && !memberOwned(member)) removeFromTeam(member.key)
+  }, [team, owned, dexStats])
+
+  const forAnalysis = members.map(({ member, types, strong }) =>
+    withItems
+      ? { key: member.key, id: member.id, types: strong.defense, attackTypes: strong.attack }
+      : { key: member.key, id: member.id, types },
   )
-  const teamKey = `${team.map((m) => m.key).join(',')}|${options.legendary}|${options.mythical}`
+  const analysis = chart ? analyzeTeam(chart, forAnalysis) : null
+  // Rotom suggests only Pokémon you own (that aren't in the team yet)
+  const candidates = useMemo(
+    () =>
+      owned
+        .filter((p) => !team.some((m) => m.uid === p.uid))
+        .map((p) => ({ id: p.form ?? p.id, name: String(p.uid), label: partnerName(p), p })),
+    [owned, team],
+  )
+  const ideas =
+    chart && analysis && dexStats
+      ? suggestMembers(chart, forAnalysis, analysis, candidates, dexStats, 8, { minTotal: 0 }).filter(
+          (idea, i, all) => all.findIndex((other) => other.item.p.uid === idea.item.p.uid) === i,
+        )
+      : []
+  const teamKey = team.map((m) => m.key).join(',')
   const [ideaFor, setIdeaFor] = useState(teamKey)
   // A changed team starts again from Rotom's best idea.
   const index = ideaFor === teamKey ? ideaIndex : 0
   const idea = ideas.length ? ideas[index % ideas.length] : null
-  const line = analysis && dex.status === 'ready' ? rotomLine(team, analysis, idea) : ''
+  const line = analysis && dex.status === 'ready' ? rotomLine(members, analysis, idea) : ''
   const rotom = useTypewriter(line, { speed: 26 })
 
   const anotherIdea = () => {
@@ -111,34 +138,18 @@ export default function MyTeam() {
     setIdeaIndex(index + 1)
   }
 
-  const slots = Array.from({ length: TEAM_MAX }, (_, i) => team[i] ?? null)
-  const memberHref = (m) => (m.form ? `#/dex/${m.id}/${encodeURIComponent(m.form)}` : `#/dex/${m.id}`)
+  const slots = Array.from({ length: TEAM_MAX }, (_, i) => members[i] ?? null)
+  const chosen = members.find((m) => m.member.key === selected) ?? null
 
   return (
     <div className="app team-app">
       <header className="quiz-bar">
         <h1 className="quiz-bar__title">
-          My Team <span className="team-count">{team.length}/{TEAM_MAX}</span>
+          My Team{' '}
+          <span className="team-count">
+            {members.length}/{TEAM_MAX}
+          </span>
         </h1>
-        {/* Legendary and mythical Pokémon are left out unless switched on */}
-        <div className="team-options" role="group" aria-label="Allow in team">
-          <label className="team-option">
-            <input
-              type="checkbox"
-              checked={options.legendary}
-              onChange={(event) => setTeamOption('legendary', event.target.checked)}
-            />
-            <span>Include legendaries</span>
-          </label>
-          <label className="team-option">
-            <input
-              type="checkbox"
-              checked={options.mythical}
-              onChange={(event) => setTeamOption('mythical', event.target.checked)}
-            />
-            <span>Include mythicals</span>
-          </label>
-        </div>
       </header>
 
       <main className="quiz-body team-body">
@@ -153,32 +164,52 @@ export default function MyTeam() {
 
         {/* The six slots */}
         <ul className="team-slots">
-          {slots.map((member, i) =>
-            member ? (
-              <li key={member.key} className="team-slot">
-                <a className="team-slot__link" href={memberHref(member)} onClick={() => queueCry(member.id)}>
-                  <img
-                    src={member.art ?? artworkUrl(member.id)}
-                    alt=""
-                    crossOrigin="anonymous"
-                    onError={(event) => {
-                      if (!event.currentTarget.src.endsWith(`/${member.id}.png`)) event.currentTarget.src = artworkUrl(member.id)
-                    }}
-                  />
-                  <span className="team-slot__name">{member.name}</span>
+          {slots.map((entry, i) =>
+            entry ? (
+              <li key={entry.member.key} className={`team-slot${selected === entry.member.key ? ' is-selected' : ''}`}>
+                <button
+                  type="button"
+                  className="team-slot__link"
+                  onClick={() => {
+                    setSelected((key) => (key === entry.member.key ? null : entry.member.key))
+                    queueCry(entry.p.form ?? entry.p.id)
+                  }}
+                  aria-pressed={selected === entry.member.key}
+                >
+                  <img src={art(entry.p)} alt="" crossOrigin="anonymous" />
+                  <span className="team-slot__name">
+                    {partnerName(entry.p)}
+                    {entry.p.shiny ? ' ✨' : ''}
+                  </span>
+                  <span className="team-slot__lv">Lv. {entry.p.level}</span>
                   <span className="team-slot__types">
-                    {member.types.map((t) => (
+                    {entry.types.map((t) => (
                       <span key={t} className="dex-card__type" style={typeStyle(t)}>
                         {t}
                       </span>
                     ))}
                   </span>
-                </a>
+                  {entry.gimmicks.items.length > 0 && (
+                    <span className="team-slot__held">
+                      {entry.gimmicks.items.map((item) => (
+                        <img
+                          key={item.id}
+                          src={itemSprite(item.id)}
+                          alt={item.name}
+                          title={item.name}
+                          width="20"
+                          height="20"
+                        />
+                      ))}
+                    </span>
+                  )}
+                  <GimmickChips gimmicks={entry.gimmicks} />
+                </button>
                 <button
                   type="button"
                   className="team-slot__remove"
-                  aria-label={`Remove ${member.name}`}
-                  onClick={() => removeFromTeam(member.key)}
+                  aria-label={`Remove ${partnerName(entry.p)}`}
+                  onClick={() => removeFromTeam(entry.member.key)}
                 >
                   ✕
                 </button>
@@ -189,25 +220,28 @@ export default function MyTeam() {
                   type="button"
                   className="team-slot__add"
                   onClick={() => setPicking(true)}
-                  disabled={dex.status !== 'ready' || !dexStats}
+                  disabled={!dexStats || candidates.length === 0}
                 >
                   <Icon name="plus" size={22} />
-                  Add
+                  {candidates.length ? 'Add' : 'Catch more'}
                 </button>
               </li>
             ),
           )}
         </ul>
 
-        {/* Rotom's suggestion */}
-        {idea && team.length < TEAM_MAX && (
+        {/* The selected member: its held items, forms, weaknesses and coverage */}
+        {chosen && chart && <MemberDetail entry={chosen} chart={chart} onClose={() => setSelected(null)} />}
+
+        {/* Rotom's suggestion: one of the Pokémon you own */}
+        {idea && members.length < TEAM_MAX && (
           <section className="team-idea">
-            <h2 className="entry-section">Rotom suggests</h2>
+            <h2 className="entry-section">Rotom suggests from your PC</h2>
             <div className="team-idea__card">
-              <img src={artworkUrl(idea.item.id)} alt="" crossOrigin="anonymous" className="team-idea__art" />
+              <img src={art(idea.item.p)} alt="" crossOrigin="anonymous" className="team-idea__art" />
               <div className="team-idea__info">
-                <span className="rotom-pick__num">{formatNumber(idea.item.id)}</span>
-                <span className="team-idea__name">{formatName(idea.item.name)}</span>
+                <span className="rotom-pick__num">Lv. {idea.item.p.level}</span>
+                <span className="team-idea__name">{idea.item.label}</span>
                 <span className="team-slot__types">
                   {idea.types.map((t) => (
                     <span key={t} className="dex-card__type" style={typeStyle(t)}>
@@ -226,62 +260,59 @@ export default function MyTeam() {
               <button
                 type="button"
                 className="rotom-pick__go"
-                onClick={() => addToTeam(memberFrom(idea.item, idea.types))}
+                onClick={() => addToTeam(ownedMember(idea.item.p, dexStats))}
               >
                 Add to team
               </button>
               <button type="button" className="rotom-pick__again" onClick={anotherIdea}>
                 Another idea
               </button>
-              <button
-                type="button"
-                className="rotom-pick__again"
-                onClick={() => {
-                  queueCry(idea.item.id)
-                  navigate(`/dex/${idea.item.id}`)
-                }}
-              >
-                View
-              </button>
             </div>
           </section>
         )}
 
         {/* Where the team is weak */}
-        {analysis && team.length > 0 && (
-          <section className="team-section">
-            <h2 className="entry-section">
-              Team weaknesses <span className="entry-section__hint">members weak · resist</span>
-            </h2>
-            <ul className="team-defense">
-              {ALL_TYPES.map((type) => {
-                const { weak, resist } = analysis.defense[type]
-                const danger = weak > resist && weak >= 1
-                return (
-                  <li key={type} className={`team-defense__type${danger ? ' is-danger' : ''}${weak === 0 && resist > 0 ? ' is-safe' : ''}`}>
-                    <span className="team-defense__name" style={typeStyle(type)}>
-                      {type}
-                    </span>
-                    <span className="team-defense__counts">
-                      <b className={weak ? 'is-weak' : ''}>{weak}</b>
-                      <span aria-hidden="true">·</span>
-                      <b className={resist ? 'is-resist' : ''}>{resist}</b>
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
+        {analysis && members.length > 0 && (
+          <>
+            <label className="team-option team-items-toggle">
+              <input type="checkbox" checked={withItems} onChange={(event) => setWithItems(event.target.checked)} />
+              <span>With held items (Mega forms, Tera Types, Z-Moves, Max Moves)</span>
+            </label>
+            <section className="team-section">
+              <h2 className="entry-section">
+                Team weaknesses <span className="entry-section__hint">members weak · resist</span>
+              </h2>
+              <ul className="team-defense">
+                {ALL_TYPES.map((type) => {
+                  const { weak, resist } = analysis.defense[type]
+                  const danger = weak > resist && weak >= 1
+                  return (
+                    <li
+                      key={type}
+                      className={`team-defense__type${danger ? ' is-danger' : ''}${weak === 0 && resist > 0 ? ' is-safe' : ''}`}
+                    >
+                      <span className="team-defense__name" style={typeStyle(type)}>
+                        {type}
+                      </span>
+                      <span className="team-defense__counts">
+                        <b className={weak ? 'is-weak' : ''}>{weak}</b>
+                        <span aria-hidden="true">·</span>
+                        <b className={resist ? 'is-resist' : ''}>{resist}</b>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          </>
         )}
 
         {/* What the team hits super effectively */}
-        {analysis && team.length > 0 && (
+        {analysis && members.length > 0 && (
           <section className="team-section">
             <h2 className="entry-section">
               Attack coverage{' '}
-              <span className="entry-section__hint">
-                {analysis.covered.length}/18 types hit ×2 by the team’s types
-              </span>
+              <span className="entry-section__hint">{analysis.covered.length}/18 types hit ×2 by the team’s types</span>
             </h2>
             <ul className="matchup-list">
               {ALL_TYPES.map((type) => {
@@ -309,13 +340,18 @@ export default function MyTeam() {
         )}
       </main>
 
-      <AppTabBar active="team" onAskRotom={() => setAsking(true)} askOpen={asking} askDisabled={dex.status !== 'ready'} />
+      <AppTabBar
+        active="team"
+        onAskRotom={() => setAsking(true)}
+        askOpen={asking}
+        askDisabled={dex.status !== 'ready'}
+      />
       {asking && dex.status === 'ready' && <RotomPick pool={dex.items} onClose={() => setAsking(false)} />}
-      {picking && dex.status === 'ready' && dexStats && (
+      {picking && dexStats && (
         <TeamPicker
-          items={dex.items.filter((item) => allowedInTeam(item.id, dexStats, options))}
+          candidates={candidates}
           dexStats={dexStats}
-          team={team}
+          full={members.length >= TEAM_MAX}
           onClose={() => setPicking(false)}
         />
       )}
@@ -323,23 +359,188 @@ export default function MyTeam() {
   )
 }
 
-// Quick add: search the Pokédex and tap to add (the original form).
-function TeamPicker({ items, dexStats, team, onClose }) {
+// What its held items let it do: Mega, G-Max / Dynamax, Z, Tera, Style
+function GimmickChips({ gimmicks }) {
+  const chips = [
+    ...gimmicks.megas.map((m) => ['mega', m.label]),
+    gimmicks.gmax && ['gmax', gimmicks.gmax.kind === 'Dynamax' ? 'Dynamax' : 'G-Max'],
+    gimmicks.z && ['z', `Z · ${cap(gimmicks.z.type)}`],
+    gimmicks.tera && ['tera', `Tera · ${cap(gimmicks.tera)}`],
+    gimmicks.style && ['style', 'Strong / Agile'],
+  ].filter(Boolean)
+  if (!chips.length) return null
+  return (
+    <span className="team-chips">
+      {chips.map(([kind, label]) => (
+        <span key={label} className={`team-chip is-${kind}`}>
+          {label}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+const TypeList = ({ types, empty = '—' }) =>
+  types.length ? (
+    <span className="team-slot__types team-detail__types">
+      {types.map((t) => (
+        <span key={t} className="dex-card__type" style={typeStyle(t)}>
+          {t}
+        </span>
+      ))}
+    </span>
+  ) : (
+    <span className="team-detail__none">{empty}</span>
+  )
+
+// A member's details: level, held items, what they do, and its weaknesses and coverage in each form
+function MemberDetail({ entry, chart, onClose }) {
+  const { p, types, gimmicks } = entry
+  const [mega, setMega] = useState(null)
+  const [tera, setTera] = useState(false)
+  const shape = battleTypes(types, gimmicks, { mega, tera })
+  const weak = weaknessesOf(chart, shape.defense)
+  const cover = coverageOf(chart, shape.attack)
+  const name = partnerName(p)
+  return (
+    <section className="team-detail" aria-label={`${name}’s details`}>
+      <div className="team-detail__head">
+        <img src={art(p)} alt="" crossOrigin="anonymous" />
+        <div>
+          <b className="team-detail__name">
+            {name}
+            {p.shiny ? ' ✨' : ''}
+          </b>
+          <span className="team-detail__lv">
+            Lv. {p.level}
+            {p.nickname ? ` · ${p.species}` : ''}
+          </span>
+        </div>
+        <button type="button" className="team-detail__close" onClick={onClose} aria-label="Close">
+          ✕
+        </button>
+      </div>
+
+      <h3 className="team-detail__title">Held items</h3>
+      {gimmicks.items.length ? (
+        <ul className="team-detail__items">
+          {gimmicks.items.map((item) => (
+            <li key={item.id}>
+              <img src={itemSprite(item.id)} alt="" width="26" height="26" />
+              {item.name}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="team-detail__none">Nothing — give it items in the PC Box.</p>
+      )}
+      <GimmickChips gimmicks={gimmicks} />
+      <ul className="team-detail__notes">
+        {gimmicks.gmax && (
+          <li>
+            {gimmicks.gmax.kind}: its moves become Max Moves
+            {gimmicks.gmax.move ? ` (${gimmicks.gmax.move}, ${cap(gimmicks.gmax.type)})` : ''}
+          </li>
+        )}
+        {gimmicks.z && (
+          <li>
+            Z-Move: {gimmicks.z.name} ({cap(gimmicks.z.type)})
+          </li>
+        )}
+        {gimmicks.tera && (
+          <li>
+            Terastallize:{' '}
+            {gimmicks.tera === 'stellar'
+              ? 'Stellar (keeps its types, boosts every move)'
+              : `${cap(gimmicks.tera)} type`}
+          </li>
+        )}
+        {gimmicks.style && <li>Strong Style ×1.5 or Agile Style (two moves in a row)</li>}
+      </ul>
+
+      {/* its forms: as it is, Mega X / Y, Terastallized */}
+      {(gimmicks.megas.length > 0 || (gimmicks.tera && gimmicks.tera !== 'stellar')) && (
+        <div className="team-detail__forms" role="group" aria-label="Form">
+          <button type="button" className="gen-chip" aria-pressed={mega === null} onClick={() => setMega(null)}>
+            Base
+          </button>
+          {gimmicks.megas.map((m, i) => (
+            <button key={m.id} type="button" className="gen-chip" aria-pressed={mega === i} onClick={() => setMega(i)}>
+              {m.label}
+            </button>
+          ))}
+          {gimmicks.tera && gimmicks.tera !== 'stellar' && (
+            <button type="button" className="gen-chip" aria-pressed={tera} onClick={() => setTera((on) => !on)}>
+              Tera {cap(gimmicks.tera)}
+            </button>
+          )}
+        </div>
+      )}
+      <dl className="team-detail__facts">
+        <div>
+          <dt>Types</dt>
+          <dd>
+            <TypeList types={shape.defense} />
+          </dd>
+        </div>
+        <div>
+          <dt>Weak ×4</dt>
+          <dd>
+            <TypeList types={weak.x4} />
+          </dd>
+        </div>
+        <div>
+          <dt>Weak ×2</dt>
+          <dd>
+            <TypeList types={weak.x2} />
+          </dd>
+        </div>
+        <div>
+          <dt>Resists</dt>
+          <dd>
+            <TypeList types={[...weak.quarter, ...weak.half]} />
+          </dd>
+        </div>
+        <div>
+          <dt>Immune</dt>
+          <dd>
+            <TypeList types={weak.immune} />
+          </dd>
+        </div>
+        <div>
+          <dt>Attacks with</dt>
+          <dd>
+            <TypeList types={shape.attack} />
+          </dd>
+        </div>
+        <div>
+          <dt>Hits ×2 ({cover.length}/18)</dt>
+          <dd>
+            <TypeList types={cover} />
+          </dd>
+        </div>
+      </dl>
+      <a className="rotom-pick__again team-detail__dex" href={`#/dex/${p.id}`} onClick={() => queueCry(p.form ?? p.id)}>
+        View in Pokédex
+      </a>
+    </section>
+  )
+}
+
+// Quick add: the Pokémon you own (partner and PC Box) that aren't in the team yet
+function TeamPicker({ candidates, dexStats, full, onClose }) {
   const [query, setQuery] = useState('')
-  const q = query.trim().toLowerCase().replace(/^#/, '')
-  const inTeam = new Set(team.map((m) => m.id))
-  const results = items
-    .filter((item) =>
-      !q ? true : /^\d+$/.test(q) ? String(item.id).startsWith(String(Number(q))) : item.name.includes(q.replace(/\s+/g, '-')),
-    )
-    .slice(0, 40)
+  const q = query.trim().toLowerCase()
+  const results = candidates.filter(
+    ({ p }) => !q || partnerName(p).toLowerCase().includes(q) || p.species.toLowerCase().includes(q),
+  )
 
   return (
     <div className="sheet" role="dialog" aria-modal="true" aria-label="Add a Pokémon" onClick={onClose}>
       <div className="sheet__panel team-picker" onClick={(event) => event.stopPropagation()}>
         <span className="sheet__grabber" aria-hidden="true" />
         <div className="sheet__head">
-          <h2 className="sheet__title">Add to team</h2>
+          <h2 className="sheet__title">Add from your PC</h2>
           <button type="button" className="sheet__done" onClick={onClose}>
             Done
           </button>
@@ -350,30 +551,38 @@ function TeamPicker({ items, dexStats, team, onClose }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search name or number"
-            aria-label="Search by name or number"
+            placeholder="Search your Pokémon"
+            aria-label="Search your Pokémon"
             autoComplete="off"
             spellCheck="false"
           />
         </label>
+        {results.length === 0 && <p className="team-detail__none">No Pokémon to add — catch more in the Adventure!</p>}
         <ul className="team-picker__list">
-          {results.map((item) => {
-            const types = dexStats.types[item.id] ?? []
-            const added = inTeam.has(item.id)
+          {results.map(({ p }) => {
+            const types = dexStats.types[p.form ?? p.id] ?? dexStats.types[p.id] ?? []
             return (
-              <li key={item.id}>
+              <li key={p.uid}>
                 <button
                   type="button"
                   className="team-picker__row"
-                  disabled={added || team.length >= TEAM_MAX}
+                  disabled={full}
                   onClick={() => {
-                    addToTeam(memberFrom(item, types))
+                    addToTeam(ownedMember(p, dexStats))
                     onClose()
                   }}
                 >
-                  <img src={spriteUrl(item.id)} alt="" loading="lazy" crossOrigin="anonymous" />
-                  <span className="team-picker__num">{formatNumber(item.id)}</span>
-                  <span className="team-picker__name">{formatName(item.name)}</span>
+                  <img
+                    src={`${SPRITES}/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.png`}
+                    alt=""
+                    loading="lazy"
+                    crossOrigin="anonymous"
+                  />
+                  <span className="team-picker__num">Lv. {p.level}</span>
+                  <span className="team-picker__name">
+                    {partnerName(p)}
+                    {p.shiny ? ' ✨' : ''}
+                  </span>
                   <span className="team-slot__types">
                     {types.map((t) => (
                       <span key={t} className="dex-card__type" style={typeStyle(t)}>
@@ -381,7 +590,13 @@ function TeamPicker({ items, dexStats, team, onClose }) {
                       </span>
                     ))}
                   </span>
-                  {added && <span className="team-picker__added">In team</span>}
+                  {p.held && (
+                    <span className="team-picker__held">
+                      {[p.held].flat().map((id) => (
+                        <img key={id} src={itemSprite(id)} alt={ITEMS[id]?.name ?? id} width="18" height="18" />
+                      ))}
+                    </span>
+                  )}
                 </button>
               </li>
             )

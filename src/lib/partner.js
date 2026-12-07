@@ -78,14 +78,20 @@ const withLevel = (p) => (p ? { level: START_LEVEL, exp: 0, ...p } : p)
 // its hidden ability, Unnerve).
 export const randomAbilitySlot = (random = Math.random) => (random() < 0.5 ? 1 : 2)
 // (The first Battle Bond Greninja gifts were its Battle Bond form: now a regular Greninja with Battle Bond.)
+// Each Pokémon you own has its own id (`uid`), so My Team can point at it.
+const newUid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 // (Experimentchu is shiny — ones received before it was are now too.)
 const withAbility = (p) => {
+  if (p && !p.uid) p = { ...p, uid: newUid() }
   if (p?.form === 10116) p = { ...p, form: null, ability: 'battle-bond' }
   if (p?.special === 'experimentchu' && !p.shiny) p = { ...p, shiny: true }
   return p && !p.abilitySlot ? { ...p, abilitySlot: p.gift && p.id === 150 ? 3 : randomAbilitySlot() } : p
 }
 
-let state = withAbility(withLevel(readPref('partner', null)))
+const savedPartner = readPref('partner', null)
+let state = withAbility(withLevel(savedPartner))
+// (keep the ids given to Pokémon from before they had one)
+if (state && !savedPartner?.uid) writePref('partner', state)
 const listeners = new Set()
 
 function save(next) {
@@ -105,6 +111,7 @@ export function subscribePartner(listener) {
 export function choosePartner(starter, nickname, now = new Date()) {
   const today = dayOf(now)
   save({
+    uid: newUid(),
     id: starter.id,
     species: starter.name,
     nickname: nickname?.trim() || null,
@@ -222,7 +229,9 @@ export function releasePartner() {
 // Each is kept just like your partner (level, EXP, moves, bond…), so any of them can become
 // your partner — and your partner goes back into the Box. One of each species.
 
-let box = readPref('box', []).map(withAbility)
+const savedBox = readPref('box', [])
+let box = savedBox.map(withAbility)
+if (savedBox.some((p) => !p?.uid)) writePref('box', box)
 const boxListeners = new Set()
 
 function saveBox(next) {
@@ -243,6 +252,10 @@ export function subscribeBox(listener) {
  * on its own: an Alolan Rattata (form) isn't a Rattata. `form` = the form's Pokémon id or null.
  */
 const same = (p, id, form) => p?.id === id && (p.form ?? null) === (form ?? null)
+/** Every Pokémon you own: your partner first, then your Box. */
+export const ownedPokemon = () => [state, ...box].filter(Boolean)
+export const findOwned = (uid) => ownedPokemon().find((p) => p.uid === uid) ?? null
+
 export const ownsSpecies = (id, form = null) => same(state, id, form) || box.some((p) => same(p, id, form))
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
@@ -256,6 +269,7 @@ export function addCaught(
   saveBox([
     ...box,
     {
+      uid: newUid(),
       id,
       form, // a regional form's Pokémon id (Alolan Rattata…), or null
       gift, // where a Mystery Gift Pokémon came from (its title), or null
