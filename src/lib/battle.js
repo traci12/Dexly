@@ -671,6 +671,8 @@ export function resolveTurn(state, action, random = Math.random) {
       foe = battle.foe = next
       push({ by, kind: 'switch', sendOut: 'wild', info: switchInfo(next), text: `${battle.trainer.name} sent out ${next.species}!` })
     }
+    // abilities that work as it comes in (Intimidate, Pressure, Intrepid Sword…)
+    if (otherOf(next).hp > 0) entryAbility(next)
   }
   function switchInfo(f) {
     return { ...f.display, megaId: f.megaUsed ? f.mega.id : null, terastal: f.terastal ?? null, types: f.types }

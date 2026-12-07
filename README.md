@@ -470,7 +470,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Abilities in battle** (`lib/abilityEffects.js`): your partner's and the wild Pokémon's
   abilities work in battle, with an **ability pop-up** like the games — a red banner with the
   Pokémon's name and its ability slides out by its HP box, with a whoosh and a ding (`sfxAbility`).
-  As the battle starts: **Intimidate** (Attack −1; not on Inner Focus, Oblivious, Own Tempo,
+  As the battle starts (and in Trainer battles, whenever a Pokémon is sent in): **Intimidate** (Attack −1; not on Inner Focus, Oblivious, Own Tempo,
   Scrappy; Guard Dog raises Attack, Rattled Speed), **Pressure**, **Unnerve** (no Berries),
   **Mold Breaker**/Teravolt/Turboblaze (ignore the other's abilities that would stop their moves),
   **Intrepid Sword**, **Dauntless Shield**, **Frisk**. Stronger moves: **Blaze/Torrent/Overgrow/
