@@ -449,14 +449,17 @@ search by name or number and filter by generation. Each Pokémon's page has:
   its level and the moves it battled with.
 - **Your Pokémon & switching partners:** catch **as many of each species as you like** — there's
   no one-of-each limit any more. The **PC Box** (`screens/PC/PCBox.jsx`) looks like the games':
-  **one Box per region** (by the Pokémon's own region — its Pokédex number, or its regional form, so
-  an Alolan Vulpix goes in the Alola Box), 6 × 5 with a wallpaper of its own, ◀ ▶ to flip Boxes and a
-  row of region chips to jump; past 30, a region gets more Boxes (Kanto 1, Kanto 2…). Your **party**
-  (My Team) sits under it. Three modes, as in the games: **Summary** (tap one to see it — Make
-  partner, Withdraw or Deposit), **Withdraw** (tap one in the Box and it joins your party) and
-  **Deposit** (tap one in your party and it goes back). Pokémon in your party stay in their Box,
-  faded with a little Poké Ball mark. **Make
-  partner** swaps one in (your partner goes into the Box). Each keeps its own level, EXP, moves,
+  **one Box per region, up to 500 Pokémon each** (by the Pokémon's own region — its Pokédex number,
+  or its regional form, so an Alolan Vulpix goes in the Alola Box), with a wallpaper of its own; a
+  fuller Box scrolls inside its frame. ◀ ▶ flip Boxes, or tap a region's badge below it. Tap a
+  Pokémon to see its card as before — the forms it can turn into as silhouettes behind it, and
+  everything it holds in a row under the picture — and **Make partner** swaps it in (your partner
+  goes into the Box). Your **party** sits under it just to see (My Team changes it); party Pokémon
+  wear a little Poké Ball mark in their Box.
+- **Region badges** (`components/RegionIcon.jsx`, `assets/regions/`): each region's own Pokédex
+  device (Kanto's, Johto's… Alola's Rotom Dex, Galar's Rotom Phone; Hisui's bound Pokédex and
+  Paldea's Rotom Phone drawn to match) as white line art on a round red badge, yellow when picked.
+  They're the PC Box's region buttons and the Pokédex's region filter, each with its count. Each keeps its own level, EXP, moves,
   bond and rest timer; a caught Pokémon starts shy, so it may not always obey at first. Time
   spent in the Box doesn't count as missed visits. Releasing your partner makes the first
   Pokémon in the Box your partner.

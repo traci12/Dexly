@@ -16,6 +16,7 @@ import { formatName, formatNumber, loadDexList } from '../../lib/pokeapi.js'
 import { breatheOffset, breatheSeconds } from '../../lib/size.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { typeStyle } from '../../lib/types.js'
+import RegionIcon from '../../components/RegionIcon.jsx'
 import FilterSheet from './FilterSheet.jsx'
 import { SORTS, statValue } from './sorts.js'
 import './Dex.css'
@@ -182,6 +183,9 @@ export default function DexList() {
   }
 
   const activeGen = result.generations?.find((g) => g.id === gen)
+  // how many Pokémon each region (generation) has, for its badge
+  const genCounts = {}
+  for (const item of result.items ?? []) genCounts[item.gen] = (genCounts[item.gen] ?? 0) + 1
 
   return (
     <div className={`app dex-app${opening ? ' is-opening' : ''}`}>
@@ -248,14 +252,11 @@ export default function DexList() {
         </label>
 
         {result.status === 'ready' && (
-          <div className="gen-filter" role="group" aria-label="Filter by generation">
-            <button
-              type="button"
-              className="gen-chip"
-              aria-pressed={gen === null}
-              onClick={() => chooseGen(null)}
-            >
-              All
+          <div className="gen-filter" role="group" aria-label="Filter by region">
+            <button type="button" className="gen-chip" aria-pressed={gen === null} onClick={() => chooseGen(null)}>
+              <RegionIcon region="all" size={48} />
+              <span className="gen-chip__name">All</span>
+              <span className="gen-chip__region">{result.items.length}</span>
             </button>
             {result.generations.map((g) => (
               <button
@@ -264,9 +265,11 @@ export default function DexList() {
                 className="gen-chip"
                 aria-pressed={gen === g.id}
                 onClick={() => chooseGen(g.id)}
+                title={`Generation ${g.label}${g.region ? ` · ${g.region}` : ''}`}
               >
-                Gen {g.label}
-                {g.region && <span className="gen-chip__region">{g.region}</span>}
+                <RegionIcon region={g.region?.toLowerCase()} size={48} />
+                <span className="gen-chip__name">{g.region ?? `Gen ${g.label}`}</span>
+                <span className="gen-chip__region">{genCounts[g.id] ?? 0}</span>
               </button>
             ))}
           </div>

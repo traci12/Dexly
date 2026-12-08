@@ -200,9 +200,9 @@
 
 .gen-filter {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   margin: 0 -16px;
-  padding: 0 16px 2px;
+  padding: 4px 16px 6px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -211,42 +211,41 @@
   display: none;
 }
 
+/* a region: its own Pokédex device on a round badge, its name and how many Pokémon it has */
 .gen-chip {
   flex: none;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 7px 13px;
-  border: 1px solid #e3ded9;
-  border-radius: 999px;
-  background: var(--white);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 66px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.gen-chip__name {
+  margin-top: 5px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 13.5px;
+  white-space: nowrap;
 }
 
 .gen-chip__region {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 700;
   color: var(--muted);
 }
 
-.gen-chip[aria-pressed='true'] {
-  border-color: var(--red);
-  background: var(--red);
-  color: var(--white);
-}
-
-.gen-chip[aria-pressed='true'] .gen-chip__region {
-  color: rgb(255 255 255 / 0.85);
+.gen-chip[aria-pressed='true'] .gen-chip__name {
+  color: var(--red);
 }
 
 .gen-chip:focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 2px;
+  border-radius: 12px;
 }
 
 /* ---------- List grid ---------- */

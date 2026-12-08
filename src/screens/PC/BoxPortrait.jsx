@@ -42,7 +42,8 @@ function ghostsOf(p, items) {
   return ghosts
 }
 
-export default function BoxPortrait({ p }) {
+// (`heldBelow`: its held items in a row under the picture, however many — the PC Box's summary)
+export default function BoxPortrait({ p, heldBelow = false }) {
   const items = heldIds(p)
     .map((id) => (ITEMS[id] ? { id, ...ITEMS[id] } : null))
     .filter(Boolean)
@@ -75,7 +76,7 @@ export default function BoxPortrait({ p }) {
       : {}),
   }
   return (
-    <span className={`box-portrait${items.length > 2 ? ' has-many' : ''}`}>
+    <span className={`box-portrait${items.length > 2 || heldBelow ? ' has-many' : ''}`}>
       <span
         className={`box-art${vintage ? ' is-vintage' : ''}${aura ? ' has-aura' : ''}${crown ? ' is-tera' : ''}`}
         style={style}
@@ -145,7 +146,7 @@ export default function BoxPortrait({ p }) {
         )}
       </span>
       {items.length > 0 && (
-        <span className={`box-art__held-list${items.length > 2 ? ' is-many' : ''}`}>
+        <span className={`box-art__held-list${items.length > 2 || heldBelow ? ' is-many' : ''}`}>
           {items.map((i) => (
             <img
               key={i.id}

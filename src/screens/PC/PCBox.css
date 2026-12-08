@@ -1,35 +1,7 @@
-/* ---------- The PC Box (game style): one Box per region, 6 × 5, your party below ---------- */
+/* ---------- The PC Box (game style): one Box per region (up to 500), your party below ---------- */
 .pc-storage {
   display: grid;
   gap: 10px;
-}
-
-/* Summary / Withdraw / Deposit */
-.pc-storage__modes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  padding: 4px;
-  border: 2.5px solid #3b0a10;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 3px 0 #3b0a10;
-}
-
-.pc-storage__modes button {
-  padding: 7px 4px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #3b0a10;
-  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: clamp(13px, 3.8vw, 15px);
-  cursor: pointer;
-}
-
-.pc-storage__modes button.is-on {
-  background: var(--red, #e3350d);
-  color: #fff;
 }
 
 /* the Box itself: a frame with its region's wallpaper */
@@ -194,12 +166,6 @@
   transform: translateY(-2px) scale(1.06);
 }
 
-/* in your party: still in the Box, but faded, with a little Poké Ball mark */
-.pc-storage__mon.is-out img {
-  opacity: 0.4;
-  filter: grayscale(0.5);
-}
-
 .pc-storage__party-mark {
   position: absolute;
   right: 2px;
@@ -225,22 +191,6 @@
   }
 }
 
-/* just withdrawn or deposited: a little hop */
-.pc-storage__mon.is-popped img {
-  animation: pc-storage-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes pc-storage-pop {
-  0% {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
 .pc-storage__shiny {
   position: absolute;
   top: 1px;
@@ -248,45 +198,6 @@
   color: #ffb400;
   font-size: 11px;
   text-shadow: 0 0 2px #fff;
-}
-
-/* the region Boxes, to jump to */
-.pc-storage__regions {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 2px 2px 6px;
-  scrollbar-width: none;
-}
-
-.pc-storage__region {
-  flex: none;
-  padding: 5px 10px;
-  border: 2px solid #3b0a10;
-  border-radius: 999px;
-  background: #fff;
-  color: #3b0a10;
-  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.pc-storage__region b {
-  margin-left: 2px;
-  font-family: 'Inter Variable', system-ui, sans-serif;
-  font-weight: 800;
-  font-size: 11px;
-  opacity: 0.7;
-}
-
-.pc-storage__region.is-none {
-  opacity: 0.5;
-}
-
-.pc-storage__region.is-on {
-  background: #ffd23f;
-  box-shadow: 0 2px 0 #3b0a10;
-  opacity: 1;
 }
 
 /* your party */
@@ -336,27 +247,6 @@
   box-shadow: inset 0 0 0 2px rgb(59 10 16 / 0.4);
 }
 
-.pc-storage__slot .pc-storage__mon {
-  border-radius: 50%;
-}
-
-.pc-storage__mon.is-depositable {
-  animation: pc-storage-wiggle 1.2s ease-in-out infinite;
-}
-
-@keyframes pc-storage-wiggle {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  25% {
-    transform: rotate(-5deg);
-  }
-  75% {
-    transform: rotate(5deg);
-  }
-}
-
 .pc-storage__partner-mark {
   position: absolute;
   top: -3px;
@@ -369,6 +259,74 @@
     -1px -1px 0 #fff,
     1px -1px 0 #fff,
     -1px 1px 0 #fff;
+}
+
+/* a fuller Box scrolls inside its frame (6 × 5 at a time) */
+.pc-storage__grid.is-long {
+  max-height: calc((min(100vw, 560px) - 64px) / 6 * 5 + 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+.pc-storage__name .region-icon {
+  align-self: center;
+  border-width: 2px;
+  box-shadow: none;
+}
+
+/* the region Boxes: each region's own Pokédex device, 5 to a row */
+.pc-storage__regions {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px 4px;
+  padding: 12px 6px;
+  border-radius: 20px;
+  background: var(--white, #fff);
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.06),
+    0 6px 16px rgb(0 0 0 / 0.06);
+}
+
+.pc-storage__region {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3b0a10;
+  cursor: pointer;
+}
+
+.pc-storage__region span {
+  margin-top: 4px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(12.5px, 3.6vw, 14px);
+}
+
+.pc-storage__region small {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.pc-storage__region.is-none {
+  opacity: 0.55;
+}
+
+/* your party: just to see */
+.pc-storage__slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.pc-storage__slot img {
+  width: 118%;
+  height: 118%;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 
 /* the PC's text box */
@@ -387,90 +345,29 @@
   line-height: 1.35;
 }
 
-/* the Pokémon you picked (Summary) */
+/* the Pokémon you picked: its card, as before (silhouettes, held items in a row under it) */
 .pc-storage__summary {
-  scroll-margin-bottom: 110px; /* (clear of the tab bar when it scrolls into view) */
   display: grid;
-  grid-template-columns: 96px 1fr;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 18px;
-  background: var(--white, #fff);
-  box-shadow:
-    0 1px 0 rgb(0 0 0 / 0.06),
-    0 6px 16px rgb(0 0 0 / 0.08);
-  animation: pc-storage-pop 260ms ease-out;
+  justify-items: center;
+  scroll-margin-bottom: 110px; /* (clear of the tab bar) */
 }
 
-.pc-storage__summary img {
-  width: 88px;
-  height: 88px;
-  image-rendering: pixelated;
+.pc-storage__summary .caught-card {
+  width: min(100%, 220px);
+  padding: 12px 10px 14px;
+  animation: pc-storage-card 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.pc-storage__facts {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-}
-
-.pc-storage__facts b {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 17px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.pc-storage__facts b .ball-icon {
-  width: 18px;
-  height: 18px;
-}
-
-.pc-storage__facts > span {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.pc-storage__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.pc-storage__actions button {
-  padding: 6px 12px;
-  border: 2px solid #3b0a10;
-  border-radius: 999px;
-  background: #ffd23f;
-  color: #3b0a10;
-  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 13.5px;
-  box-shadow: 0 2px 0 #3b0a10;
-  cursor: pointer;
-}
-
-.pc-storage__actions button.is-plain {
-  background: #fff;
-}
-
-.pc-storage__actions button:disabled {
-  opacity: 0.5;
-  cursor: default;
+@keyframes pc-storage-card {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pc-storage__mon.is-selected,
-  .pc-storage__mon.is-depositable,
-  .pc-storage__mon.is-popped img,
-  .pc-storage__summary {
+  .pc-storage__summary .caught-card {
     animation: none;
   }
 }

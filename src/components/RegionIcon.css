@@ -1,0 +1,36 @@
+/* a region's Pokédex device, white on a red badge (yellow, dark lines, when it's the one picked) */
+.region-icon {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--size, 52px);
+  height: var(--size, 52px);
+  border: 2.5px solid #3b0a10;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff6a45, var(--red, #e3350d) 70%);
+  box-shadow:
+    0 3px 0 #3b0a10,
+    inset 0 -3px 0 rgb(0 0 0 / 0.15);
+  transition:
+    transform 140ms ease,
+    background 140ms ease;
+}
+
+.region-icon::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: #fff;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.is-on > .region-icon,
+[aria-pressed='true'] > .region-icon {
+  background: radial-gradient(circle at 35% 30%, #fff3b8, #ffd23f 70%);
+  transform: translateY(-2px);
+}
+
+.is-on > .region-icon::after,
+[aria-pressed='true'] > .region-icon::after {
+  background: #3b0a10;
+}
