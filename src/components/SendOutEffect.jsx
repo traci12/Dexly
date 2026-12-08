@@ -4,7 +4,7 @@ import './SendOutEffect.css'
 
 // Sending out your Pokémon: you (from behind) wind up and throw its Poké Ball, which arcs onto the
 // field and bursts open in a flash — the Pokémon pops out of the light (`.field__partner.is-sending`).
-// The 5-frame throw is `src/assets/throw-<male|female|neutral>.png` (256 × 216 per frame), by `gender`.
+// The 5-frame throw is `src/assets/throw-<male|female>.png` (256 × 216 per frame), by `gender`.
 export default function SendOutEffect({ playKey, ball = 'poke-ball', gender = 'male' }) {
   return (
     <div key={playKey} className="send-out" aria-hidden="true">

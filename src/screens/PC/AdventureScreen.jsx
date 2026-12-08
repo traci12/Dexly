@@ -5,7 +5,7 @@ import usePartner from '../../hooks/usePartner.js'
 import { loadDexList } from '../../lib/pokeapi.js'
 import Adventure from './Adventure.jsx'
 import TrainerNameDialog from '../../components/TrainerNameDialog.jsx'
-import { saveTrainerProfile, useTrainerProfile } from '../../lib/trainerProfile.js'
+import { hasGender, saveTrainerProfile, useTrainerProfile } from '../../lib/trainerProfile.js'
 import '../Dex/Dex.css'
 import './PartnerPC.css'
 
@@ -15,11 +15,9 @@ export default function AdventureScreen() {
   const [items, setItems] = useState(null)
   // your Trainer name: asked before your first adventure; tap yourself on the field to change it
   const me = useTrainerProfile()
-  const [renaming, setRenaming] = useState(false)
-  const saveProfile = (profile) => {
-    saveTrainerProfile(profile)
-    setRenaming(false)
-  }
+  // (your name and gender are asked here once — and your gender again if it isn't male or female;
+  // neither can be changed from the Adventure: the Trainer card changes your gender)
+  const saveProfile = (profile) => saveTrainerProfile(profile)
 
   useEffect(() => {
     let alive = true
@@ -38,7 +36,7 @@ export default function AdventureScreen() {
       </header>
       <main className="quiz-body pc-body">
         {partner ? (
-          <Adventure partner={partner} items={items} trainerName={me.name || 'You'} gender={me.gender || 'male'} onRename={() => setRenaming(true)} />
+          <Adventure partner={partner} items={items} trainerName={me.name || 'You'} gender={hasGender(me.gender) ? me.gender : 'male'} />
         ) : (
           <div className="dex-message">
             <p className="dex-message__title">You need a partner first!</p>
@@ -50,13 +48,8 @@ export default function AdventureScreen() {
         )}
       </main>
       <AppTabBar active="adventure" />
-      {partner && (!me.name || !me.gender || renaming) && (
-        <TrainerNameDialog
-          current={me.name}
-          gender={me.gender}
-          onSave={saveProfile}
-          onClose={me.name && me.gender ? () => setRenaming(false) : null}
-        />
+      {partner && (!me.name || !hasGender(me.gender)) && (
+        <TrainerNameDialog current={me.name} gender={me.gender} onSave={saveProfile} lockName={Boolean(me.name)} />
       )}
     </div>
   )

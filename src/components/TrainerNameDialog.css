@@ -61,8 +61,8 @@
 
 .trainer-name__genders {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   width: 100%;
 }
 
@@ -96,9 +96,6 @@
   color: #e0457b;
 }
 
-.trainer-name__gender--neutral b {
-  color: #8a5cd6;
-}
 
 .trainer-name__gender.is-on {
   border-color: var(--ink);
@@ -200,4 +197,36 @@
   50% {
     transform: scaleY(1.035) translateY(-1px);
   }
+}
+
+/* a choice: the hero or heroine, full length */
+.trainer-name__art {
+  width: auto;
+  height: clamp(130px, 34vh, 190px);
+  object-fit: contain;
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.12));
+  transition: transform 160ms ease;
+}
+
+.trainer-name__gender.is-on .trainer-name__art {
+  transform: scale(1.04);
+}
+
+.trainer-name__gender:not(.is-on) .trainer-name__art {
+  filter: grayscale(0.35) opacity(0.8);
+}
+
+/* your name, set once */
+.trainer-name__locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 18px;
 }

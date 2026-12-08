@@ -688,16 +688,19 @@ search by name or number and filter by generation. Each Pokémon's page has:
   battle — it transforms into its Terastal Form (with that form's stats; crystal scene and its cry),
   stays in it if it switches out and back in, and goes back to normal after the battle. A Trainer's
   Terapagos does it too.
-- **Your Trainer name and look** (`components/TrainerNameDialog.jsx`, `lib/trainerProfile.js`,
-  prefs `trainerName` / `trainerGender`): before your first Adventure a pop-up asks who you are —
-  **Male ♂, Female ♀ or Neutral ✦** (each with its own Trainer sprite, `src/assets/throw-male.png`,
-  `throw-female.png`, `throw-neutral.png`: 5 frames of 256 × 216) and your name (up to 12
-  characters). Change either from your Trainer Card (tap your name) or by tapping yourself on the
-  field; the Trainer Card shows your gender and your sprite. Before a battle — exploring,
-  scanning, a wild Pokémon or a Trainer in sight — **you** stand on your platform (the throw's first
-  frame, breathing) with a box showing your name and your team's Poké Balls instead of your
-  Pokémon's name and HP; your Pokémon only appears when you send it out. Tap yourself to change
-  your name and look. Trainers say they want to battle you by name, and the line-up shows "<name>'s team".
+- **Your Trainer name and gender** (`components/TrainerNameDialog.jsx`, `lib/trainerProfile.js`,
+  prefs `trainerName` / `trainerGender`): before your first Adventure a pop-up asks your name (up
+  to 12 characters) and whether you're **Male ♂ or Female ♀** — the FireRed / LeafGreen hero and
+  heroine, picked from their artwork (`src/assets/trainer-male.png`, `trainer-female.png`); in
+  battle you're their Poké Ball throw from behind (`throw-male.png`, `throw-female.png`: 5 frames of
+  256 × 216). There's no neutral look any more: if your gender isn't male or female (never set, or
+  the old neutral one) the pop-up asks again — just your gender, your name shown locked. **Your name
+  is set once and can't be changed.** Your gender can be changed only on the **Trainer Card** (tap
+  your name), never in the Adventure. Before a battle — exploring, scanning, a wild Pokémon or a
+  Trainer in sight — **you** stand on your platform (the throw's first frame, breathing) with a box
+  showing your name and your team's Poké Balls instead of your Pokémon's name and HP; your Pokémon
+  only appears when you send it out. Trainers say they want to battle you by name, and the line-up
+  shows "<name>'s team".
 - **Sending out your Pokémon** (`components/SendOutEffect.jsx`, the throw sprite of your look):
   when a wild or Trainer battle starts, and whenever you switch Pokémon in a Trainer battle, you
   (seen from behind, on your platform) wind up and throw its Poké Ball — the ball it was caught in —

@@ -506,7 +506,7 @@ function HpBar({ value }) {
  * Adventure: pick a region, scan the surroundings with Rotom's radar, meet a wild Pokémon
  * (rules in lib/adventure.js) and battle it for EXP — your partner levels up and evolves.
  */
-export default function Adventure({ partner, items, trainerName = 'You', gender = 'male', onRename = null }) {
+export default function Adventure({ partner, items, trainerName = 'You', gender = 'male' }) {
   const [region, setRegion] = useState(savedRegion)
   const [dexStats, setDexStats] = useState(savedDexStats)
   const [chart, setChart] = useState(null)
@@ -2457,7 +2457,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             <img src={front(evolution.done ? look : evolution.fromId, partner.shiny)} alt="" crossOrigin="anonymous" />
           </div>
         ) : waiting ? (
-          <TrainerStanding gender={gender} onClick={onRename} label={onRename ? `${trainerName} — change your name` : ''} />
+          <TrainerStanding gender={gender} label={trainerName} />
         ) : (
           <img
             key={megaLook ?? shown?.id ?? look}

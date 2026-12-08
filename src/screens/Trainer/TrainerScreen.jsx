@@ -146,7 +146,7 @@ export default function TrainerScreen() {
                 type="button"
                 className="trainer-card__name"
                 onClick={() => setRenaming(true)}
-                title="Change your name"
+                title="Change your gender (your name can't be changed)"
               >
                 {name}
                 {look && (
@@ -158,7 +158,7 @@ export default function TrainerScreen() {
               </button>
             ) : (
               <button type="button" className="trainer-card__set" onClick={() => setRenaming(true)}>
-                Set your name & look
+                Set your name & gender
               </button>
             )}
             <span className="trainer-card__row">
@@ -273,7 +273,13 @@ export default function TrainerScreen() {
       <AppTabBar active="trainer" />
       {asking && items && <RotomPick pool={items} onClose={() => setAsking(false)} />}
       {renaming && (
-        <TrainerNameDialog current={name} gender={me.gender} onSave={saveProfile} onClose={() => setRenaming(false)} />
+        <TrainerNameDialog
+          current={name}
+          gender={me.gender}
+          onSave={saveProfile}
+          onClose={() => setRenaming(false)}
+          lockName={Boolean(name)}
+        />
       )}
     </div>
   )
