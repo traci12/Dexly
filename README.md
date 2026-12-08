@@ -234,7 +234,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   and on your partner's card. The Badges are placeholder art (a shape per Gym in its type's
   colors) until there are real images. **Leader art** (`lib/leaderArt.js`,
   `src/assets/leaders/<region>/<name>.png`): Kanto's 8 Gym Leaders have their own pictures
-  (Brock, Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine, Giovanni with Persian) — on the region
+  (Brock, Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine, Giovanni with Persian), and so do Johto's
+  (HeartGold/SoulSilver look: Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair) — on the region
   map, the challenge screen and the field; the others use an Ace Trainer sprite for now (a
   leader's picture is used in every region they appear in).
 - **Rotom's "Wait!"** (`components/LeaveNotice.jsx`, `setLeaveGuard` in `hooks/useHashRoute.js`):

@@ -467,7 +467,7 @@ export default function RegionMap({
               ? `✓ ${g.badge} earned`
               : picked === gym
                 ? `Win the ${g.badge}!`
-                : `Beat the ${data.gyms[gym]?.name ?? 'earlier'} first`}
+                : `Beat ${data.gyms[gym]?.name ?? 'the earlier Gyms'} first`}
           </small>
         </div>
         {picked === gym && (
