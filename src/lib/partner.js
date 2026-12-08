@@ -268,6 +268,23 @@ export function starterType() {
   return id >= 1 && id <= 3 ? 'grass' : id >= 4 && id <= 6 ? 'fire' : id >= 7 && id <= 9 ? 'water' : null
 }
 
+/**
+ * A Pokémon's gender — 'male', 'female' or null (genderless) — from its species' gender rate
+ * (dexStats.species[id][6]: chance of being female in eighths, -1 genderless). Your Pokémon keep
+ * theirs: it's worked out from their own uid, so it never changes. undefined while unknown.
+ */
+export function genderOf(p, dexStats) {
+  if (p?.gender) return p.gender
+  const rate = dexStats?.species?.[p?.id]?.[6]
+  if (rate === undefined || rate === null) return undefined
+  if (rate < 0) return null
+  if (rate === 0) return 'male'
+  if (rate >= 8) return 'female'
+  let hash = 0
+  for (const ch of String(p.uid ?? p.id)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return hash % 8 < rate ? 'female' : 'male'
+}
+
 export const ownsSpecies = (id, form = null) => same(state, id, form) || box.some((p) => same(p, id, form))
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */

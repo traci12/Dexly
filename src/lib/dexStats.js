@@ -7,7 +7,7 @@ import { readCache, writeCache } from './cache.js'
 // data tables (3 small downloads, ≈170 KB) instead of 1025 API calls. Saved in localStorage and
 // refreshed monthly.
 const CSV = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv'
-const KEY = 'dexstats:17'
+const KEY = 'dexstats:18'
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
 // special forms Dexly needs the types, stats and abilities of: Battle Bond Greninja and
 // Ash-Greninja, Partner Pikachu, Eternal Flower Floette, Terapagos's forms, Rapid Strike Urshifu, Low Key Toxtricity, and the
@@ -34,7 +34,7 @@ const rows = (text) =>
 
 /**
  * { types: { [id]: ['grass', 'poison'] }, stats: { [id]: [hp, atk, def, spa, spd, spe] },
- *   species: { [id]: [generation, stage, legendary 0/1, mythical 0/1, capture rate, evolves 0/1] } } for each
+ *   species: { [id]: [generation, stage, legendary 0/1, mythical 0/1, capture rate, evolves 0/1, gender rate] } } for each
  * species (its default form), or null if not saved yet. Stage: 1 = basic, 2 = first evolution,
  * 3 = second. Capture rate: 3 (hardest to catch) … 255 (easiest).
  */
@@ -181,8 +181,8 @@ export function loadDexStats() {
         ;(stats[id] ??= [0, 0, 0, 0, 0, 0])[index] = Number(value)
       }
       for (const id of Object.keys(types)) types[id] = types[id].filter(Boolean)
-      // id,identifier,generation_id,evolves_from_species_id,…,capture_rate (9),…,is_legendary (16),
-      // is_mythical (17)
+      // id,identifier,generation_id,evolves_from_species_id,…,gender_rate (8),capture_rate (9),…,
+      // is_legendary (16), is_mythical (17)
       const from = {}
       const facts = {}
       const names = {}
@@ -190,7 +190,8 @@ export function loadDexStats() {
         const id = Number(cols[0])
         names[id] = cols[1]
         from[id] = Number(cols[3]) || null
-        facts[id] = [Number(cols[2]), 1, Number(cols[16]) || 0, Number(cols[17]) || 0, Number(cols[9]) || 45]
+        // [6]: its gender rate — the chance of being female in eighths (-1: genderless)
+        facts[id] = [Number(cols[2]), 1, Number(cols[16]) || 0, Number(cols[17]) || 0, Number(cols[9]) || 45, 0, cols[8] === '' ? -1 : Number(cols[8])]
       }
       const stageOf = (id) => (from[id] ? 1 + stageOf(from[id]) : 1)
       for (const id of Object.keys(facts)) facts[id][1] = stageOf(Number(id))

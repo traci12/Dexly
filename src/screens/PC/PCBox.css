@@ -260,8 +260,111 @@
 .pc-storage__summary .caught-card {
   box-sizing: border-box;
   width: 100%; /* (as wide as the PC Box) */
-  padding: 12px 10px 14px;
   animation: pc-storage-card 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* the picked Pokémon: its picture (silhouettes behind, held items under) left, its details right */
+.pc-storage__card {
+  grid-template-columns: minmax(100px, 36%) 1fr;
+  align-items: center;
+  justify-items: stretch;
+  gap: 8px;
+  padding: 12px 12px 14px;
+  text-align: left;
+}
+
+.pc-storage__pic {
+  display: grid;
+  justify-items: center;
+}
+
+.pc-storage__info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.caught-card .pc-storage__title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: clamp(17px, 5vw, 20px);
+}
+
+.caught-card .pc-storage__gender {
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.caught-card .pc-storage__gender.is-male {
+  color: #2f7bd8;
+}
+
+.caught-card .pc-storage__gender.is-female {
+  color: #e5487f;
+}
+
+.caught-card .pc-storage__level {
+  font-size: 12.5px;
+}
+
+.pc-storage__facts {
+  display: grid;
+  gap: 3px;
+  margin: 2px 0 0;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: #fff6f2;
+}
+
+.pc-storage__facts div {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.pc-storage__facts dt {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pc-storage__facts dd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink, #1d1d1d);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.pc-storage__facts .ball-icon {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.pc-storage__types {
+  gap: 3px;
+}
+
+.pc-storage__types .dex-card__type {
+  padding: 1px 6px 2px;
+  color: #fff;
+  font-size: 10px;
+}
+
+.pc-storage__info > button {
+  justify-self: start;
 }
 
 @keyframes pc-storage-card {

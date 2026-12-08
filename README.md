@@ -452,9 +452,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   each region holds **up to 510 Pokémon** (by the Pokémon's own region — its Pokédex number, or its
   regional form, so an Alolan Vulpix goes in Alola), **30 to a Box page** with the region's own
   wallpaper. The **region badges** right under the PC Box title switch regions; **◀ ▶** turn the
-  region's pages (Box 1 to 17, 30 each — 510 in all). Tap a Pokémon to see its card (as wide as
-  the Box) as before — the forms it can turn into as silhouettes behind it, and everything it holds in a row
-  under the picture — and **Make partner** swaps it in (your partner goes into the Box). Pokémon in
+  region's pages (Box 1 to 17, 30 each — 510 in all). Tap a Pokémon for its card, as wide as the
+  Box: its picture on the left (the forms it can turn into as silhouettes behind it, everything it
+  holds in a row under it) and its details on the right — name and gender (♂/♀, from its species'
+  gender rate and its own id, so it never changes: `genderOf` in `lib/partner.js`), level, ability,
+  type, Poké Ball, shiny, and where it came from (caught, or its Mystery Gift) — then **Make
+  partner** swaps it in (your partner goes into the Box). The partner card's bar reads "Partner · Lv.". Pokémon in
   your party (My Team) wear a little Poké Ball mark.
 - **Region badges** (`components/RegionIcon.jsx`, `assets/regions/`): each region's own Pokédex
   device (Kanto's, Johto's… Alola's Rotom Dex, Galar's Rotom Phone; Hisui's bound Pokédex and

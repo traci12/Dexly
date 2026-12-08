@@ -281,7 +281,7 @@ function PCBox({ partner }) {
 
       <section className={`pc-box is-${mood}`} aria-label="PC box">
         <div className="pc-box__bar">
-          <span>Box 1 · Lv. {partner.level}</span>
+          <span>Partner · Lv. {partner.level}</span>
           <span>{MOODS[mood].label}</span>
         </div>
         <div className="pc-box__room">

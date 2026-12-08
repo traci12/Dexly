@@ -5,13 +5,15 @@ import RibbonIcon from '../../components/RibbonIcon.jsx'
 import useBox from '../../hooks/useBox.js'
 import useTeam from '../../hooks/useTeam.js'
 import { ITEMS, itemSprite } from '../../lib/bag.js'
+import { abilityName, abilityOf } from '../../lib/abilities.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
-import { ballOf, partnerName, switchPartner } from '../../lib/partner.js'
+import { ballOf, genderOf, partnerName, switchPartner } from '../../lib/partner.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { ribbonsOf } from '../../lib/ribbons.js'
 import { sfxClick, sfxFlash, sfxTab } from '../../lib/sfx.js'
+import { typeStyle } from '../../lib/types.js'
 import BoxPortrait from './BoxPortrait.jsx'
 import './PCBox.css'
 
@@ -97,6 +99,9 @@ export default function PCBox() {
 
   const inParty = new Set(team.map((m) => m.uid).filter(Boolean))
   const chosen = selected ? box.find((p) => p.uid === selected) : null
+  const gender = chosen ? genderOf(chosen, dexStats) : undefined
+  const ability = chosen ? abilityOf(dexStats, chosen) : null
+  const types = chosen ? (dexStats?.types?.[chosen.form ?? chosen.id] ?? dexStats?.types?.[chosen.id] ?? []) : []
 
   // the picked Pokémon's card comes into view
   useEffect(() => {
@@ -216,45 +221,79 @@ export default function PCBox() {
 
       {chosen ? (
         <div className="pc-storage__summary" ref={summaryRef}>
-          <div className="caught-card">
-            <BoxPortrait p={chosen} heldBelow />
-            <b>
-              <img
-                className="ball-icon"
-                src={itemSprite(ballOf(chosen))}
-                alt={ITEMS[ballOf(chosen)]?.name ?? 'Cherish Ball'}
-                title={`Caught in a ${ITEMS[ballOf(chosen)]?.name ?? 'Cherish Ball'}`}
-                width="18"
-                height="18"
-              />
-              {partnerName(chosen)}
-              {chosen.shiny && (
-                <span className="caught-card__shiny" title="Shiny">
-                  {' '}
-                  ✨
-                </span>
-              )}
-            </b>
-            <span>
-              Lv. {chosen.level}
-              {chosen.gift && (
-                <span className="caught-card__gift" title={`Mystery Gift: ${chosen.gift}`}>
-                  {' '}
-                  🎁
-                </span>
-              )}
-              {inParty.has(chosen.uid) && ' · in your party'}
-            </span>
-            {ribbonsOf(chosen).length > 0 && (
-              <span className="caught-card__ribbons">
-                {ribbonsOf(chosen).map((r) => (
-                  <RibbonIcon key={r.id} id={r.id} size={20} />
-                ))}
+          <div className="caught-card pc-storage__card">
+            <div className="pc-storage__pic">
+              <BoxPortrait p={chosen} heldBelow />
+            </div>
+            <div className="pc-storage__info">
+              <b className="pc-storage__title">
+                {partnerName(chosen)}
+                {gender && (
+                  <span className={`pc-storage__gender is-${gender}`} title={gender === 'female' ? 'Female' : 'Male'}>
+                    {gender === 'female' ? '♀' : '♂'}
+                  </span>
+                )}
+              </b>
+              <span className="pc-storage__level">
+                Lv. {chosen.level}
+                {inParty.has(chosen.uid) && ' · in your party'}
               </span>
-            )}
-            <button type="button" onClick={() => makePartner(chosen)}>
-              Make partner
-            </button>
+              <dl className="pc-storage__facts">
+                <div>
+                  <dt>Gender</dt>
+                  <dd>
+                    {gender === undefined
+                      ? '—'
+                      : gender === null
+                        ? 'Unknown'
+                        : gender === 'female'
+                          ? '♀ Female'
+                          : '♂ Male'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Ability</dt>
+                  <dd>{ability ? `${abilityName(ability.name)}${ability.hidden ? ' (hidden)' : ''}` : '—'}</dd>
+                </div>
+                <div>
+                  <dt>Type</dt>
+                  <dd className="pc-storage__types">
+                    {types.map((t) => (
+                      <span key={t} className="dex-card__type" style={typeStyle(t)}>
+                        {t}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Ball</dt>
+                  <dd>
+                    <img className="ball-icon" src={itemSprite(ballOf(chosen))} alt="" width="18" height="18" />
+                    {ITEMS[ballOf(chosen)]?.name ?? 'Cherish Ball'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Shiny</dt>
+                  <dd>{chosen.shiny ? '✨ Yes' : 'No'}</dd>
+                </div>
+                <div>
+                  <dt>Met</dt>
+                  <dd>
+                    {chosen.gift ? `🎁 ${chosen.gift}` : chosen.caughtOn ? `Caught ${chosen.caughtOn}` : 'Caught'}
+                  </dd>
+                </div>
+              </dl>
+              {ribbonsOf(chosen).length > 0 && (
+                <span className="caught-card__ribbons">
+                  {ribbonsOf(chosen).map((r) => (
+                    <RibbonIcon key={r.id} id={r.id} size={20} />
+                  ))}
+                </span>
+              )}
+              <button type="button" onClick={() => makePartner(chosen)}>
+                Make partner
+              </button>
+            </div>
           </div>
         </div>
       ) : (
