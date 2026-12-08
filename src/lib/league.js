@@ -12,9 +12,10 @@ import { leaderArt } from './leaderArt.js'
 // the Champion — lose along the way and the League challenge starts over. Hisui has no Gyms yet.
 // (Alola has Island Trials instead: its "Badges" are Z-Crystals.)
 //
-// Each opponent: [name, look ('m' | 'f' — its sprite for now), type, badge name (Gyms), Pokémon]
+// Each opponent: [name, look ('m' | 'f' — its sprite for now), type, badge name (Gyms), Pokémon,
+// and its own title where it isn't the usual one (Alola: Hapu is a Kahuna)]
 
-const L = (name, look, type, badge, team) => ({ name, look, type, badge, team })
+const L = (name, look, type, badge, team, title = null) => ({ name, look, type, badge, team, title })
 
 export const LEAGUES = {
   kanto: {
@@ -151,12 +152,13 @@ export const LEAGUES = {
       L('Sophocles', 'm', 'electric', 'Electrium Z', [737, 777, 738]),
       L('Acerola', 'f', 'ghost', 'Ghostium Z', [302, 778]),
       L('Mina', 'f', 'fairy', 'Fairium Z', [210, 743]),
-      L('Hapu', 'f', 'ground', 'Groundium Z', [51, 423, 330, 750]),
+      L('Hapu', 'f', 'ground', 'Groundium Z', [51, 423, 330, 750], 'Kahuna'),
     ],
     elite: [
       L('Hala', 'm', 'fighting', null, [297, 57, 760, 62, 740]),
       L('Olivia', 'f', 'rock', null, [369, 703, 76, 476, 745]),
-      L('Acerola', 'f', 'ghost', null, [302, 426, 781, 478, 770]),
+      // (Acerola is one of Alola's Trial Captains: Molayne takes her place, as in Ultra Sun / Ultra Moon)
+      L('Molayne', 'm', 'steel', null, [707, 625, 462, 376, 51]),
       L('Kahili', 'f', 'flying', null, [227, 169, 741, 630, 733]),
     ],
     champion: L('Kukui', 'm', 'normal', null, [745, 38, 628, 462, 143, 727]),
@@ -172,12 +174,13 @@ export const LEAGUES = {
       L('Piers', 'm', 'dark', 'Dark Badge', [560, 687, 435, 862]),
       L('Raihan', 'm', 'dragon', 'Dragon Badge', [330, 526, 844, 884]),
     ],
-    // (Galar's League is the Champion Cup: rivals and Gym Leaders, then the Champion)
+    // (Galar's League is the Champion Cup: rivals and other top Trainers, then the Champion)
     elite: [
       L('Marnie', 'f', 'dark', null, [510, 454, 560, 877, 861]),
       L('Hop', 'm', 'normal', null, [832, 871, 143, 823, 812]),
       L('Bede', 'm', 'fairy', null, [303, 282, 78, 858]),
-      L('Nessa', 'f', 'water', null, [768, 279, 847, 748, 834]),
+      // (Nessa is a Gym Leader: Avery of the Isle of Armor takes her place)
+      L('Avery', 'm', 'psychic', null, [80, 308, 576, 65]),
     ],
     champion: L('Leon', 'm', 'fire', null, [681, 887, 612, 537, 866, 6]),
   },
@@ -195,7 +198,8 @@ export const LEAGUES = {
     elite: [
       L('Rika', 'f', 'ground', null, [340, 323, 232, 51, 980]),
       L('Poppy', 'f', 'steel', null, [879, 462, 437, 823, 959]),
-      L('Larry', 'm', 'flying', null, [357, 741, 334, 398, 973]),
+      // (Larry is a Gym Leader: Crispin of the Blueberry League takes his place)
+      L('Crispin', 'm', 'fire', null, [663, 324, 78, 257, 6]),
       L('Hassel', 'm', 'dragon', null, [715, 612, 691, 841, 998]),
     ],
     champion: L('Geeta', 'f', 'rock', null, [956, 673, 976, 713, 983, 970]),
@@ -225,8 +229,10 @@ const ELITE_LEVELS = [58, 60, 62, 64]
 const CHAMPION_LEVEL = 68
 
 export const leagueOf = (region) => LEAGUES[region] ?? null
-export const titleOf = (region, kind) =>
-  kind === 'champion'
+/** Their title: the leader's own (`leader.title`, e.g. Kahuna) or the usual one for that challenge. */
+export const titleOf = (region, kind, leader = null) =>
+  leader?.title ??
+  (kind === 'champion'
     ? 'Champion'
     : kind === 'elite'
       ? region === 'galar'
@@ -234,7 +240,7 @@ export const titleOf = (region, kind) =>
         : 'Elite Four'
       : leagueOf(region)?.trials
         ? 'Trial Captain'
-        : 'Gym Leader'
+        : 'Gym Leader')
 /** The Champions you face after the Elite Four, in order (Hoenn: Steven, then Wallace). */
 export const championsOf = (region) => {
   const league = leagueOf(region)
@@ -351,7 +357,7 @@ export function makeLeader({ region, kind, index = 0, items, dexStats, starter =
       abilitySlot: wildAbilitySlot(abilityList(dexStats, speciesId, form), random),
     }
   })
-  const title = titleOf(region, kind)
+  const title = titleOf(region, kind, leader)
   return {
     key: Math.floor(random() * 1e9),
     cls: leader.look === 'f' ? 'acef' : 'ace',

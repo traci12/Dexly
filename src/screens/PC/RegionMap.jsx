@@ -461,7 +461,7 @@ export default function RegionMap({
         <div className="map-card__text">
           <b>{town}</b>
           <span>
-            {titleOf(region, 'gym')} {g.name} ·{' '}
+            {titleOf(region, 'gym', g)} {g.name} ·{' '}
             <span
               className="league__type"
               style={{ background: TYPE_COLORS[g.type]?.[0], borderColor: TYPE_COLORS[g.type]?.[2] }}
@@ -502,7 +502,7 @@ export default function RegionMap({
             {open
               ? next.kind === 'champion'
                 ? `Champion ${nextLeader.name}`
-                : `${titleOf(region, 'elite')}: ${nextLeader.name}`
+                : `${titleOf(region, 'elite', nextLeader)}: ${nextLeader.name}`
               : 'The Pokémon League'}
           </span>
           {open ? (
