@@ -372,6 +372,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Globe** the two dropped. These form items (`FORM_ITEMS` in `screens/PC/Adventure.jsx`) change the
   holder at the start of each battle: Dialga and Palkia into their Origin Formes, Shaymin into its
   Sky Forme (Grass/Flying). It's one visit only; the map pin is gone once all three are yours.
+- **Frenzied Giratina in Hisui** (`giratina` in `lib/trials.js`): once you've caught Arceus, Dialga
+  and Palkia, Rotom warns you the next time you're in Hisui — Giratina has broken out of the
+  Distortion World at **Turnback Cave** and it's frenzied. Its **Origin Forme** comes first (Lv. 100,
+  half again its HP), then its usual form (Lv. 100, twice the HP) — no healing in between. Calm it and
+  any ball catches it, 100%: it comes holding the **Griseous Core**, which changes it into its Origin
+  Forme as a battle starts. (Trials with `onArrival` give their news when you arrive in the region.)
 - **Roaming legendaries** (`lib/roamers.js`): once you've caught Lugia, its guardians Articuno,
   Zapdos and Moltres roam **Kanto**; once you've caught Ho-Oh, Raikou, Entei and Suicune roam
   **Johto**. Each scan there has an 8% chance the DexNav picks one up (✦ Roaming legendary), a little

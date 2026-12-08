@@ -14,6 +14,37 @@ const G = (species, name, types, moveSet) => ({ species, name, types, moveSet })
 const SINNOH_HALL = [176, 70] // (atop Mount Coronet)
 
 export const TRIALS = {
+  // Hisui, once you've caught Arceus, Dialga and Palkia: Giratina — in its Origin Forme, frenzied —
+  // breaks out of the Distortion World at Turnback Cave. Its Origin Forme first (half again its HP),
+  // then its usual form (twice the HP); calm it and any ball catches it — holding the Griseous Core.
+  giratina: {
+    region: 'hisui',
+    place: 'Turnback Cave',
+    at: [236, 128],
+    after: ['origin', 'dialga', 'palkia'],
+    anyTime: true,
+    onArrival: 'hisuiGiratinaNews', // (Rotom's news comes when you're next in Hisui — once)
+    species: 487,
+    name: 'Giratina',
+    title: 'The Renegade Pokémon',
+    types: ['ghost', 'dragon'],
+    moveSet: ['shadow-claw', 'dragon-claw', 'earthquake', 'will-o-wisp'],
+    level: 100,
+    guardLevel: 100,
+    guardians: [
+      { species: 487, form: 10007, name: 'Giratina', types: ['ghost', 'dragon'], moveSet: ['shadow-ball', 'draco-meteor', 'aura-sphere', 'earth-power'] },
+    ],
+    originForme: true,
+    frenzied: true, // (its Origin Forme: half again its HP)
+    guardHp: 1.5,
+    heldOnCatch: ['griseous-core'],
+    art: `${SPRITES}/other/official-artwork/10007.png`,
+    shiftTexts: ['The Origin Forme’s shadows scatter… {name} returns to its usual form — still frenzied!'],
+    intro:
+      'The air at Turnback Cave twists and tears… GIRATINA bursts out of the Distortion World in its Origin Forme — and it’s frenzied!',
+    announce:
+      "Bzzt?! Bzzt?! Something is wrong in Hisui! The sky over Turnback Cave keeps tearing open — it's GIRATINA, the Renegade Pokémon, and it's frenzied! It must have sensed Arceus, Dialga and Palkia together… It's on your Hisui map. Calm it down — and prepare for battle! KZZZT!",
+  },
   // Sinnoh, once you've caught Arceus in Hisui's Hall of Origin: an excavation atop Mount Coronet has
   // uncovered what looks like the Hall of Origin. Dialga waits there in its Origin Forme…
   dialga: {
@@ -22,6 +53,7 @@ export const TRIALS = {
     at: SINNOH_HALL,
     after: ['origin'],
     anyTime: true, // (no need to be Sinnoh's Champion)
+    onArrival: 'sinnohHallNews', // (Rotom's news comes when you're next in Sinnoh — once)
     species: 483,
     name: 'Dialga',
     title: 'The Temporal Pokémon',
@@ -221,7 +253,7 @@ export const trialOpen = (id, league, nobles) =>
 /** The trials that open once `caught` (a trial's id) is caught — with `nobles` before that catch. */
 export const trialsAfter = (caught, nobles) =>
   Object.entries(TRIALS)
-    .filter(([, t]) => t.after?.includes(caught) && t.after.every((b) => b === caught || nobles[b] === 'caught'))
+    .filter(([, t]) => !t.onArrival && t.after?.includes(caught) && t.after.every((b) => b === caught || nobles[b] === 'caught'))
     .map(([id]) => id)
 
 /** The trial as a "trainer" (makeTrainer's shape): the guardians, then the legendary (`trial: id`). */
@@ -253,6 +285,7 @@ export function makeTrial(id, dexStats) {
       member(t, t.level),
     ],
     trial: id,
+    guardHp: t.guardHp ?? 1, // (a frenzied legendary: its first forms tougher too)
     shiftText: t.shatter ? 'The armor shatters… the original {name} is revealed!' : t.shiftTexts ? null : '{name} appears!',
     shiftTexts: t.shiftTexts ?? null, // (one per switch-in, in order)
   }

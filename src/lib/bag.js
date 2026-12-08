@@ -128,6 +128,14 @@ export const ITEMS = {
     effect: 'form',
     about: 'Held by Shaymin: it changes into its Sky Forme (Grass/Flying) as a battle starts.',
   },
+  'griseous-core': {
+    name: 'Griseous Core',
+    price: 0,
+    kind: 'held',
+    event: true,
+    effect: 'form',
+    about: 'Held by Giratina: it changes into its Origin Forme as a battle starts.',
+  },
   'zygarde-cell': {
     name: 'Zygarde Cell',
     price: 0,

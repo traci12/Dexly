@@ -450,7 +450,7 @@ export default function RegionMap({
   // …and once all five are calmed: the Hall of Origin, atop Mount Coronet (lib/origin.js)
   const hall = region === 'hisui' && originOpen(nobles)
   // a Champion's legendary trials (Johto: Ho-Oh's Bell Tower, Lugia's Whirl Islands — lib/trials.js)
-  const trials = data
+  const trials = data || region === 'hisui'
     ? trialsIn(region)
         .filter((id) => trialOpen(id, league, nobles))
         // (one place, several battles in turn — Sinnoh's Hall of Origin: the latest one's pin)
@@ -619,7 +619,7 @@ export default function RegionMap({
                 : trial.shatter
                   ? `Out of control · Lv. ${trial.level} · break its armor, then calm Mewtwo (twice the HP) — only a Master Ball can catch it`
                   : trial.originForme
-                    ? `Lv. ${trial.level} · its Origin Forme, then its usual form (twice the HP) — no healing; then any ball catches it`
+                    ? `${trial.frenzied ? 'Frenzied · ' : ''}Lv. ${trial.level} · its Origin Forme, then its usual form (twice the HP) — no healing; then any ball catches it`
                   : trial.reward === 'zygarde'
                     ? `Its 10%, 50% and Complete Formes in a row (Lv. ${trial.guardLevel}–${trial.level}, Mega Evolves) — no healing`
                     : trial.guardians.length

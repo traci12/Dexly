@@ -388,6 +388,7 @@ const FORM_ITEMS = {
   'adamant-crystal': [483, 10245, 'Origin Forme', 'Dialga’s Adamant Crystal shines! Dialga changed into its Origin Forme!'],
   'lustrous-globe': [484, 10246, 'Origin Forme', 'Palkia’s Lustrous Globe shines! Palkia changed into its Origin Forme!'],
   gracidea: [492, 10006, 'Sky Forme', 'The Gracidea blooms! Shaymin changed into its Sky Forme!'],
+  'griseous-core': [487, 10007, 'Origin Forme', 'Giratina’s Griseous Core shines! Giratina changed into its Origin Forme!'],
 }
 function shiftOf(partner, dexStats) {
   // a form-changing held item (Dialga's Adamant Crystal, Palkia's Lustrous Globe, Shaymin's Gracidea)
@@ -672,17 +673,21 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setBattleMusic(region)
   }, [region])
   useEffect(() => () => setBattleMusic(null), [])
-  // Sinnoh, once you've caught Arceus: Rotom tells you about the Hall of Origin uncovered there (once)
+  // A trial whose news comes when you arrive (Sinnoh's Hall of Origin once you've caught Arceus;
+  // Hisui's Giratina once you've caught Arceus, Dialga and Palkia): Rotom tells you, once
+  const arrivalNews = trialsIn(region).find(
+    (id) => TRIALS[id].onArrival && trialOpen(id, league, nobles) && !nobles[id] && !readPref(TRIALS[id].onArrival, false),
+  )
   useEffect(() => {
-    if (region !== 'sinnoh' || nobles.origin !== 'caught' || nobles.dialga || readPref('sinnohHallNews', false)) return
-    writePref('sinnohHallNews', true)
-    const timer = setTimeout(() => {
+    if (!arrivalNews) return
+    writePref(TRIALS[arrivalNews].onArrival, true)
+    // (later: once the pref is written, arrivalNews clears — the news still comes)
+    later(() => {
       buzzPhone([60, 40, 60, 40, 300])
       sfxEncounter('legendary')
-      say(TRIALS.dialga.announce)
+      say(TRIALS[arrivalNews].announce)
     }, 1200)
-    return () => clearTimeout(timer)
-  }, [region, nobles.origin, nobles.dialga])
+  }, [arrivalNews]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Alola, once Zygarde has joined you: Rotom tells you about the Reassembly Unit (once)
   useEffect(() => {
@@ -1126,6 +1131,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       setBallFx((fx) => ({ ...fx, stage: 'caught' }))
       catchNoble(noble.noble)
       bumpStat('catches')
+      const heldOnCatch = TRIALS[noble.noble]?.heldOnCatch
       addCaught({
         id: noble.item.id,
         form: noble.form,
@@ -1135,6 +1141,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         abilitySlot: noble.abilitySlot,
         ball,
         reward: true,
+        ...(heldOnCatch ? { held: heldOnCatch } : {}),
       })
       setPhase('won')
       if (legendEncounter(noble)) later(() => setBattleMusic(region), 3500)
@@ -1147,7 +1154,11 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           `Gotcha! ARCEUS was caught! It's been sent to your PC Box. …Bzzt! And Rotom found all ${PLATES.length} of its Plates! Give Arceus one to hold — in battle it takes that Plate's type. KZZZT!`,
         )
       } else if (TRIALS[noble.noble] || isRoamKey(noble.noble)) {
-        say(`Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
+        say(
+          heldOnCatch
+            ? `Gotcha! ${noble.name} was caught! It's been sent to your PC Box — holding the ${heldOnCatch.map((id) => ITEMS[id].name).join(' and ')}! With it, ${noble.name} changes into its Origin Forme in battle. KZZZT!`
+            : `Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`,
+        )
         // a trial that opens with this catch (Kalos: Xerneas after Yveltal, Lumiose after both)
         const next = TRIALS[noble.noble] ? trialsAfter(noble.noble, nobles) : []
         if (TRIALS[noble.noble]?.then === 'shaymin') later(shayminJoins, 4500)
@@ -1263,6 +1274,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       const last = start.foeParty[start.foeParty.length - 1]
       last.maxHp *= t.origin ? ORIGIN_FINAL_HP : TRIAL_FINAL_HP
       last.hp = last.maxHp
+      // (a frenzied legendary — Giratina: its Origin Forme tougher too)
+      if (t.guardHp && t.guardHp !== 1)
+        for (const f of start.foeParty.slice(0, -1)) {
+          f.maxHp = Math.round(f.maxHp * t.guardHp)
+          f.hp = f.maxHp
+        }
     }
     const lead = specs[start.myIndex]
     setFight(start)
