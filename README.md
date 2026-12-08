@@ -281,6 +281,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   whips in on a blue Agile band with speed lines and an afterimage, the leader's picture slams down on
   a red Strong band with impact lines, then a VS stamp hits and the screen shakes (with its own sound;
   the battle loads behind it).
+- **Leader pictures that face the wrong way** (`artFlipped` in `lib/leaderArt.js`): Koga's art faces
+  right — away from you — so it's mirrored everywhere it's drawn (the field, the challenge card, the
+  Leader Dex, the VS scene). In the VS scene, a leader in a wide pose (Koga running, Bruno crouching,
+  Iris, Leon…) is shown whole instead of cropped from the waist up.
 - **Leader quotes** (`lib/leaderQuotes.js`): every Gym Leader, Elite Four member and Champion has
   their own lines — what they say when you meet them and when you beat them (Larry has separate
   ones for his Gym and the Elite Four).

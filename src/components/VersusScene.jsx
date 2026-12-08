@@ -1,3 +1,5 @@
+import { artFlipped } from '../lib/leaderArt.js'
+
 /**
  * The VS scene before a Gym Leader, the Elite Four or a Champion — in the Strong / Agile Style
  * cut-in's old-film, ink-brush look. Your side whips in first (Agile: blue, speed lines, an
@@ -34,7 +36,16 @@ export default function VersusScene({ trainerName, partnerArt, partnerFallback, 
           </div>
           {leader.art && (
             <div className={`versus__leader${leader.pokemon ? ' is-pokemon' : ''}`}>
-              <img src={leader.art} alt="" />
+              <img
+                src={leader.art}
+                alt=""
+                className={artFlipped(leader.art) ? 'is-flipped' : undefined}
+                onLoad={(event) => {
+                  // a wide pose (running, crouching…) doesn't crop well from the waist up: show it whole
+                  const img = event.currentTarget
+                  if (img.naturalWidth / img.naturalHeight > 0.72) img.parentElement.classList.add('is-wide')
+                }}
+              />
             </div>
           )}
         </div>

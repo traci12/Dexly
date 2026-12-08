@@ -835,3 +835,19 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* a leader's wide pose (Koga running, Bruno crouching…): the whole figure, fitted to the band */
+.versus__leader.is-wide {
+  width: 42%;
+}
+
+.versus__leader.is-wide img {
+  top: 2%;
+  width: auto;
+  height: 98%;
+}
+
+/* a picture facing right, mirrored to face you (the stomp animation uses `scale`, so this is separate) */
+.versus__leader img.is-flipped {
+  transform: scaleX(-1);
+}

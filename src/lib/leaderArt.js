@@ -11,6 +11,12 @@ const slug = (name) =>
     .replace(/[^a-z]+/g, '-')
     .replace(/^-|-$/g, '')
 
+// pictures that face right (away from you, across the field): drawn mirrored, so they face you
+const FACING_RIGHT = new Set(['koga'])
+const FLIPPED = new Set(Object.entries(ART).filter(([k]) => FACING_RIGHT.has(k.split('/')[1])).map(([, url]) => url))
+/** Is this picture (a leaderArt URL) drawn mirrored? */
+export const artFlipped = (url) => FLIPPED.has(url)
+
 /** The picture of `name` (a leader in `region`), or null. The same person in another region counts. */
 export function leaderArt(region, name) {
   const key = slug(name)
