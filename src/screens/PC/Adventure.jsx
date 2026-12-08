@@ -1335,7 +1335,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     }, at)
   }
 
-  // A Trainer battle is over: a big prize for a win — and nothing else (no EXP, no catching)
+  // A Trainer battle is over: a big prize for a win (×2 with an Amulet Coin) and EXP for your team (no catching)
   const finishTrainer = (won, final = null) => {
     const t = trainer
     if (t?.league || t?.origin || t?.trial) later(() => setBattleMusic(region), 2500) // (after the win / loss jingle)
@@ -1352,7 +1352,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setPartyOpen(false)
     setWild(null)
     if (won) {
-      const prize = prizeOf(t)
+      // (an Amulet Coin held by any Pokémon that battled: twice the prize money)
+      const coin = battled(final).some((p) => heldIds(p).some((id) => ITEMS[id]?.effect === 'amulet-coin'))
+      const prize = prizeOf(t) * (coin ? 2 : 1)
       setPhase('won')
       sfxWin()
       receive({ money: prize }, null, 'prize')
@@ -1365,10 +1367,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       const partnerDown = !leagueRun && final?.myParty?.some((f) => f.display?.uid === partner.uid && f.hp <= 0)
       const rest = partnerDown ? ` ${name} fainted, though — Chansey will take care of it: rest for ${clock(startRest())}.` : ''
       const leagueLine = t.league ? leagueWin(t, final) : t.origin ? originWin() : t.trial ? trialWin(t.trial) : ''
-      const expLine = t.league ? teamExp(t, final) : ''
+      const expLine = teamExp(t, final)
       const quote = t.league ? leaderLine(t.league.who, 'lose', t.league.defense ? 'defense' : t.league.kind) : null
       say(
-        `${trainerName} defeated ${t.name}! ${quote ? `${t.league.who}: ${quote} ` : ''}You got ${formatMoney(prize)} for winning!${expLine}${leagueLine}${rest} KZZZT!`,
+        `${trainerName} defeated ${t.name}! ${quote ? `${t.league.who}: ${quote} ` : ''}You got ${formatMoney(prize)} for winning${coin ? ' (Amulet Coin: ×2)' : ''}!${expLine}${leagueLine}${rest} KZZZT!`,
       )
     } else {
       setPhase('lost')
@@ -1398,17 +1400,22 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setTrainer(null)
   }
 
-  // A Gym Leader, the Elite Four or a Champion beaten: EXP for your team — every Pokémon in it
-  // that's still standing (your partner only if it's in the team), like an Exp. Share. Each gets
-  // 9 EXP per level of every Pokémon the Trainer had (×1.5 for the Elite Four and Champions; ×1.5
-  // with a Lucky Egg). Your partner levels up and may evolve; a Box Pokémon's evolution waits for
-  // the PC.
+  // the Pokémon of yours in a Trainer battle (your team — or your partner alone), as you own them
+  const battled = (final) => myTeam.filter((p) => p?.uid && (final?.myParty?.some((f) => f.display?.uid === p.uid) ?? true))
+
+  // Any Trainer battle won — a Trainer met with the DexNav, a Gym Leader, the Elite Four, a
+  // Champion, a legendary's trial, Arceus: EXP for your team — every Pokémon in it that's still
+  // standing (your partner only if it's in the team), like an Exp. Share. Each gets 9 EXP per
+  // level of every Pokémon the Trainer had (×1.5 for the Elite Four, Champions and legendaries;
+  // ×1.5 with a Lucky Egg). Your partner levels up and may evolve; a Box Pokémon's evolution waits
+  // for the PC.
   const teamExp = (t, final) => {
     const foes = final?.foeParty ?? []
-    const base = foes.reduce((sum, f) => sum + (f.level ?? 0) * 9, 0) * (t.league.kind === 'gym' ? 1 : 1.5)
+    const big = (t.league && t.league.kind !== 'gym') || t.trial || t.origin
+    const base = foes.reduce((sum, f) => sum + (f.level ?? 0) * 9, 0) * (big ? 1.5 : 1)
     if (!base) return ''
     const standing = (p) => final?.myParty?.some((f) => f.display?.uid === p.uid && f.hp > 0) ?? true
-    const members = myTeam.filter((p) => p?.uid && standing(p))
+    const members = battled(final).filter(standing)
     if (!members.length) return ''
     const notes = []
     let shared = 0
