@@ -20,7 +20,7 @@ import { formatMoney } from '../../lib/bag.js'
 import { championships, GYM_COUNT, gymsOf, LEAGUES, progressOf, totalBadges, useLeague } from '../../lib/league.js'
 import { partnerName, starterType } from '../../lib/partner.js'
 import { loadDexList, SPRITES } from '../../lib/pokeapi.js'
-import { GENDERS, saveTrainerProfile, throwSprite, useTrainerProfile } from '../../lib/trainerProfile.js'
+import { GENDERS, saveTrainerProfile, trainerArt, useTrainerProfile } from '../../lib/trainerProfile.js'
 import '../Dex/Dex.css'
 import '../PC/PartnerPC.css'
 import './TrainerScreen.css'
@@ -134,10 +134,12 @@ export default function TrainerScreen() {
         <section className="trainer-card" aria-label="Trainer card">
           <span className="trainer-card__label">Trainer Card</span>
           <span className="trainer-card__id">ID No. {trainerId(name, stats.since)}</span>
-          <span
+          <img
             key={me.gender || 'none'}
             className="trainer-card__me"
-            style={{ backgroundImage: `url(${throwSprite(me.gender)})` }}
+            src={trainerArt(me.gender)}
+            alt=""
+            draggable="false"
             aria-hidden="true"
           />
           <div className="trainer-card__info">
