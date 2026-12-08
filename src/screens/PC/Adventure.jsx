@@ -224,20 +224,19 @@ const roll = () => Math.random()
 // (holding several items, it can do several at once: a Z-Move, Strong / Agile Style or
 // Terastallizing while Mega Evolved or Gigantamaxed — but Mega Evolution and Gigantamax don't mix,
 // except for Experimentchu, which stacks everything)
-const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && !fight.used?.partner.z && zMatches(zCrystalOf(fight.me), move) && move.ppLeft > 0
+const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && zMatches(zCrystalOf(fight.me), move) && move.ppLeft > 0
 const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
 const canMega = (fight) =>
   fight.me.megas.length > 0 &&
   !fight.me.megaUsed &&
-  !fight.used?.partner.mega &&
   (fight.me.stackAll || (!fight.me.dynamax && !fight.me.gmaxUsed))
 // Gigantamax: holding Max Soup, with a Gigantamax form, once per battle
 // Terastallize: holding a Tera Shard, once per battle
 // Strong / Agile Style: holding the Seed of Mastery (a Hisuian Pokémon)
 const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.agileBonus
-const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.used?.partner.tera
+const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed
 const canGmax = (fight) =>
-  Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.used?.partner.gmax && !fight.me.dynamax && (fight.me.stackAll || !fight.me.megaUsed)
+  Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && (fight.me.stackAll || !fight.me.megaUsed)
 
 // a status condition on the HP box: BRN, PSN, PAR, SLP, FRZ
 // An ability at work: its name slides out by the Pokémon's HP box, like in the games

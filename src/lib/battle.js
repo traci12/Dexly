@@ -607,10 +607,12 @@ export function resolveTurn(state, action, random = Math.random) {
   }
 
   // Mega Evolution, Gigantamax, Terastallizing and a Z-Move for `f` (on side `by`) as `act` says;
-  // returns the move it uses. Each side does each once per battle; Mega Evolution and Gigantamax
+  // returns the move it uses. Each of your Pokémon does each once per battle (a Trainer: each once per battle in all); Mega Evolution and Gigantamax
   // don't mix (except Experimentchu).
   function gimmicks(by, f, act, move) {
-    const used = battle.used[by]
+    // (each side once per battle — except your team: every one of your Pokémon can Mega Evolve,
+    // Gigantamax, use a Z-Move and Terastallize once each)
+    const used = by === 'partner' ? {} : battle.used[by]
     const keyStone = by === 'partner' ? 'your Key Stone' : `${battle.trainer?.name ?? 'its Trainer'}’s Key Stone`
     // Mega Evolution (before it moves): new types and stats (HP stays). With two Mega Stones (X and Y)
     // you pick which.

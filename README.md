@@ -480,6 +480,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   faded until earned) and the Leader Dex. Alola's 8 trials give **crystals**: Ilima's star, Lana's
   moon, Kiawe's sun, Sophocles's heart-lock, Acerola's Mimikyu grin and Hapu's scale crystals (from
   your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
+- **Every team member's own gimmicks** (`gimmicks` in `lib/battle.js`): in a battle, **each** of your
+  Pokémon can Mega Evolve, Gigantamax, use a Z-Move and Terastallize — once each, with what it
+  holds — instead of one of each for the whole team. (Mega Evolution and Gigantamax still don't
+  mix on the same Pokémon, except Experimentchu.) Trainers you battle still get one of each.
 - **Managing the PC Box** (`screens/PC/PCBox.jsx`): **Sort** by Dex number, level, recently caught
   or name, and **Show** everyone, shiny ones, the ones in your team, the ones holding items, or one
   type. Tap a Pokémon's ✎ to give it a **nickname** (up to 12 letters; empty for its species name;
