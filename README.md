@@ -251,7 +251,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   and on your partner's card. The Badges are placeholder art (a shape per Gym in its type's
   colors) until there are real images. **Leader art** (`lib/leaderArt.js`,
   `src/assets/leaders/<region>/<name>.png`): Kanto's 8 Gym Leaders have their own pictures
-  (Brock, Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine, Giovanni with Persian), and so do Johto's
+  (Brock, Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine, Giovanni with Persian) — and its Elite
+  Four Lorelei, Bruno, Agatha, Lance and Champion Blue (Bruno and Lance in Johto too) — and so do Johto's
   (HeartGold/SoulSilver look: Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair) and
   Hoenn's (pixel sprites, enlarged 4× without blurring: Roxanne, Brawly, Wattson, Flannery,
   Norman, Winona, Tate & Liza side by side, Juan — and Champion Steven; Wallace's sprite is
