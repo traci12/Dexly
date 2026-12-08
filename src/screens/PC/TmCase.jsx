@@ -29,7 +29,7 @@ function TmDisc({ type, size = 30 }) {
  * to teach it to your partner — if it can learn it; with 4 moves, choose one to forget. TMs never
  * run out.
  */
-export default function TmCase({ partner }) {
+export default function TmCase({ partner, bare = false }) {
   const league = useLeague()
   const tms = tmsOf(league, starterType())
   const known = usePartnerMoves(partner)
@@ -82,13 +82,15 @@ export default function TmCase({ partner }) {
 
   return (
     <div className="tm-case">
-      <span className="partner-moves__title">
-        TM Case <small>{tms.length}</small>
-      </span>
+      {!bare && (
+        <span className="partner-moves__title">
+          TM Case <small>{tms.length}</small>
+        </span>
+      )}
       {tms.length === 0 ? (
         <p className="tm-case__empty">Win Gym Badges in the Adventure: each Gym Leader gives you their TM. TMs never run out.</p>
       ) : (
-        <ul className="tm-case__list">
+        <ul className={`tm-case__list${tms.length >= 10 ? ' is-scroll' : ''}`}>
           {tms.map((t) => {
             const d = details[t.move]
             const knows = knownIds.includes(t.move)

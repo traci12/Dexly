@@ -1,18 +1,28 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import AppTabBar from '../../components/AppTabBar.jsx'
 import useBag from '../../hooks/useBag.js'
-import { ALL_ITEMS, formatMoney, ITEMS, itemSprite } from '../../lib/bag.js'
-import { sfxClick } from '../../lib/sfx.js'
+import { goBack } from '../../hooks/useHashRoute.js'
+import usePartner from '../../hooks/usePartner.js'
+import { ALL_ITEMS, formatMoney, giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite } from '../../lib/bag.js'
+import { heldLimit, heldIds } from '../../lib/held.js'
+import { canHold, heldNote } from '../../lib/heldNote.js'
+import { useLeague } from '../../lib/league.js'
+import { partnerName, starterType } from '../../lib/partner.js'
+import { sfxClick, sfxGift, sfxGrumble } from '../../lib/sfx.js'
+import { tmsOf } from '../../lib/tms.js'
 import PCTabs from './PCTabs.jsx'
+import TmCase from './TmCase.jsx'
 import '../Dex/Dex.css'
 import './PartnerPC.css'
 import './BagScreen.css'
 
 // The Bag (a PC tab, #/bag): your Poké Dollars, then your items in pockets by type, like the
 // games' Bag — Poké Balls, Medicine, Evolution items, Held items, Mega Stones, Z-Crystals, Tera
-// Shards, Plates and Other items. A pocket with 10 or more items scrolls inside itself. Tap an
-// item to read what it does.
+// Shards, Plates and Other items — and your TMs (teach them to your partner). A pocket with 10 or
+// more items scrolls inside itself. Tap an item to read what it does; a holdable one can be given
+// to your partner to hold. From an empty held slot on the partner's card, the Bag opens to choose
+// (#/bag/hold): just the items it can hold, and giving one goes back to the PC.
 
 // [id, name, the item kinds in it, the colour of its tab]
 const POCKETS = [
@@ -30,18 +40,54 @@ const SCROLL_AT = 10 // (a pocket with this many items scrolls)
 
 export default function BagScreen() {
   const bag = useBag()
+  const partner = usePartner()
+  const league = useLeague()
   const [open, setOpen] = useState(null) // the item whose description shows
-  const owned = ALL_ITEMS.filter((id) => bag.items[id] > 0)
+  const [line, setLine] = useState(null) // "Gyarados is now holding…"
+  // choosing what your partner holds (from its card's empty held slot)
+  const holding = window.location.hash === '#/bag/hold' && Boolean(partner)
+  const name = partner ? partnerName(partner) : ''
+  const owned = ALL_ITEMS.filter((id) => bag.items[id] > 0 && (!holding || HOLDABLE_KINDS.has(ITEMS[id].kind)))
+  const tms = partner ? tmsOf(league, starterType()) : []
+  const full = partner ? heldIds(partner).length >= heldLimit(partner) : true
   const pockets = [
-    ...POCKETS.map(([id, name, kinds, color]) => ({ id, name, color, items: owned.filter((i) => kinds.includes(ITEMS[i].kind)) })),
+    ...POCKETS.map(([id, name, kinds, color]) => ({
+      id,
+      name,
+      color,
+      items: owned.filter((i) => kinds.includes(ITEMS[i].kind)),
+    })),
     { id: 'other', name: 'Other Items', color: '#6b6b6b', items: owned.filter((i) => !KNOWN.has(ITEMS[i].kind)) },
   ].filter((p) => p.items.length)
   const total = owned.reduce((n, id) => n + bag.items[id], 0)
+
+  // an opened item comes into view (inside a scrolling pocket too)
+  useEffect(() => {
+    if (open) document.querySelector('.bag-row.is-open')?.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [open])
 
   const toggle = (id) => {
     sfxClick()
     setOpen(open === id ? null : id)
   }
+  const give = (id) => {
+    if (!giveHeld(id)) return sfxGrumble()
+    sfxGift(true)
+    setOpen(null)
+    if (holding) goBack('/pc')
+    else setLine(`${name} is now holding the ${ITEMS[id].name}!`)
+  }
+  // why it can't be given (or null when it can)
+  const whyNot = (id) =>
+    !partner
+      ? 'Choose a partner first'
+      : heldIds(partner).includes(id)
+        ? `${name} is already holding one`
+        : full
+          ? `${name}'s held slots are full — take an item back first`
+          : !canHold(id, partner)
+            ? 'It can hold only one Plate at a time'
+            : null
 
   return (
     <div className="app pc-app">
@@ -52,6 +98,17 @@ export default function BagScreen() {
         <PCTabs active="bag" />
 
         <section className="bag-page" aria-label="Bag">
+          {holding && (
+            <div className="bag-page__choose">
+              <span>
+                Choose an item for <b>{name}</b> to hold
+              </span>
+              <button type="button" onClick={() => goBack('/pc')}>
+                Cancel
+              </button>
+            </div>
+          )}
+          {line && <p className="bag-page__line">{line}</p>}
           <div className="bag-page__wallet">
             <span className="bag-money__coin" aria-hidden="true">
               ₽
@@ -65,14 +122,24 @@ export default function BagScreen() {
             </span>
           </div>
 
-          {!pockets.length && (
+          {!pockets.length && holding && (
+            <p className="bag-page__empty">
+              No items to hold in your Bag — the Poké Mart sells them (Held Items, Z-Crystals, Mega Stones).
+            </p>
+          )}
+          {!pockets.length && !holding && (
             <p className="bag-page__empty">
               Your Bag is empty. Buy items at the Poké Mart, find them on your Adventure, or get them as Mystery Gifts.
             </p>
           )}
 
           {pockets.map((pocket) => (
-            <section key={pocket.id} className="bag-pocket" style={{ '--pocket': pocket.color }} aria-label={pocket.name}>
+            <section
+              key={pocket.id}
+              className="bag-pocket"
+              style={{ '--pocket': pocket.color }}
+              aria-label={pocket.name}
+            >
               <h2 className="bag-pocket__title">
                 {pocket.name}
                 <span>{pocket.items.length}</span>
@@ -92,16 +159,41 @@ export default function BagScreen() {
                         <img src={itemSprite(id)} alt="" width="32" height="32" loading="lazy" />
                         <span className="bag-row__name">
                           {item.name}
-                          {open === id && item.about && <small>{item.about}</small>}
+                          {open === id && item.about && !HOLDABLE_KINDS.has(item.kind) && <small>{item.about}</small>}
                         </span>
                         <span className="bag-row__count">×{bag.items[id]}</span>
                       </button>
+                      {open === id && partner && HOLDABLE_KINDS.has(item.kind) && (
+                        <div className="bag-row__give">
+                          <small>{heldNote(id, partner)}</small>
+                          {whyNot(id) ? (
+                            <small className="bag-row__why">{whyNot(id)}</small>
+                          ) : (
+                            <button type="button" onClick={() => give(id)}>
+                              Give to {name}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </li>
                   )
                 })}
               </ul>
             </section>
           ))}
+
+          {!holding && partner && (
+            <section className="bag-pocket" style={{ '--pocket': '#4a5b8c' }} aria-label="TMs">
+              <h2 className="bag-pocket__title">
+                TMs
+                <span>{tms.length}</span>
+              </h2>
+              <div className="bag-pocket__tms">
+                <p className="bag-pocket__hint">Tap a TM to teach it to {name}. TMs never run out.</p>
+                <TmCase partner={partner} bare />
+              </div>
+            </section>
+          )}
         </section>
       </main>
       <AppTabBar active="pc" />

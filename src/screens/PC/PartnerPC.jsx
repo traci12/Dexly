@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import EvolveItems, { BoxEvolutions, EvolveSceneHost } from './EvolveItems.jsx'
-import TmCase from './TmCase.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { ribbonsOf } from '../../lib/ribbons.js'
 import HeldItem from './HeldItem.jsx'
@@ -436,7 +435,6 @@ function PCBox({ partner }) {
         <PartnerStats partner={partner} />
         <PartnerAbility partner={partner} />
         <KnownMoves partner={partner} />
-        <TmCase partner={partner} />
         <HeldItem partner={partner} />
         <EvolveItems partner={partner} />
         <p className="partner-card__tip">

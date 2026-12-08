@@ -163,3 +163,96 @@
   font-size: 16px;
   color: #3b0a10;
 }
+
+/* choosing what your partner holds */
+.bag-page__choose {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 3px solid #3b0a10;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 3px #ffd23f, 0 3px 0 #3b0a10;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+}
+
+.bag-page__choose b {
+  font-weight: 400;
+  color: var(--red, #e3350d);
+}
+
+.bag-page__choose button,
+.bag-row__give button {
+  flex: none;
+  padding: 6px 12px;
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 13.5px;
+  box-shadow: 0 2px 0 #3b0a10;
+  cursor: pointer;
+}
+
+.bag-page__choose button {
+  background: #fff;
+}
+
+.bag-page__line {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #e9f8ee;
+  color: #1f6b3a;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* a holdable item, opened: what it would do for your partner, and Give */
+.bag-row__give {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 0 12px 10px 54px;
+  background: #fff6e0;
+}
+
+.bag-row__give small {
+  flex: 1 1 140px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.bag-row__give .bag-row__why {
+  flex-basis: 100%;
+  color: #b8260a;
+}
+
+/* the TMs pocket: the TM Case, teaching your partner */
+.bag-pocket__tms {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+}
+
+.bag-pocket__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.bag-pocket__tms .tm-case__list.is-scroll {
+  max-height: calc(5 * 52px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

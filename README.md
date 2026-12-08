@@ -464,7 +464,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   like the games' Bag — Poké Balls, Medicine, Evolution Items, Held Items, Mega Stones, Z-Crystals,
   Tera Shards, Plates and Other Items — each with its own coloured tab and count. A pocket with **10
   or more** items scrolls inside itself. Tap an item to read what it does. (It replaces the little
-  Bag row on the partner card.)
+  Bag row on the partner card.) Your **TMs** are a pocket of the Bag now (the TM Case: tap one to
+  teach it to your partner). A holdable item, opened, says what it would do for your partner and
+  can be **given** to it; tapping an **empty held slot** on the partner's card opens the Bag to
+  choose (`#/bag/hold`: just the items it can hold, with Cancel) and giving one goes back to the PC
+  (`canHold` / `heldNote` in `lib/heldNote.js`).
 - **Your partner's gender** (♂ / ♀) shows on its box's bar ("Partner ♀ · Lv. 100") and by its name.
 - **App version on the phone's chin** (under the DEXLY wordmark, `PhoneShell.jsx`): `v1.0.N` —
   package.json's major.minor and N, the number of commits (`appVersion` in `vite.config.js`;
