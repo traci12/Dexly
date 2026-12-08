@@ -57,6 +57,28 @@ function playEvolution(where, p, evo, item = null) {
 }
 
 /**
+ * What `item` (an evolution stone, item or Link Cable) would evolve `p` into: { to, name, form,
+ * label } or null. (A regional form evolves into its region's form when there is one; special
+ * forms — Pikachu in a Cap, Partner Eevee… — never evolve.)
+ */
+export function evolutionWith(dexStats, item, p) {
+  if (!dexStats || !p || !ITEMS[item]) return null
+  return withForm(dexStats, ITEMS[item].kind === 'cable' ? tradeEvolution(dexStats, p.id) : itemEvolution(dexStats, p.id, item), p.form)
+}
+
+/** Use an evolution item on your partner (the Bag): it evolves, with the scene. false if it can't. */
+export function applyEvolutionItem(dexStats, item, partner) {
+  if (scene) return false
+  const evo = evolutionWith(dexStats, item, partner)
+  if (!evo || !spendItem(item)) return false
+  playEvolution('partner', partner, evo, ITEMS[item].name)
+  return true
+}
+
+/** Whether an evolution is playing now. */
+export const useEvolving = () => Boolean(useScene())
+
+/**
  * Pokémon in your Box that are ready to evolve — caught (or gifted) at or above the level they
  * evolve at, by day or night as their evolution needs — evolve when you open the PC Box, one
  * after another (the same rules as a level-up in the Adventure; see lib/evolution.js).
@@ -116,15 +138,10 @@ export default function EvolveItems({ partner }) {
   const yours = [{ where: 'partner', p: partner }]
   // (a regional form evolves into its region's form when there is one; special forms — Pikachu
   // in a Cap, Partner Eevee… — never evolve)
-  const evolutionWith = (item, p) =>
-    withForm(
-      dexStats,
-      ITEMS[item].kind === 'cable' ? tradeEvolution(dexStats, p.id) : itemEvolution(dexStats, p.id, item),
-      p.form,
-    )
+  const evolveWith = (item, p) => evolutionWith(dexStats, item, p)
   // only items your partner can use right now (none: the section is hidden)
   const items = ALL_ITEMS.filter(
-    (id) => EVOLUTION_KINDS.has(ITEMS[id].kind) && bag.items[id] && yours.some(({ p }) => evolutionWith(id, p)),
+    (id) => EVOLUTION_KINDS.has(ITEMS[id].kind) && bag.items[id] && yours.some(({ p }) => evolveWith(id, p)),
   )
   if (!items.length) return null
 
@@ -137,7 +154,7 @@ export default function EvolveItems({ partner }) {
     <div className="evo-items">
       <span className="partner-moves__title">Use an evolution item</span>
       {items.map((item) => {
-        const able = yours.map((y) => ({ ...y, evo: evolutionWith(item, y.p) })).filter((y) => y.evo)
+        const able = yours.map((y) => ({ ...y, evo: evolveWith(item, y.p) })).filter((y) => y.evo)
         return (
           <div key={item} className="evo-item">
             <span className="evo-item__head">

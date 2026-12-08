@@ -4,7 +4,8 @@ import AppTabBar from '../../components/AppTabBar.jsx'
 import useBag from '../../hooks/useBag.js'
 import { goBack } from '../../hooks/useHashRoute.js'
 import usePartner from '../../hooks/usePartner.js'
-import { ALL_ITEMS, formatMoney, giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite } from '../../lib/bag.js'
+import { ALL_ITEMS, EVOLUTION_KINDS, formatMoney, giveHeld, HOLDABLE_KINDS, ITEMS, itemSprite } from '../../lib/bag.js'
+import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { heldLimit, heldIds } from '../../lib/held.js'
 import { canHold, heldNote } from '../../lib/heldNote.js'
 import { useLeague } from '../../lib/league.js'
@@ -13,6 +14,7 @@ import { sfxClick, sfxGift, sfxGrumble } from '../../lib/sfx.js'
 import { tmsOf } from '../../lib/tms.js'
 import PCTabs from './PCTabs.jsx'
 import TmCase from './TmCase.jsx'
+import { EvolveSceneHost, evolutionWith, applyEvolutionItem, useEvolving } from './EvolveItems.jsx'
 import '../Dex/Dex.css'
 import './PartnerPC.css'
 import './BagScreen.css'
@@ -44,6 +46,18 @@ export default function BagScreen() {
   const league = useLeague()
   const [open, setOpen] = useState(null) // the item whose description shows
   const [line, setLine] = useState(null) // "Gyarados is now holding…"
+  const [dexStats, setDexStats] = useState(savedDexStats)
+  const evolving = useEvolving()
+  useEffect(() => {
+    if (dexStats) return undefined
+    let alive = true
+    loadDexStats()
+      .then((data) => alive && setDexStats(data))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [dexStats])
   // choosing what your partner holds (from its card's empty held slot)
   const holding = window.location.hash === '#/bag/hold' && Boolean(partner)
   const name = partner ? partnerName(partner) : ''
@@ -63,7 +77,10 @@ export default function BagScreen() {
 
   // an opened item comes into view (inside a scrolling pocket too)
   useEffect(() => {
-    if (open) document.querySelector('.bag-row.is-open')?.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    if (open)
+      document
+        .querySelector('.bag-row.is-open')
+        ?.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [open])
 
   const toggle = (id) => {
@@ -76,6 +93,13 @@ export default function BagScreen() {
     setOpen(null)
     if (holding) goBack('/pc')
     else setLine(`${name} is now holding the ${ITEMS[id].name}!`)
+  }
+  // an evolution item on your partner: it evolves, with the scene
+  const evolveOn = (id) => {
+    const evo = evolutionWith(dexStats, id, partner)
+    if (!applyEvolutionItem(dexStats, id, partner)) return sfxGrumble()
+    setOpen(null)
+    setLine(`${name} evolved into ${evo.label ?? evo.name} with the ${ITEMS[id].name}!`)
   }
   // why it can't be given (or null when it can)
   const whyNot = (id) =>
@@ -159,10 +183,30 @@ export default function BagScreen() {
                         <img src={itemSprite(id)} alt="" width="32" height="32" loading="lazy" />
                         <span className="bag-row__name">
                           {item.name}
-                          {open === id && item.about && !HOLDABLE_KINDS.has(item.kind) && <small>{item.about}</small>}
+                          {open === id &&
+                            item.about &&
+                            !HOLDABLE_KINDS.has(item.kind) &&
+                            !EVOLUTION_KINDS.has(item.kind) && <small>{item.about}</small>}
                         </span>
                         <span className="bag-row__count">×{bag.items[id]}</span>
                       </button>
+                      {open === id && partner && EVOLUTION_KINDS.has(item.kind) && (
+                        <div className="bag-row__give">
+                          <small>{item.about}</small>
+                          {(() => {
+                            const evo = evolutionWith(dexStats, id, partner)
+                            return evo ? (
+                              <button type="button" onClick={() => evolveOn(id)} disabled={evolving}>
+                                Use on {name} → {evo.label ?? evo.name}
+                              </button>
+                            ) : (
+                              <small className="bag-row__why">
+                                {dexStats ? `It won’t have any effect on ${name}.` : 'Checking…'}
+                              </small>
+                            )
+                          })()}
+                        </div>
+                      )}
                       {open === id && partner && HOLDABLE_KINDS.has(item.kind) && (
                         <div className="bag-row__give">
                           <small>{heldNote(id, partner)}</small>
@@ -196,6 +240,7 @@ export default function BagScreen() {
           )}
         </section>
       </main>
+      <EvolveSceneHost />
       <AppTabBar active="pc" />
     </div>
   )

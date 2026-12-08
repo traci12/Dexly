@@ -468,7 +468,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   teach it to your partner). A holdable item, opened, says what it would do for your partner and
   can be **given** to it; tapping an **empty held slot** on the partner's card opens the Bag to
   choose (`#/bag/hold`: just the items it can hold, with Cancel) and giving one goes back to the PC
-  (`canHold` / `heldNote` in `lib/heldNote.js`).
+  (`canHold` / `heldNote` in `lib/heldNote.js`). An **evolution item** (stone, evolution item or Link Cable), opened,
+  says what it does and — if it works on your partner — **Use on Eevee → Flareon**: your partner
+  evolves right there, with the evolution scene (`evolutionWith` / `applyEvolutionItem` in
+  `EvolveItems.jsx`); otherwise "It won't have any effect on …".
 - **Your partner's gender** (♂ / ♀) shows on its box's bar ("Partner ♀ · Lv. 100") and by its name.
 - **App version on the phone's chin** (under the DEXLY wordmark, `PhoneShell.jsx`): `v1.0.N` —
   package.json's major.minor and N, the number of commits (`appVersion` in `vite.config.js`;
