@@ -245,7 +245,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Hoenn's (pixel sprites, enlarged 4× without blurring: Roxanne, Brawly, Wattson, Flannery,
   Norman, Winona, Tate & Liza side by side, Juan — and Champion Steven; Wallace's sprite is
   there too, unused) and Sinnoh's (pixel sprites: Roark, Gardenia, Maylene, Crasher Wake, Fantina,
-  Byron, Candice, Volkner) — on the region
+  Byron, Candice, Volkner) and Unova's (Cilan, Lenora, Burgh, Elesa, Clay, Skyla, Brycen,
+  Drayden; Chili, Cress and Iris are there too, unused) — on the region
   map, the challenge screen and the field; the others use an Ace Trainer sprite for now (a
   leader's picture is used in every region they appear in).
 - **Rotom's "Wait!"** (`components/LeaveNotice.jsx`, `setLeaveGuard` in `hooks/useHashRoute.js`):
