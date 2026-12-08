@@ -320,6 +320,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Water Pulse… Grusha's Icicle Crash). TMs never run out: the **TM Case** on your partner's PC page
   shows which ones it can learn (by TM, tutor or level-up in any game, from PokéAPI); teach one, and
   with 4 moves already, pick one to forget. Your TMs follow from your Badges, so earlier Badges count.
+- **Silhouettes until beaten**: on a region map, a Gym Leader you haven't beaten yet is a silhouette
+  on their card — so is a Noble (the next one a silhouette with a red frenzy glow) and Arceus in the
+  Hall of Origin; once you've beaten (calmed) them they show in full color.
 - **Types in battle**: every Pokémon's types show under its name in the battle boxes — yours (partner
   or team) and the wild Pokémon's or Trainer's, Gym Leader's, Elite Four's, Champion's — and they
   change with it: a Mega Evolution's new types, a Terastallized Pokémon's Tera type (Stellar in a

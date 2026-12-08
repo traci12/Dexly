@@ -473,7 +473,13 @@ export default function RegionMap({
     const won = progress.badges[picked]
     card = (
       <>
-        <TrainerSprite cls={g.look === 'f' ? 'acef' : 'ace'} art={leaderArt(region, g.name)} size={58} />
+        {/* (a silhouette until you've beaten them) */}
+        <TrainerSprite
+          cls={g.look === 'f' ? 'acef' : 'ace'}
+          art={leaderArt(region, g.name)}
+          size={58}
+          className={won ? '' : 'is-silhouette'}
+        />
         <div className="map-card__text">
           <b>{town}</b>
           <span>
@@ -571,7 +577,13 @@ export default function RegionMap({
     const status = nobles.origin ?? null
     card = (
       <>
-        <img className="map-card__noble" src={`${SPRITES}/493.png`} alt="" width="58" height="58" />
+        <img
+          className={`map-card__noble${status ? '' : ' is-silhouette'}`}
+          src={`${SPRITES}/493.png`}
+          alt=""
+          width="58"
+          height="58"
+        />
         <div className="map-card__text">
           <b>Hall of Origin</b>
           <span>✦ Arceus · The Original One</span>
@@ -601,7 +613,13 @@ export default function RegionMap({
     const status = nobles[picked] ?? null
     card = (
       <>
-        <img className="map-card__noble" src={`${SPRITES}/${n.look}.png`} alt="" width="58" height="58" />
+        <img
+          className={`map-card__noble${status ? '' : ' is-silhouette'}`}
+          src={`${SPRITES}/${n.look}.png`}
+          alt=""
+          width="58"
+          height="58"
+        />
         <div className="map-card__text">
           <b>{map.areas[picked][2]}</b>
           <span>

@@ -645,9 +645,9 @@
   filter: brightness(0) opacity(0.45);
 }
 
-/* the next one: frenzied — a red, pulsing glow */
+/* the next one: frenzied — a silhouette with a red, pulsing glow (its colors once it's calmed) */
 .map-pin.is-noble.is-next .map-pin__noble {
-  filter: drop-shadow(0 0 3px #ff3b1f) drop-shadow(0 0 7px #ff7a3d);
+  filter: brightness(0) drop-shadow(0 0 3px #ff3b1f) drop-shadow(0 0 7px #ff7a3d);
   animation: noble-frenzy 0.9s ease-in-out infinite;
 }
 
@@ -733,4 +733,10 @@
   background: conic-gradient(from 30deg, #ff6b6b, #ffd43b, #69db7c, #4dabf7, #b197fc, #ff6b6b);
   color: #fff;
   text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+/* not beaten yet: a silhouette (Gym Leaders, Nobles and Arceus on the region map's cards) */
+.trainer-sprite.is-silhouette,
+.map-card__noble.is-silhouette {
+  filter: brightness(0) opacity(0.8);
 }
