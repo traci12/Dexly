@@ -8,9 +8,9 @@
 //   and Champion battle themes — the same region's sound, but faster and fiercer: a dramatic
 //   intro run (played once), a heroic theme in sequences with a harmony line, 16th-note
 //   arpeggios, driving bass, a tense bridge and drum fills; see leagueSong.
-// - "legendary": "The Legend Awakens", an original theme for battles with legendary and mythical
-//   Pokémon only — heavenly (a choir swelling in D major with a Lydian lift, harp ripples, bells)
-//   and mighty (a brass melody with harmony, timpani, half-time drums, a dark bridge); see
+// - "legendary": "The Legend Awakens", an original battle theme for legendary and mythical Pokémon
+//   only — fast and extreme (184 BPM, D minor) with a choir: "Ah!" stabs, held chords and a
+//   chanting bridge over racing strings, a pounding bass, brass and relentless drums; see
 //   legendarySong.
 // The PC Adventure switches to its region's battle music; everywhere else plays the theme.
 import { getAudioContext } from './audio.js'
@@ -435,49 +435,52 @@ function leagueSong(region, tier) {
 
 // ---------- "The Legend Awakens": legendary and mythical battles ----------
 
-// Chords (MIDI notes) by name, voiced around middle C
+// A real legendary battle theme: fast (184 BPM) and extreme, in D minor with the epic i–VI–VII–V
+// progression — a choir shouting "Ah!" stabs on the accents and holding the chords, racing string
+// sixteenths, a pounding sixteenth bass, a fierce brass lead with runs, a chanting choir bridge over
+// pounding toms, and drums that never let up.
 const LEGEND_CHORDS = {
-  D: [62, 66, 69],
+  Dm: [62, 65, 69],
   Bb: [58, 62, 65],
   C: [60, 64, 67],
-  G: [55, 59, 62],
-  E: [56, 59, 64], // (E major in D: the Lydian lift — the heavenly moment)
   A: [57, 61, 64],
-  Bm: [59, 62, 66],
-  Em: [55, 59, 64],
+  F: [53, 57, 60],
+  Gm: [55, 58, 62],
 }
-// The form, one chord per bar: A (the theme), A again with the choir singing along, B (it soars),
-// a dark bridge (Bb–C, building), and the finale
-const LEGEND_FORM = [
-  ['D', 'Bb', 'C', 'D', 'G', 'E', 'Bb', 'A'],
-  ['D', 'Bb', 'C', 'D', 'G', 'E', 'Bb', 'A'],
-  ['G', 'A', 'Bm', 'D', 'G', 'A', 'D', 'D'],
-  ['Bb', 'C', 'Bb', 'C'],
-  ['D', 'Bb', 'C', 'D'],
+const LEGEND_FORM = {
+  A: ['Dm', 'Bb', 'C', 'A', 'Dm', 'Bb', 'Gm', 'A'],
+  B: ['F', 'C', 'Dm', 'Bb', 'Gm', 'Bb', 'C', 'A'],
+  bridge: ['Dm', 'Dm', 'Bb', 'A'],
+  turn: ['Dm', 'Bb', 'C', 'A'],
+}
+// The melody, bar by bar ("note:eighths", 0.5 = a sixteenth, "-" = rest)
+const LEGEND_A = [
+  'D5:1 F5:1 A5:2 G5:1 F5:1 E5:1 F5:1',
+  'D5:3 A#4:1 D5:2 F5:2',
+  'E5:1 G5:1 C6:2 A#5:1 A5:1 G5:1 A5:1',
+  'A5:4 C#6:2 E6:2',
+  'D6:1.5 C6:0.5 A5:1 F5:1 D5:2 F5:2',
+  'A#5:1.5 A5:0.5 F5:1 D5:1 F5:2 A#5:2',
+  'A#5:1 A5:1 G5:1 A#5:1 D6:2 G6:2',
+  'E6:1 C#6:1 A5:1 E5:1 A5:4',
 ]
-// The brass melody, bar by bar ("note:eighths", "-" = rest)
-const LEGEND_THEME = [
-  'A4:3 D5:1 F#5:4',
-  'F5:3 D5:1 A#4:4',
-  'G5:3 E5:1 C5:2 E5:2',
-  'F#5:6 -:2',
-  'D5:2 G5:2 B5:4',
-  'G#5:2 B5:2 E6:4',
-  'D6:2 C6:1 A#5:1 F5:4',
-  'E5:2 A5:2 C#6:2 E6:2',
+const LEGEND_B = [
+  'A5:3 C6:1 F6:4',
+  'E6:3 D6:1 C6:2 G5:2',
+  'A5:3 D6:1 F6:4',
+  'F6:2 E6:1 D6:1 A#5:4',
+  'D6:2 A#5:2 G5:2 A#5:2',
+  'D6:2 F6:2 A#6:4',
+  'G6:2 E6:2 C6:2 E6:2',
+  'C#6:2 E6:2 A6:4',
 ]
-const LEGEND_SOAR = [
-  'B5:4 A5:2 G5:2',
-  'C#6:4 B5:2 A5:2',
-  'D6:4 F#6:4',
-  'E6:2 D6:2 A5:4',
-  'B5:3 C#6:1 D6:4',
-  'E6:3 F#6:1 G6:4',
-  'F#6:8',
-  'A6:4 -:4',
+const LEGEND_CHANT = ['D5:2 D5:2 F5:2 E5:2', 'D5:2 C5:2 A4:4', 'A#4:2 D5:2 F5:2 A#5:2', 'A5:4 C#6:4']
+const LEGEND_RUN = [
+  'D5:0.5 E5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 C6:0.5 D6:0.5 E6:0.5 F6:0.5 E6:0.5 D6:0.5 C6:0.5 A#5:0.5 A5:0.5 G5:0.5',
+  'F5:0.5 G5:0.5 A5:0.5 A#5:0.5 D6:1 A#5:1 F6:2 D6:2',
+  'E5:0.5 F5:0.5 G5:0.5 A5:0.5 A#5:0.5 C6:0.5 D6:0.5 E6:0.5 G6:2 E6:2',
+  'C#6:1 E6:1 A6:1 G6:1 F6:1 E6:1 D6:1 C#6:1',
 ]
-const LEGEND_BRIDGE = ['D5:1 D5:1 F5:2 D5:1 D5:1 A#5:2', 'E5:1 E5:1 G5:2 E5:1 E5:1 C6:2', 'D5:1 D5:1 F5:2 A#5:2 D6:2', 'E5:2 G5:2 C6:2 E6:2']
-const LEGEND_FINALE = ['A5:3 D6:1 F#6:4', 'F6:3 D6:1 A#5:4', 'G6:3 E6:1 C6:2 E6:2', 'D6:8']
 
 function legendarySong() {
   const BAR = 8
@@ -494,67 +497,84 @@ function legendarySong() {
     })
   }
 
-  // ---- the intro: a timpani roll swelling under the choir, then bells cascade and the horns call
-  for (let i = 0; i < 16; i++) events.push({ part: 'timp', t: i * 0.5, f: hz(38), soft: i < 10 })
-  LEGEND_CHORDS.D.forEach((m) => events.push({ part: 'choir', t: 0, len: 8, f: hz(m) }))
-  events.push({ part: 'choir', t: 0, len: 8, f: hz(68) }) // (G#: the Lydian shimmer)
-  ;[86, 81, 78, 74, 69, 66, 62, 57].forEach((m, i) => events.push({ part: 'bell', t: BAR + i * 0.5, len: 3, f: hz(m) }))
-  melody(['A4:1 D5:1 A5:2 D6:4'], 1)
-  events.push({ part: 'crash', t: BAR }, { part: 'timp', t: BAR, f: hz(38) }, { part: 'timp', t: BAR + 4, f: hz(45) })
+  // ---- the intro: the choir swells on D minor over a timpani roll and a rising string run, then
+  // four huge hits (choir "Ah!" + brass + timpani) and a snare roll
+  for (let i = 0; i < 16; i++) {
+    events.push({ part: 'timp', t: i * 0.5, f: hz(38), soft: i < 10 })
+    events.push({ part: 'strings', t: i * 0.5, len: 0.5, f: hz(50 + [0, 3, 7, 10, 12, 15, 19, 22][i % 8] + (i >= 8 ? 12 : 0)) })
+  }
+  LEGEND_CHORDS.Dm.forEach((m) => events.push({ part: 'choir', t: 0, len: 8, f: hz(m) }))
+  ;[0, 1.5, 3, 4.5].forEach((t) => {
+    LEGEND_CHORDS.A.forEach((m) => events.push({ part: 'choirStab', t: BAR + t, len: 1, f: hz(m + 12) }))
+    events.push({ part: 'horn', t: BAR + t, len: 1, f: hz(69) }, { part: 'timp', t: BAR + t, f: hz(45) }, { part: 'kick', t: BAR + t })
+  })
+  for (let i = 0; i < 6; i++) events.push({ part: 'snare', t: BAR + 5 + i * 0.5, soft: i < 2 })
+  events.push({ part: 'crash', t: BAR })
 
-  // ---- the body
-  const body = LEGEND_FORM.flat()
+  // ---- the body: A, A (the choir doubles the lead), B (it soars), the chanting bridge, the run
+  const body = [...LEGEND_FORM.A, ...LEGEND_FORM.A, ...LEGEND_FORM.B, ...LEGEND_FORM.bridge, ...LEGEND_FORM.turn]
   const start = (b) => (INTRO + b) * BAR
-  melody(LEGEND_THEME, INTRO)
-  melody(LEGEND_THEME, INTRO + 8)
-  melody(LEGEND_THEME, INTRO + 8, 'choirLead') // (the choir sings the theme the second time)
-  melody(LEGEND_SOAR, INTRO + 16)
-  melody(LEGEND_BRIDGE, INTRO + 24)
-  melody(LEGEND_FINALE, INTRO + 28)
-  melody(LEGEND_FINALE, INTRO + 28, 'choirLead')
+  melody(LEGEND_A, INTRO)
+  melody(LEGEND_A, INTRO + 8)
+  melody(LEGEND_A, INTRO + 8, 'choirLead')
+  melody(LEGEND_B, INTRO + 16)
+  melody(LEGEND_B, INTRO + 16, 'choirLead')
+  melody(LEGEND_CHANT, INTRO + 24, 'choirLead')
+  melody(LEGEND_RUN, INTRO + 28)
 
   body.forEach((name, b) => {
     const chord = LEGEND_CHORDS[name]
     const t0 = start(b)
+    const soaring = b >= 16 && b < 24
     const bridge = b >= 24 && b < 28
-    const finale = b >= 28
-    // the choir holds each chord all bar long (an octave apart for the finale)
-    chord.forEach((m) => events.push({ part: 'choir', t: t0, len: BAR, f: hz(m) }))
-    if (finale || b >= 16) events.push({ part: 'choir', t: t0, len: BAR, f: hz(chord[0] + 12) })
-    // a second horn: the chord's top note, held — harmony under the melody
-    if (b >= 8) events.push({ part: 'horn2', t: t0, len: 4, f: hz(chord[2]) }, { part: 'horn2', t: t0 + 4, len: 4, f: hz(chord[1] + (chord[1] < 62 ? 12 : 0)) })
-    // low strings: the root, pulsing
     const root = chord[0] - 24
-    for (let i = 0; i < BAR; i += bridge ? 1 : 2) events.push({ part: 'bass', t: t0 + i, len: bridge ? 1 : 2, f: hz(root) })
-    // the harp: rising sixteenths over the chord (heavenly) — not in the dark bridge
+    // the choir: "Ah!" stabs on 1 and the "and" of 2 — and holding the chord in B and the bridge
+    if (soaring || bridge) chord.forEach((m) => events.push({ part: 'choir', t: t0, len: BAR, f: hz(m) }))
+    if (!bridge) [0, 3].forEach((t) => chord.forEach((m) => events.push({ part: 'choirStab', t: t0 + t, len: 1, f: hz(m + 12) })))
+    // the second horn: the chord's top note, punching with the stabs
+    if (b >= 8 && !bridge) events.push({ part: 'horn2', t: t0, len: 3, f: hz(chord[2]) }, { part: 'horn2', t: t0 + 3, len: 5, f: hz(chord[1]) })
+    // pounding sixteenth bass (root, root, octave, root…); the bridge hammers the root
+    for (let i = 0; i < 16; i++) {
+      const up = !bridge && (i % 4 === 2 || i === 15)
+      events.push({ part: 'bass', t: t0 + i * 0.5, len: 0.5, f: hz(root + (up ? 12 : 0)) })
+    }
+    // racing strings: sixteenths up and down the chord, high
     if (!bridge) {
-      const tones = [chord[0], chord[1], chord[2], chord[0] + 12, chord[1] + 12, chord[2] + 12, chord[0] + 24, chord[2] + 12]
-      for (let i = 0; i < 16; i++) events.push({ part: 'harp', t: t0 + i * 0.5, len: 1, f: hz(tones[i % 8] + 12) })
+      const tones = [chord[0], chord[1], chord[2], chord[0] + 12, chord[2], chord[1], chord[0] + 12, chord[2] + 12]
+      for (let i = 0; i < 16; i++) events.push({ part: 'strings', t: t0 + i * 0.5, len: 0.5, f: hz(tones[i % 8] + 12) })
     }
-    // bells on the downbeat of each phrase
-    if (b % 4 === 0) events.push({ part: 'bell', t: t0, len: 4, f: hz(chord[0] + 36) })
-    // drums: half time and mighty — timpani on 1 and 3 (the root and the fifth), kick and snare
-    events.push({ part: 'timp', t: t0, f: hz(root + 12) }, { part: 'timp', t: t0 + 4, f: hz(root + 19) })
-    events.push({ part: 'kick', t: t0 })
-    if (!bridge) events.push({ part: 'snare', t: t0 + 4 })
-    if (bridge) {
-      // the bridge pounds: timpani on every beat, a roll into the finale
-      for (let i = 2; i < BAR; i += 2) events.push({ part: 'timp', t: t0 + i, f: hz(root + 12), soft: i !== 4 })
-      if (b === 27) for (let i = 0; i < 8; i++) events.push({ part: 'timp', t: t0 + 4 + i * 0.5, f: hz(root + 12), soft: i < 4 })
+    // timpani on the downbeat (the bridge: every beat)
+    events.push({ part: 'timp', t: t0, f: hz(root + 12) })
+    if (bridge) for (let i = 2; i < BAR; i += 2) events.push({ part: 'timp', t: t0 + i, f: hz(root + 12), soft: i !== 4 })
+    // drums: kick on every beat (double at the end of the bar), snare backbeat, sixteenth hats —
+    // the bridge is all toms; a fill every 4 bars; a crash on every phrase
+    const fill = b % 4 === 3
+    for (let i = 0; i < BAR; i++) {
+      const t = t0 + i
+      if (bridge) {
+        events.push({ part: 'tom', t, soft: i % 2 === 1 })
+        if (i % 2 === 0) events.push({ part: 'kick', t })
+        continue
+      }
+      if (fill && i >= 6) {
+        for (let k = 0; k < 4; k++) events.push({ part: k % 2 ? 'tom' : 'snare', t: t0 + 6 + k * 0.5 })
+        break
+      }
+      if (i % 2 === 0 || i === 7) events.push({ part: 'kick', t })
+      if (i === 2 || i === 6) events.push({ part: 'snare', t })
+      events.push({ part: 'hat', t }, { part: 'hat', t: t + 0.5, soft: true })
     }
-    if (b % 4 === 3 && !bridge) events.push({ part: 'tom', t: t0 + 6 }, { part: 'tom', t: t0 + 7 }, { part: 'tom', t: t0 + 7.5 })
-    if (b % 8 === 0 || b === 28) events.push({ part: 'crash', t: t0 })
-    events.push({ part: 'hat', t: t0 + 2, soft: true }, { part: 'hat', t: t0 + 6, soft: true })
+    if (b % 4 === 0) events.push({ part: 'crash', t: t0 })
   })
 
   return {
-    bpm: 120,
+    bpm: 184,
     loop: (INTRO + body.length) * BAR,
     loopStart: INTRO * BAR, // (the intro plays once)
     events: events.sort((a, b) => a.t - b.t),
     voice: {
       lead: { wave: 'triangle', gain: 0.1 },
-      bass: { type: 'triangle', gain: 0.26 },
+      bass: { type: 'sawtooth', gain: 0.12 },
       arp: { type: 'square', gain: 0.02 },
     },
   }
@@ -665,16 +685,25 @@ function makeInstruments(ctx, out, voice) {
     crash: (when) => hiss(when, 0.8, { filter: 'highpass', frequency: 5000, gain: 0.06 }),
     // the legendary theme's instruments: a choir (detuned, slow to swell), horns, timpani, a harp
     choir: (when, f, dur) => {
-      for (const cents of [-9, 0, 9])
-        tone(when, f, dur, { type: cents ? 'sawtooth' : 'triangle', gain: cents ? 0.007 : 0.02, filter: 1400, attack: 0.35, vibrato: 0.004, detune: cents })
+      for (const cents of [-10, 0, 10])
+        tone(when, f, dur, { type: cents ? 'sawtooth' : 'triangle', gain: cents ? 0.008 : 0.022, filter: 1500, attack: 0.18, vibrato: 0.005, detune: cents })
     },
-    choirLead: (when, f, dur) => tone(when, f, dur * 0.95, { type: 'triangle', gain: 0.05, attack: 0.12, vibrato: 0.008 }),
+    // a choir shouting "Ah!": quick to swell, quick to stop
+    choirStab: (when, f, dur) => {
+      for (const cents of [-12, 0, 12])
+        tone(when, f, dur * 0.7, { type: cents ? 'sawtooth' : 'triangle', gain: cents ? 0.011 : 0.03, filter: 1800, attack: 0.03, vibrato: 0.004, detune: cents })
+    },
+    choirLead: (when, f, dur) => {
+      tone(when, f, dur * 0.95, { type: 'triangle', gain: 0.045, attack: 0.05, vibrato: 0.008 })
+      tone(when, f, dur * 0.95, { type: 'sawtooth', gain: 0.008, filter: 1500, attack: 0.05, detune: 8 })
+    },
     horn: (when, f, dur) => {
-      tone(when, f, dur * 0.94, { type: 'sawtooth', gain: 0.06, filter: 1600, attack: 0.05, vibrato: 0.005 })
-      tone(when, f / 2, dur * 0.94, { type: 'triangle', gain: 0.05, attack: 0.05 })
+      tone(when, f, dur * 0.9, { type: 'sawtooth', gain: 0.078, filter: 2200, attack: 0.02, vibrato: 0.004 })
+      tone(when, f / 2, dur * 0.9, { type: 'square', gain: 0.022, filter: 1400, attack: 0.02 })
     },
+    strings: (when, f, dur) => tone(when, f, dur * 0.8, { type: 'sawtooth', gain: 0.014, filter: 3200 }),
     horn2: (when, f, dur) => tone(when, f, dur * 0.9, { type: 'sawtooth', gain: 0.028, filter: 1200, attack: 0.08 }),
-    timp: (when, f, _d, soft) => drum(when, (f ?? 80) * 1.15, f ?? 80, 0.7, soft ? 0.16 : 0.32),
+    timp: (when, f, _d, soft) => drum(when, (f ?? 80) * 1.15, f ?? 80, 0.6, soft ? 0.12 : 0.2),
     harp: (when, f, dur) => tone(when, f, Math.min(dur, 0.35), { type: 'sine', gain: 0.03 }),
   }
 }

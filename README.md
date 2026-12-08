@@ -331,16 +331,16 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Ball, Calm Mind, Recover). Beat it and it's exhausted — but no ordinary ball can hold it: Rotom
   gives you a **Master Ball**, the only ball that works. You catch the original Mewtwo (the armor is
   only for the battle); lose and try again; once it's caught the Hideout is quiet.
-- **"The Legend Awakens"** (`legendarySong` / `setLegendaryMusic` in `lib/music.js`): an original theme
-  for battles with legendary and mythical Pokémon only — Arceus in the Hall of Origin, Ho-Oh and
-  Lugia's trials, Team Rocket's Mewtwo, the roaming birds and beasts, and their catches (not the
-  Nobles). Heavenly and mighty: an intro played once (a timpani roll swelling under the choir, a
-  cascade of bells, a horn call), then a brass melody in D major with a Lydian lift (an E-major chord
-  that glows), a synth choir that swells on every chord and sings the theme the second time round,
-  a harp rippling upward in sixteenths, bells on each phrase, half-time drums with timpani on the
-  root and fifth, a dark Bb–C bridge where the timpani pound and roll — and a finale that soars an
-  octave up. New instruments for it: choir, horn, timpani, harp. Back to the region's battle music
-  once the battle (or the catch) is over.
+- **"The Legend Awakens"** (`legendarySong` / `setLegendaryMusic` in `lib/music.js`): an original battle
+  theme for legendary and mythical Pokémon only — Arceus in the Hall of Origin, Ho-Oh and Lugia's
+  trials, Team Rocket's Mewtwo, the roaming birds and beasts, and their catches (not the Nobles).
+  Fast and extreme, with a choir: 184 BPM in D minor on the epic i–VI–VII–V progression; an intro
+  played once (the choir swells over a timpani roll and a rising string run, then four huge "Ah!"
+  hits and a snare roll); a fierce brass lead with sixteenth runs, the choir shouting "Ah!" stabs on
+  the accents and doubling the lead the second time round, racing string sixteenths, a pounding
+  sixteenth bass, kick on every beat with fills and crashes; a soaring B section where the choir
+  holds every chord; a bridge where the choir chants over pounding toms and timpani; and a sixteenth
+  run back into the theme. Back to the region's battle music once the battle (or the catch) is over.
 - **Roaming legendaries** (`lib/roamers.js`): once you've caught Lugia, its guardians Articuno,
   Zapdos and Moltres roam **Kanto**; once you've caught Ho-Oh, Raikou, Entei and Suicune roam
   **Johto**. Each scan there has an 8% chance the DexNav picks one up (✦ Roaming legendary), a little
