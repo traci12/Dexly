@@ -696,7 +696,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   256 × 216). There's no neutral look any more: if your gender isn't male or female (never set, or
   the old neutral one) the pop-up asks again — just your gender, your name shown locked. **Your name
   is set once and can't be changed.** Your gender can be changed only on the **Trainer Card** (tap
-  your name), never in the Adventure; the Trainer Card shows you full length, in your artwork. Before a battle — exploring, scanning, a wild Pokémon or a
+  your name), never in the Adventure; the Trainer Card shows your artwork, zoomed in on the top half (still, no animation). Before a battle — exploring, scanning, a wild Pokémon or a
   Trainer in sight — **you** stand on your platform (the throw's first frame, breathing) with a box
   showing your name and your team's Poké Balls instead of your Pokémon's name and HP; your Pokémon
   only appears when you send it out. Trainers say they want to battle you by name, and the line-up

@@ -134,14 +134,9 @@ export default function TrainerScreen() {
         <section className="trainer-card" aria-label="Trainer card">
           <span className="trainer-card__label">Trainer Card</span>
           <span className="trainer-card__id">ID No. {trainerId(name, stats.since)}</span>
-          <img
-            key={me.gender || 'none'}
-            className="trainer-card__me"
-            src={trainerArt(me.gender)}
-            alt=""
-            draggable="false"
-            aria-hidden="true"
-          />
+          <span className="trainer-card__me" aria-hidden="true">
+            <img key={me.gender || 'none'} src={trainerArt(me.gender)} alt="" draggable="false" />
+          </span>
           <div className="trainer-card__info">
             {name ? (
               <button

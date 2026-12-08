@@ -2,7 +2,7 @@
 .trainer-card {
   position: relative;
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 108px minmax(0, 1fr);
   align-items: end;
   min-height: 196px;
   padding: 40px 14px 14px 0;
@@ -39,28 +39,22 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* you (your artwork, full length), breathing */
+/* you: your artwork, zoomed in on the top half (head to waist), standing still */
 .trainer-card__me {
-  align-self: end;
-  justify-self: center;
-  width: 100%;
-  height: 196px;
-  margin: 0 0 -8px 6px;
-  object-fit: contain;
-  object-position: 50% 100%;
-  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.18));
-  transform-origin: 50% 100%;
-  animation: trainer-card-breathe 2.4s ease-in-out infinite;
+  position: relative;
+  align-self: stretch;
+  margin: -40px 0 -14px; /* (the card's full height: clear of its padding) */
+  overflow: hidden;
 }
 
-@keyframes trainer-card-breathe {
-  0%,
-  100% {
-    transform: scaleY(1) translateY(0);
-  }
-  50% {
-    transform: scaleY(1.035) translateY(-1px);
-  }
+.trainer-card__me img {
+  position: absolute;
+  top: 38px;
+  left: 50%;
+  width: 150px;
+  height: auto;
+  transform: translateX(-48%);
+  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.18));
 }
 
 .trainer-card__info {
