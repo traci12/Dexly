@@ -49,6 +49,7 @@ import {
   plateTypeOf,
   withJudgment,
 } from '../../lib/origin.js'
+import { isRoamKey, makeRoamer, ROAM_CHANCE, ROAM_HP, ROAMERS, roamersIn } from '../../lib/roamers.js'
 import { makeTrial, makeTrialWild, TRIAL_FINAL_HP, TRIAL_PRIZE, TRIALS, trialsIn, trialsOpen } from '../../lib/trials.js'
 import { recordLeaderWin } from '../../lib/leaderDex.js'
 import { leaderLine } from '../../lib/leaderQuotes.js'
@@ -266,6 +267,10 @@ function PartyBalls({ party }) {
   )
 }
 
+// which region a roaming legendary's key ('roam-144') belongs to
+const roamRegion = (key) =>
+  Object.entries(ROAMERS).find(([, r]) => r.species.includes(Number(key.slice(5))))?.[0] ?? null
+
 // A Pokémon's types under its name in battle (Stellar: the Stellar Tera type's rainbow)
 function TypeChips({ types }) {
   return (
@@ -475,7 +480,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const nobles = useNobles() // Hisui's Noble Pokémon: calmed / caught
   // a calmed Noble (or Arceus) waiting to be caught
   // (here: Hisui's Nobles and Arceus; a legendary trial in its own region)
-  const calmedTrial = trialsIn(region).find((id) => nobles[id] === 'calmed') ?? null
+  const calmedTrial =
+    trialsIn(region).find((id) => nobles[id] === 'calmed') ??
+    Object.keys(nobles).find((key) => isRoamKey(key) && nobles[key] === 'calmed' && roamRegion(key) === region) ??
+    null
   const calmedNoble = calmedTrial
     ? calmedTrial
     : region !== 'hisui'
@@ -766,7 +774,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     // pseudo-legendaries only turn up once you've become this region's Champion (Hisui: once all
     // five Nobles are calmed)
     const pseudoOpen = region === 'hisui' ? originOpen(nobles) : Boolean(progressOf(league, region).champion)
-    const found = scanForPokemon({ region, partner, items, dexStats, chart, time: daytime, pseudoOpen })
+    // a roaming legendary (Kanto's birds, Johto's beasts — once you've caught Lugia / Ho-Oh), now and then
+    const roaming = roamersIn(region, nobles).filter((id) => !nobles[`roam-${id}`])
+    const found =
+      roaming.length && roll() < ROAM_CHANCE
+        ? makeRoamer(roaming[Math.floor(roll() * roaming.length)], partner.level, items, dexStats)
+        : scanForPokemon({ region, partner, items, dexStats, chart, time: daytime, pseudoOpen })
     const spot = () => ({ x: 12 + Math.round(roll() * 76), y: 24 + Math.round(roll() * 60) })
     const pool = encounterPool(region, partner, items, dexStats, daytime, pseudoOpen).filter((item) => item.id !== found?.item.id)
     const critters = Array.from({ length: Math.min(4, pool.length) }, () => {
@@ -834,7 +847,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           : found.activeTime === 'day'
             ? ' It only comes out during the day!'
             : ''
-      if (found.rarity === 'legendary') {
+      if (found.roaming) {
+        buzzPhone([80, 60, 80, 60, 300])
+        say(
+          `KZZZT!! My radar is going wild! The roaming ${wildName}, Lv. ${found.level}! No ball will work until you beat it — battle it, and then any ball will catch it! Don't let it get away!`,
+        )
+      } else if (found.rarity === 'legendary') {
         buzzPhone([80, 60, 80, 60, 160])
         say(`KZZZT! My radar is going wild! A legendary ${wildName}, Lv. ${found.level}, appeared!`)
       } else if (found.rarity === 'pseudo') {
@@ -977,7 +995,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         ? makeArceusWild(items, dexStats)
         : TRIALS[index]
           ? makeTrialWild(index, items, dexStats)
-          : makeNoble(index, items, dexStats)
+          : isRoamKey(index)
+            ? makeRoamer(Number(index.slice(5)), partner.level, items, dexStats)
+            : makeNoble(index, items, dexStats)
     if (!noble || nobles[index] !== 'calmed') return
     setTrainer(null)
     setNearby([])
@@ -1031,7 +1051,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         say(
           `Gotcha! ARCEUS was caught! It's been sent to your PC Box. …Bzzt! And Rotom found all ${PLATES.length} of its Plates! Give Arceus one to hold — in battle it takes that Plate's type. KZZZT!`,
         )
-      } else if (TRIALS[noble.noble]) say(`Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
+      } else if (TRIALS[noble.noble] || isRoamKey(noble.noble)) say(`Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
       else say(`Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
     }, 3200)
   }
@@ -1398,9 +1418,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       chart,
       mods,
     })
-    // a frenzied Noble: twice the HP
+    // a frenzied Noble: twice the HP (a roaming legendary: half again)
     if (wild.noble !== undefined) {
-      start.foe.maxHp *= NOBLE_HP
+      start.foe.maxHp = Math.round(start.foe.maxHp * (wild.roaming ? ROAM_HP : NOBLE_HP))
       start.foe.hp = start.foe.maxHp
     }
     setFight(start)
@@ -1846,11 +1866,15 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       receive({ money: prize }, null, 'prize')
       bumpStat('wildWins')
       bumpStat('foesDefeated')
-      if (wild.noble !== undefined) {
+      if (wild.roaming) {
+        // a roaming legendary beaten: it's worn out — catch it now (any ball)
+        calmNoble(wild.noble)
+        say(`${name} beat the roaming ${wildName}! You got ${formatMoney(prize)}! It's worn out and can't run — tap "Catch ${wildName}!" and throw any ball! KZZT!`)
+      } else if (wild.noble !== undefined) {
         // a Noble calmed: it's yours to catch now (any ball), and it won't battle you again
         calmNoble(wild.noble)
         // the last of the five: a new place on the map
-        if (NOBLES.every((_, i) => i === wild.noble || nobles[i]))
+        if (typeof wild.noble === 'number' && NOBLES.every((_, i) => i === wild.noble || nobles[i]))
           later(() => {
             buzzPhone([60, 40, 60, 40, 300])
             sfxEncounter('legendary')
@@ -1885,7 +1909,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         say(`${name} gained ${exp} EXP.${grew} Chansey will take care of it — rest for ${clock(seconds)}. Zzt.`)
       } else
         say(
-          `${name} gained ${exp} EXP.${grew}${wild.noble !== undefined ? ` The Noble ${wildName} is calm now — tap "Catch ${wildName}!" and throw any ball!` : ''}`,
+          `${name} gained ${exp} EXP.${grew}${wild.roaming ? ` ${wildName} is worn out — tap "Catch ${wildName}!" and throw any ball!` : wild.noble !== undefined ? ` The Noble ${wildName} is calm now — tap "Catch ${wildName}!" and throw any ball!` : ''}`,
         )
       if (gained.levelsGained) later(sfxLevelUp, 950)
 
@@ -2165,6 +2189,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                       ? '✦ The Original One · calm'
                       : TRIALS[wild.noble]
                         ? `✦ ${TRIALS[wild.noble].title} · calm`
+                        : wild.roaming
+                          ? wild.calmed
+                            ? '✦ Roaming · worn out'
+                            : '✦ Roaming legendary'
                         : wild.calmed
                           ? '♛ Noble · calm'
                           : '♛ Noble · frenzied'}
@@ -2411,7 +2439,11 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               {fight?.trainer ? (
                 <p className="battle-bag__empty">You can’t catch a Trainer’s Pokémon! Zzt.</p>
               ) : wild?.noble !== undefined ? (
-                <p className="battle-bag__empty">It’s in a frenzy — no ball will work! Beat it to calm it down. Zzt!</p>
+                <p className="battle-bag__empty">
+                  {wild.roaming
+                    ? 'It’s too strong — no ball will work! Beat it first. Zzt!'
+                    : 'It’s in a frenzy — no ball will work! Beat it to calm it down. Zzt!'}
+                </p>
               ) : wild && ownsSpecies(wild.item.id, wild.form) ? (
                 <p className="battle-bag__empty">{wild.name} is already in your PC Box — one of each! Zzt.</p>
               ) : (
@@ -2708,7 +2740,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           ) : phase === 'found' ? (
             <>
               <button type="button" className="adventure__go" onClick={battle} data-sfx="off">
-                {wild?.noble !== undefined ? 'Calm it down!' : 'Battle!'}
+                {wild?.noble !== undefined && !wild.roaming ? 'Calm it down!' : 'Battle!'}
               </button>
               <button type="button" className="adventure__run" onClick={run}>
                 Run
@@ -2722,6 +2754,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   ? '✦ Catch Arceus!'
                   : TRIALS[calmedNoble]
                     ? `✦ Catch ${TRIALS[calmedNoble].name}!`
+                    : isRoamKey(calmedNoble)
+                      ? `✦ Catch ${makeRoamer(Number(calmedNoble.slice(5)), partner.level, items, dexStats).name}!`
                   : `♛ Catch ${makeNoble(calmedNoble, items, dexStats)?.name ?? NOBLES[calmedNoble].name}!`}
               </button>
             )}

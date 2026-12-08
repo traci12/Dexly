@@ -322,6 +322,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   HP (Sacred Fire, Brave Bird, Earthquake, Recover / Aeroblast, Psychic, Calm Mind, Recover). Lose and
   try again; win and it calms down — any ball catches it, 100%. One time only: once caught, that
   place is quiet. (The guardians can't be caught.)
+- **Roaming legendaries** (`lib/roamers.js`): once you've caught Lugia, its guardians Articuno,
+  Zapdos and Moltres roam **Kanto**; once you've caught Ho-Oh, Raikou, Entei and Suicune roam
+  **Johto**. Each scan there has an 8% chance the DexNav picks one up (✦ Roaming legendary), a little
+  above your partner's level (Lv. 50–85) with half again its HP. No ball works until you beat it —
+  then it's worn out and any ball catches it, 100% (tap ✦ Catch, even later). Run or lose and it
+  keeps roaming; once caught, it's gone from the wild.
 - **TMs** (`lib/tms.js`, `screens/PC/TmCase.jsx`): the first time you beat a Gym Leader (or Trial
   Captain), you get their TM with the Badge — 74 in all, one per leader (Brock's Rock Tomb, Misty's
   Water Pulse… Grusha's Icicle Crash). TMs never run out: the **TM Case** on your partner's PC page
