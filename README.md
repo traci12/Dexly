@@ -226,7 +226,13 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Shards…). Win for a big prize and the Badge (it spins onto the field). With all 8, **Enter!** the
   **Pokémon League**: the **Elite Four** one after another (Galar: the Champion Cup), then the
   **Champion** (Blue, Lance, Steven, Cynthia, Alder, Diantha, Kukui, Leon, Geeta) — lose and the
-  League challenge starts over. Beat the Champion to become Champion of that region (👑) and put
+  League challenge starts over. **No healing in the League** (`teamCondition` / `carryOver` in
+  `lib/battle.js`): your team's HP, who fainted and status conditions carry from one League battle
+  to the next (saved with your progress, so you can stop between battles); the challenge screen
+  shows each member's HP; it all heals when you lose or become Champion. **Hoenn's surprise:**
+  right after you beat Steven, **Wallace** appears and challenges you on the spot — a second
+  Champion (Wailord, Tentacruel, Ludicolo, Whiscash, Gyarados, Milotic; a few levels higher), with
+  your team as Steven left it; you're Hoenn's Champion only after beating both. Beat the Champion to become Champion of that region (👑) and put
   your team in the Hall of Fame — and every Pokémon on your team gets that region's **Champion
   Ribbon** (`lib/ribbons.js`, `components/RibbonIcon.jsx`: Kanto, Johto, Hoenn, Sinnoh, Unova,
   Kalos, Alola, Galar and Paldea Champion Ribbons, each in its region's colors; placeholder art).

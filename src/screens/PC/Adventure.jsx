@@ -18,12 +18,14 @@ import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { championRibbon } from '../../lib/ribbons.js'
 import {
   advanceElite,
+  championsOf,
   crownChampion,
   earnBadge,
   leagueOf,
   leaguePrize,
   leaderOf,
   makeLeader,
+  progressOf,
   resetElite,
   useLeague,
 } from '../../lib/league.js'
@@ -31,7 +33,7 @@ import { makeTrainer, trainerPrize } from '../../lib/trainers.js'
 import { memberOwned } from '../../lib/team.js'
 import useTeam from '../../hooks/useTeam.js'
 import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
-import { ableIn, battleExp, createBattle, effectiveness, enterBattle, hpPct, maxZMove, PLUS_BOOST, resolveTurn, teraShift, zCrystalOf } from '../../lib/battle.js'
+import { ableIn, battleExp, carryOver, createBattle, effectiveness, enterBattle, hpPct, maxZMove, PLUS_BOOST, resolveTurn, teamCondition, teraShift, zCrystalOf } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
@@ -792,7 +794,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   })()
 
   // A Trainer wants to battle: get ready (you can change your team first)
-  const meetTrainer = (t) => {
+  const meetTrainer = (t, line = null) => {
     if (resting) return
     setTrainer(t)
     setWild(null)
@@ -803,13 +805,14 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     sfxEncounter('pseudo')
     buzzPhone([50, 40, 50])
     say(
-      t.league
+      line ??
+      (t.league
         ? t.league.kind === 'gym'
           ? `Bzzt! ${t.name} accepts your challenge, ${trainerName}! ${t.team.length} Pokémon — win the ${t.league.badge}! Zzt!`
           : t.league.kind === 'champion'
             ? `Bzzt! The Champion, ${t.name.replace(/^Champion /, '')}, is waiting! Beat them and become the Champion! KZZZT!`
             : `Bzzt! ${t.name} of the Pokémon League awaits! ${t.team.length} Pokémon. Zzt!`
-        : `Bzzt! ${t.name} wants to battle you, ${trainerName}! They have ${t.team.length} Pokémon. Win and the prize money is huge! Zzt!`,
+        : `Bzzt! ${t.name} wants to battle you, ${trainerName}! They have ${t.team.length} Pokémon. Win and the prize money is huge! Zzt!`),
     )
   }
 
@@ -899,7 +902,11 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     )
     const specs = myTeam.map((p, i) => specFor(p, loaded[i]))
     const foes = await Promise.all(t.team.map((m) => trainerSpec(m, t.ball ?? TRAINER_BALL[t.cls])))
-    const start = createBattle({ team: specs, trainer: { ...t, team: foes }, chart, mods })
+    const created = createBattle({ team: specs, trainer: { ...t, team: foes }, chart, mods })
+    // the Pokémon League: no healing between its battles — your team as the last one left it
+    const leagueRun = t.league && t.league.kind !== 'gym'
+    const start = leagueRun ? carryOver(created, progressOf(league, t.league.region).team) : created
+    const lead = specs[start.myIndex]
     setFight(start)
     setMegaArmed(null)
     setZArmed(false)
@@ -915,12 +922,13 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setWildLook(null)
     setWildGiant(false)
     setWildTera(null)
-    setHp({ partner: 100, wild: 100 })
-    activeRef.current = specs[0].display
-    setShown(specs[0].display)
-    throwOut(specs[0].display.ball, specs[0].display.shiny)
+    setHp({ partner: hpPct(start.me), wild: 100 })
+    setCond({ partner: start.me.status ?? null, wild: null })
+    activeRef.current = lead.display
+    setShown(lead.display)
+    throwOut(lead.display.ball, lead.display.shiny)
     setWild(foes[0].display)
-    say(`${t.name} sent out ${foes[0].name}! Go, ${specs[0].name}!`)
+    say(`${t.name} sent out ${foes[0].name}! Go, ${lead.name}!`)
     later(() => playPokemonCry({ id: foes[0].display.speciesId, form: foes[0].display.form }), 400)
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     const shifted = teraShift(start)
@@ -934,7 +942,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     }
     later(() => {
       setActing(false)
-      say(`What will ${specs[0].name} do?`)
+      say(`What will ${lead.name} do?`)
     }, at)
   }
 
@@ -963,9 +971,11 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       bumpStat('prizeMoney', prize)
       buzzPhone([60, 40, 60, 40, 200])
       // your partner fainted in it: it rests with Chansey before you can explore again
-      const partnerDown = final?.myParty?.some((f) => f.display?.uid === partner.uid && f.hp <= 0)
+      // (in the League your team carries on as it is instead)
+      const leagueRun = t.league && t.league.kind !== 'gym'
+      const partnerDown = !leagueRun && final?.myParty?.some((f) => f.display?.uid === partner.uid && f.hp <= 0)
       const rest = partnerDown ? ` ${name} fainted, though — Chansey will take care of it: rest for ${clock(startRest())}.` : ''
-      const leagueLine = t.league ? leagueWin(t) : ''
+      const leagueLine = t.league ? leagueWin(t, final) : ''
       say(`${trainerName} defeated ${t.name}! You got ${formatMoney(prize)} for winning!${leagueLine}${rest} KZZZT!`)
     } else {
       setPhase('lost')
@@ -986,7 +996,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   }
 
   // A Gym Leader, the Elite Four or the Champion beaten: a Badge, the next League battle, the crown
-  const leagueWin = (t) => {
+  const leagueWin = (t, final) => {
     const { region: where, kind, index, type, badge } = t.league
     if (kind === 'gym') {
       earnBadge(where, index)
@@ -997,10 +1007,24 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       return ` You got the ${badge}!`
     }
     if (kind === 'elite') {
-      advanceElite(where)
+      advanceElite(where, final ? teamCondition(final) : null)
       bumpStat('eliteWins')
       const next = index + 1 < 4 ? leaderOf(where, 'elite', index + 1) : leaderOf(where, 'champion', 0)
-      return ` Next up: ${index + 1 < 4 ? next.name : `the Champion, ${next.name}`}!`
+      return ` Next up: ${index + 1 < 4 ? next.name : `the Champion, ${next.name}`}! (No healing — your team carries on as it is.)`
+    }
+    // a Champion — and another one waiting (Hoenn: Wallace, right after Steven)
+    if (index + 1 < championsOf(where).length) {
+      advanceElite(where, final ? teamCondition(final) : null)
+      const second = makeLeader({ region: where, kind: 'champion', index: index + 1, items, dexStats })
+      later(() => {
+        if (!second) return
+        meetTrainer(
+          second,
+          `Bzzt?! Wait — someone's here… It's ${second.name.replace(/^Champion /, '')}! "Not so fast!" A second Champion challenges you, right now — no healing! KZZZT!`,
+        )
+        buzzPhone([80, 50, 80, 50, 200])
+      }, 3200)
+      return ` But wait… footsteps? Zzt…`
     }
     crownChampion(
       where,
@@ -2248,14 +2272,25 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               </div>
               <span className="battle-bag__title">{trainerName}’s team</span>
               <div className="trainer-prep__team">
-                {myTeam.map((p) => (
-                  <span key={p.uid ?? p.id} className="trainer-prep__member">
-                    <img src={`${SPRITES}/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.png`} alt="" width="48" height="48" />
-                    <small>
-                      <img className="ball-icon" src={itemSprite(ballOf(p))} alt="" width="14" height="14" /> {partnerName(p)} · Lv. {p.level}
-                    </small>
-                  </span>
-                ))}
+                {myTeam.map((p) => {
+                  // in the League: how it stands after the last battle (no healing)
+                  const was = trainer.league && trainer.league.kind !== 'gym' ? progressOf(league, trainer.league.region).team?.[p.uid] : null
+                  const pct = was ? Math.round(was.hp * 100) : null
+                  return (
+                    <span key={p.uid ?? p.id} className={`trainer-prep__member${pct === 0 ? ' is-fainted' : ''}`}>
+                      <img src={`${SPRITES}/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.png`} alt="" width="48" height="48" />
+                      <small>
+                        <img className="ball-icon" src={itemSprite(ballOf(p))} alt="" width="14" height="14" /> {partnerName(p)} · Lv. {p.level}
+                      </small>
+                      {was && (
+                        <span className="trainer-prep__hp" title="HP carried over from the last League battle">
+                          <span style={{ width: `${pct}%`, background: pct > 50 ? '#3fb950' : pct > 20 ? '#f2b400' : '#e3350d' }} />
+                          <small>{pct === 0 ? 'Fainted' : `HP ${pct}%${was.status ? ` · ${was.status.toUpperCase()}` : ''}`}</small>
+                        </span>
+                      )}
+                    </span>
+                  )
+                })}
               </div>
               {team.length === 0 && <p className="battle-bag__empty">No team set — your partner battles alone.</p>}
               <div className="trainer-prep__actions">

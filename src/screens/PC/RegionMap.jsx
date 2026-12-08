@@ -9,6 +9,8 @@ import {
   leagueOf,
   leagueOpen,
   leaderOf,
+  leagueStep,
+  leagueSteps,
   nextGym,
   progressOf,
   titleOf,
@@ -438,7 +440,9 @@ export default function RegionMap({
   const route = stops.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ')
 
   const step = progress.elite
-  const next = step >= ELITE_COUNT ? { kind: 'champion', index: 0 } : { kind: 'elite', index: step }
+  const next = leagueStep(step)
+  // (Hoenn's second Champion is a surprise: it only shows once you've beaten the first)
+  const totalSteps = step > ELITE_COUNT ? leagueSteps(region) : ELITE_COUNT + 1
   const nextLeader = data && open ? leaderOf(region, next.kind, next.index) : null
   const badgeWord = data?.trials ? 'Z-Crystals' : 'Badges'
 
@@ -499,11 +503,14 @@ export default function RegionMap({
               : 'The Pokémon League'}
           </span>
           {open ? (
-            <span className="league__steps" aria-label={`Battle ${step + 1} of ${ELITE_COUNT + 1}`}>
-              {Array.from({ length: ELITE_COUNT + 1 }, (_, i) => (
-                <i key={i} className={i < step ? 'is-done' : i === step ? 'is-now' : ''} />
-              ))}
-            </span>
+            <>
+              <span className="league__steps" aria-label={`Battle ${step + 1} of ${totalSteps}`}>
+                {Array.from({ length: totalSteps }, (_, i) => (
+                  <i key={i} className={i < step ? 'is-done' : i === step ? 'is-now' : ''} />
+                ))}
+              </span>
+              <small>One after another, no healing — lose and start over.</small>
+            </>
           ) : (
             <small>
               Collect all {GYM_COUNT} {badgeWord} to enter.

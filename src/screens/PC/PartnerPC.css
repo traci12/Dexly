@@ -5676,3 +5676,36 @@
 .ribbon-icon {
   filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.2));
 }
+
+/* in the League: each team member's HP carried over from the last battle */
+.trainer-prep__hp {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #e6e1d6;
+}
+
+.trainer-prep__hp > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 7px;
+}
+
+.trainer-prep__hp small {
+  position: relative;
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+  text-align: center;
+  color: #3b0a10;
+}
+
+.trainer-prep__member.is-fainted > img {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.6;
+}

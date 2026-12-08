@@ -73,6 +73,11 @@ export const LEAGUES = {
       L('Drake', 'm', 'dragon', null, [372, 334, 230, 330, 373]),
     ],
     champion: L('Steven', 'm', 'steel', null, [227, 344, 306, 346, 348, 376]),
+    // …and then a surprise: Wallace, a second Champion, right after Steven — beat both to be Champion
+    champions: [
+      L('Steven', 'm', 'steel', null, [227, 344, 306, 346, 348, 376]),
+      L('Wallace', 'm', 'water', null, [321, 73, 272, 340, 130, 350]),
+    ],
   },
   sinnoh: {
     gyms: [
@@ -210,13 +215,24 @@ export const titleOf = (region, kind) =>
       : leagueOf(region)?.trials
         ? 'Trial Captain'
         : 'Gym Leader'
+/** The Champions you face after the Elite Four, in order (Hoenn: Steven, then Wallace). */
+export const championsOf = (region) => {
+  const league = leagueOf(region)
+  return league ? (league.champions ?? [league.champion]) : []
+}
+/** The League's battles one after another: the Elite Four, then the Champion(s). */
+export const leagueSteps = (region) => ELITE_COUNT + championsOf(region).length
 export const leaderOf = (region, kind, index) => {
   const league = leagueOf(region)
   if (!league) return null
-  return kind === 'champion' ? league.champion : kind === 'elite' ? league.elite[index] : league.gyms[index]
+  return kind === 'champion' ? championsOf(region)[index] : kind === 'elite' ? league.elite[index] : league.gyms[index]
 }
+/** The League battle you're on: { kind, index } (step: 0 = the first of the Elite Four). */
+export const leagueStep = (step) =>
+  step >= ELITE_COUNT ? { kind: 'champion', index: step - ELITE_COUNT } : { kind: 'elite', index: step }
 
-// ---------- your progress: { [region]: { badges: { [gym]: date }, elite: next opponent 0–4, champion: date, hall: [...] } }
+// ---------- your progress: { [region]: { badges: { [gym]: date }, elite: next League battle (0 = the first
+// of the Elite Four), champion: date, hall: [...], team: how your team stands mid-League (no healing) } }
 let state = readPref('league', {})
 const listeners = new Set()
 const today = () => new Date().toLocaleDateString('en-CA') // (your local date, YYYY-MM-DD)
@@ -226,7 +242,14 @@ function save(next) {
   writePref('league', state)
   listeners.forEach((listener) => listener())
 }
-const regionState = (region) => ({ badges: {}, elite: 0, champion: null, hall: [], ...(state[region] ?? {}) })
+const regionState = (region) => ({
+  badges: {},
+  elite: 0,
+  champion: null,
+  hall: [],
+  team: null,
+  ...(state[region] ?? {}),
+})
 const update = (region, change) =>
   save({ ...state, [region]: { ...regionState(region), ...change(regionState(region)) } })
 
@@ -246,6 +269,7 @@ export const progressOf = (league, region) => ({
   elite: 0,
   champion: null,
   hall: [],
+  team: null,
   ...(league[region] ?? {}),
 })
 export const badgeCount = (league, region) => Object.keys(progressOf(league, region).badges).length
@@ -261,13 +285,16 @@ export const championships = (league) => Object.keys(LEAGUES).filter((region) =>
 
 export const earnBadge = (region, index) =>
   update(region, (r) => ({ badges: { ...r.badges, [index]: r.badges[index] ?? today() } }))
-export const advanceElite = (region) => update(region, (r) => ({ elite: Math.min(ELITE_COUNT, r.elite + 1) }))
-/** Lost in the League: start over from the first of the Elite Four. */
-export const resetElite = (region) => update(region, () => ({ elite: 0 }))
+/** On to the next League battle — with your team as it stands now (`team`: teamCondition; no healing). */
+export const advanceElite = (region, team = null) =>
+  update(region, (r) => ({ elite: Math.min(leagueSteps(region) - 1, r.elite + 1), team }))
+/** Lost in the League: start over from the first of the Elite Four (healed). */
+export const resetElite = (region) => update(region, () => ({ elite: 0, team: null }))
 /** You beat the Champion: you're the Champion, your team enters the Hall of Fame. */
 export const crownChampion = (region, team) =>
   update(region, (r) => ({
     elite: 0,
+    team: null,
     champion: r.champion ?? today(),
     hall: [...r.hall, { date: today(), team }].slice(-10),
   }))
@@ -280,7 +307,8 @@ export const crownChampion = (region, team) =>
 export function makeLeader({ region, kind, index = 0, items, dexStats, random = Math.random }) {
   const leader = leaderOf(region, kind, index)
   if (!leader) return null
-  const top = kind === 'champion' ? CHAMPION_LEVEL : kind === 'elite' ? ELITE_LEVELS[index] : GYM_LEVELS[index]
+  const top =
+    kind === 'champion' ? CHAMPION_LEVEL + index * 3 : kind === 'elite' ? ELITE_LEVELS[index] : GYM_LEVELS[index]
   const tough = kind === 'gym' ? 2 : 3
   const names = new Map(items.map((item) => [item.id, item.name]))
   const team = leader.team.map((speciesId, i, all) => {

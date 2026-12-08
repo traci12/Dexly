@@ -277,6 +277,27 @@ export const KO_BOOST = {
 export const PLUS_BOOST = 1.3
 
 export const hpPct = (f) => Math.max(0, Math.round((f.hp / f.maxHp) * 100))
+
+/**
+ * The Pokémon League without healing: how your team stands after a battle — { [uid]: { hp (0–1),
+ * status } } — to carry into the next one (carryOver).
+ */
+export const teamCondition = (battle) =>
+  Object.fromEntries(
+    battle.myParty.filter((f) => f.display?.uid).map((f) => [f.display.uid, { hp: f.hp / f.maxHp, status: f.hp > 0 ? (f.status ?? null) : null }]),
+  )
+
+/** Start a Trainer battle with your team as it was (teamCondition): its HP, who fainted, status. */
+export function carryOver(battle, saved) {
+  if (!saved) return battle
+  const myParty = battle.myParty.map((f) => {
+    const was = saved[f.display?.uid]
+    return was ? { ...f, hp: Math.max(0, Math.round(f.maxHp * was.hp)), status: was.status ?? null } : f
+  })
+  // the first one still standing leads
+  const lead = Math.max(0, myParty.findIndex((f) => f.hp > 0))
+  return { ...battle, myParty, myIndex: lead, me: myParty[lead] }
+}
 // (paralysis halves Speed; Quick Feet: ×1.5 with a status instead)
 const speedOf = (f) =>
   f.stats.speed * stageMult(f.stages.speed) * (f.ability === 'quick-feet' && f.status ? 1.5 : f.status === 'par' ? 0.5 : 1)
