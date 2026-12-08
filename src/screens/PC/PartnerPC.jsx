@@ -6,11 +6,11 @@ import EvolveItems, { BoxEvolutions, EvolveSceneHost } from './EvolveItems.jsx'
 import TmCase from './TmCase.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { ribbonsOf } from '../../lib/ribbons.js'
-import BoxPortrait from './BoxPortrait.jsx'
 import HeldItem from './HeldItem.jsx'
 import PartnerAbility from './PartnerAbility.jsx'
 import ShinySparkles from '../../components/ShinySparkles.jsx'
 import PartnerStats from './PartnerStats.jsx'
+import PCStorage from './PCBox.jsx'
 import PCTabs from './PCTabs.jsx'
 import CategoryIcon from '../../components/CategoryIcon.jsx'
 import useBag from '../../hooks/useBag.js'
@@ -43,7 +43,6 @@ import {
   releasePartner,
   renamePartner,
   STARTERS,
-  switchPartner,
   visitAction,
 } from '../../lib/partner.js'
 import { artworkUrl, SPRITES, battleSprite } from '../../lib/pokeapi.js'
@@ -445,72 +444,8 @@ function PCBox({ partner }) {
           </div>
         )}
       </section>
-      <CaughtList />
+      <PCStorage />
     </>
-  )
-}
-
-// ---------- The Pokémon you've caught ----------
-
-function CaughtList() {
-  const box = useBox()
-  const swap = (index) => {
-    const next = switchPartner(index)
-    if (!next) return
-    sfxFlash()
-    buzzPhone([40, 50, 40])
-    playPokemonCry(next)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-  return (
-    <section className="caught" aria-label="Your Pokémon">
-      <h2 className="caught__title">
-        Your Pokémon <span>{box.length}</span>
-      </h2>
-      {box.length === 0 ? (
-        <p className="caught__empty">
-          Catch wild Pokémon in the Adventure: open the Bag in a battle and throw a Poké Ball (weaken it first!). One of each
-          Pokémon. They’ll wait for you here.
-        </p>
-      ) : (
-        <ul className="caught__list">
-          {box.map((p, i) => (
-            <li key={`${p.id}-${i}`} className="caught-card">
-              <BoxPortrait p={p} />
-              <b>
-                <img className="ball-icon" src={itemSprite(ballOf(p))} alt={ITEMS[ballOf(p)]?.name ?? 'Cherish Ball'} title={`Caught in a ${ITEMS[ballOf(p)]?.name ?? 'Cherish Ball'}`} width="18" height="18" />
-                {partnerName(p)}
-                {p.shiny && (
-                  <span className="caught-card__shiny" title="Shiny">
-                    {' '}
-                    ✨
-                  </span>
-                )}
-              </b>
-              <span>
-                Lv. {p.level}
-                {p.gift && (
-                  <span className="caught-card__gift" title={`Mystery Gift: ${p.gift}`}>
-                    {' '}
-                    🎁
-                  </span>
-                )}
-              </span>
-              {ribbonsOf(p).length > 0 && (
-                <span className="caught-card__ribbons">
-                  {ribbonsOf(p).map((r) => (
-                    <RibbonIcon key={r.id} id={r.id} size={20} />
-                  ))}
-                </span>
-              )}
-              <button type="button" onClick={() => swap(i)}>
-                Make partner
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   )
 }
 

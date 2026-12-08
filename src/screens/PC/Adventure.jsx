@@ -89,7 +89,6 @@ import {
   restSeconds,
   addCaught,
   awardRibbon,
-  ownsSpecies,
   setPartnerMoves,
   startRest,
   starterType,
@@ -2000,7 +1999,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     }
     if (action.ballId) {
       if (wild.noble !== undefined) return
-      if (ownsSpecies(wild.item.id, wild.form) || !spendItem(action.ballId)) return
+      if (!spendItem(action.ballId)) return
       setBallFx({ id: action.ballId, stage: 'ready', shake: 0 })
       lastBall.current = action.ballId
       action = { ball: ITEMS[action.ballId] }
@@ -2676,8 +2675,6 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                     ? 'It’s too strong — no ball will work! Beat it first. Zzt!'
                     : 'It’s in a frenzy — no ball will work! Beat it to calm it down. Zzt!'}
                 </p>
-              ) : wild && ownsSpecies(wild.item.id, wild.form) ? (
-                <p className="battle-bag__empty">{wild.name} is already in your PC Box — one of each! Zzt.</p>
               ) : (
                 BALLS.filter((id) => bag.items[id]).map((id) => (
                   <button key={id} type="button" className="bag-item" onClick={() => choose({ ballId: id })} disabled={acting || !fight}>
@@ -2689,7 +2686,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   </button>
                 ))
               )}
-              {!fight?.trainer && wild && wild.noble === undefined && !ownsSpecies(wild.item.id, wild.form) && !BALLS.some((id) => bag.items[id]) && (
+              {!fight?.trainer && wild && wild.noble === undefined && !BALLS.some((id) => bag.items[id]) && (
                 <p className="battle-bag__empty">No Poké Balls! Get some at the Poké Mart. Zzt.</p>
               )}
             </div>

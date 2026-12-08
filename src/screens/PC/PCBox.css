@@ -1,0 +1,476 @@
+/* ---------- The PC Box (game style): one Box per region, 6 × 5, your party below ---------- */
+.pc-storage {
+  display: grid;
+  gap: 10px;
+}
+
+/* Summary / Withdraw / Deposit */
+.pc-storage__modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 0 #3b0a10;
+}
+
+.pc-storage__modes button {
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(13px, 3.8vw, 15px);
+  cursor: pointer;
+}
+
+.pc-storage__modes button.is-on {
+  background: var(--red, #e3350d);
+  color: #fff;
+}
+
+/* the Box itself: a frame with its region's wallpaper */
+.pc-storage__frame {
+  --wall-a: #f4f4f4;
+  --wall-b: #e6e6e6;
+  --bar: #e3350d;
+  --bar-ink: #fff;
+  padding: 8px;
+  border: 3px solid #3b0a10;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 20% 15%, rgb(255 255 255 / 0.45) 0 2px, transparent 3px) 0 0 / 26px 26px,
+    repeating-linear-gradient(135deg, var(--wall-a) 0 14px, var(--wall-b) 14px 28px);
+  box-shadow:
+    0 4px 0 #3b0a10,
+    inset 0 0 0 3px rgb(255 255 255 / 0.5);
+}
+
+.pc-storage__frame.is-kanto {
+  --wall-a: #ffd9d2;
+  --wall-b: #ffc6bb;
+  --bar: #e3350d;
+}
+.pc-storage__frame.is-johto {
+  --wall-a: #fff0b8;
+  --wall-b: #ffe38a;
+  --bar: #c9962b;
+}
+.pc-storage__frame.is-hoenn {
+  --wall-a: #c9f0e0;
+  --wall-b: #a8e2f2;
+  --bar: #1f9a6e;
+}
+.pc-storage__frame.is-sinnoh {
+  --wall-a: #d9dcff;
+  --wall-b: #c4c2f2;
+  --bar: #4b4fb8;
+}
+.pc-storage__frame.is-unova {
+  --wall-a: #ececec;
+  --wall-b: #d4d4d4;
+  --bar: #2b2b2b;
+}
+.pc-storage__frame.is-kalos {
+  --wall-a: #d6ecff;
+  --wall-b: #bcdcfb;
+  --bar: #2a6fc9;
+}
+.pc-storage__frame.is-alola {
+  --wall-a: #ffe6c2;
+  --wall-b: #ffd09a;
+  --bar: #f07a1a;
+}
+.pc-storage__frame.is-galar {
+  --wall-a: #f1d8f0;
+  --wall-b: #e2c0ea;
+  --bar: #9b2a8a;
+}
+.pc-storage__frame.is-hisui {
+  --wall-a: #efe6d2;
+  --wall-b: #e1d3b4;
+  --bar: #7a5c33;
+}
+.pc-storage__frame.is-paldea {
+  --wall-a: #f3dcf0;
+  --wall-b: #ffd9b8;
+  --bar: #b03a8c;
+}
+
+.pc-storage__bar {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 3px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 999px;
+  background: var(--bar);
+  color: var(--bar-ink);
+  box-shadow: 0 2px 0 #3b0a10;
+}
+
+.pc-storage__name {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(17px, 5.2vw, 20px);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+}
+
+.pc-storage__name small {
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+.pc-storage__arrow {
+  width: 34px;
+  height: 34px;
+  border: 2px solid #3b0a10;
+  border-radius: 50%;
+  background: #fff;
+  color: #3b0a10;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pc-storage__arrow:active {
+  transform: translateY(1px);
+}
+
+.pc-storage__grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pc-storage__cell {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: inset 0 0 0 1.5px rgb(59 10 16 / 0.12);
+}
+
+.pc-storage__cell.is-empty {
+  background: rgb(255 255 255 / 0.28);
+}
+
+.pc-storage__mon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pc-storage__mon img {
+  width: 118%;
+  height: 118%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.18));
+  transition: transform 120ms ease;
+}
+
+.pc-storage__mon:hover img,
+.pc-storage__mon:focus-visible img {
+  transform: translateY(-2px) scale(1.06);
+}
+
+/* in your party: still in the Box, but faded, with a little Poké Ball mark */
+.pc-storage__mon.is-out img {
+  opacity: 0.4;
+  filter: grayscale(0.5);
+}
+
+.pc-storage__party-mark {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #3b0a10;
+  border-radius: 50%;
+  background: linear-gradient(#e3350d 0 45%, #3b0a10 45% 55%, #fff 55%);
+}
+
+.pc-storage__mon.is-selected {
+  background: #ffd23f;
+  box-shadow: 0 0 0 2.5px #3b0a10;
+  animation: pc-storage-pick 900ms ease-in-out infinite;
+}
+
+@keyframes pc-storage-pick {
+  50% {
+    box-shadow:
+      0 0 0 2.5px #3b0a10,
+      0 0 0 5px rgb(255 210 63 / 0.6);
+  }
+}
+
+/* just withdrawn or deposited: a little hop */
+.pc-storage__mon.is-popped img {
+  animation: pc-storage-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes pc-storage-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.pc-storage__shiny {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  color: #ffb400;
+  font-size: 11px;
+  text-shadow: 0 0 2px #fff;
+}
+
+/* the region Boxes, to jump to */
+.pc-storage__regions {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+
+.pc-storage__region {
+  flex: none;
+  padding: 5px 10px;
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  background: #fff;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pc-storage__region b {
+  margin-left: 2px;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.pc-storage__region.is-none {
+  opacity: 0.5;
+}
+
+.pc-storage__region.is-on {
+  background: #ffd23f;
+  box-shadow: 0 2px 0 #3b0a10;
+  opacity: 1;
+}
+
+/* your party */
+.pc-storage__party {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border: 3px solid #3b0a10;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #e3350d, #b8260a);
+  box-shadow: 0 4px 0 #3b0a10;
+}
+
+.pc-storage__party-title {
+  color: #fff;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 16px;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+}
+
+.pc-storage__party-title small {
+  margin-left: 4px;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+.pc-storage__party ul {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pc-storage__slot {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #3b0a10;
+}
+
+.pc-storage__slot.is-empty {
+  background: rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 0 0 2px rgb(59 10 16 / 0.4);
+}
+
+.pc-storage__slot .pc-storage__mon {
+  border-radius: 50%;
+}
+
+.pc-storage__mon.is-depositable {
+  animation: pc-storage-wiggle 1.2s ease-in-out infinite;
+}
+
+@keyframes pc-storage-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+}
+
+.pc-storage__partner-mark {
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  color: #e3350d;
+  font-size: 13px;
+  text-shadow:
+    0 0 0 #fff,
+    1px 1px 0 #fff,
+    -1px -1px 0 #fff,
+    1px -1px 0 #fff,
+    -1px 1px 0 #fff;
+}
+
+/* the PC's text box */
+.pc-storage__line {
+  margin: 0;
+  padding: 10px 14px;
+  border: 3px solid #3b0a10;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 3px #ffd23f,
+    0 3px 0 #3b0a10;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(13.5px, 4vw, 15px);
+  line-height: 1.35;
+}
+
+/* the Pokémon you picked (Summary) */
+.pc-storage__summary {
+  scroll-margin-bottom: 110px; /* (clear of the tab bar when it scrolls into view) */
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--white, #fff);
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.06),
+    0 6px 16px rgb(0 0 0 / 0.08);
+  animation: pc-storage-pop 260ms ease-out;
+}
+
+.pc-storage__summary img {
+  width: 88px;
+  height: 88px;
+  image-rendering: pixelated;
+}
+
+.pc-storage__facts {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pc-storage__facts b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pc-storage__facts b .ball-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.pc-storage__facts > span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.pc-storage__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.pc-storage__actions button {
+  padding: 6px 12px;
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 13.5px;
+  box-shadow: 0 2px 0 #3b0a10;
+  cursor: pointer;
+}
+
+.pc-storage__actions button.is-plain {
+  background: #fff;
+}
+
+.pc-storage__actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-storage__mon.is-selected,
+  .pc-storage__mon.is-depositable,
+  .pc-storage__mon.is-popped img,
+  .pc-storage__summary {
+    animation: none;
+  }
+}

@@ -230,7 +230,7 @@ export function releasePartner() {
 
 // ---------- Your PC Box: the Pokémon you've caught ----------
 // Each is kept just like your partner (level, EXP, moves, bond…), so any of them can become
-// your partner — and your partner goes back into the Box. One of each species.
+// your partner — and your partner goes back into the Box. Catch as many of each as you like.
 
 const savedBox = readPref('box', [])
 let box = savedBox.map(withAbility)
@@ -272,11 +272,10 @@ export const ownsSpecies = (id, form = null) => same(state, id, form) || box.som
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
 export function addCaught(
-  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null, ball = null, reward = false },
+  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null, ball = null },
   now = new Date(),
 ) {
-  // (a Mystery Gift — or a reward, like a calmed Noble — comes even if you already have one)
-  if (!gift && !reward && ownsSpecies(id, form)) return false
+  // (as many of each species as you like)
   const today = dayOf(now)
   saveBox([
     ...box,

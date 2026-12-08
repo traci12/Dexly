@@ -447,7 +447,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Pokémon in and shakes up to 3 times — "Gotcha!" or it breaks free and the wild Pokémon
   attacks. A Poké Ball icon marks wild Pokémon you've had before — for a regional form, that form. A catch gives full EXP (no money) and goes to the PC Box, keeping
   its level and the moves it battled with.
-- **Your Pokémon & switching partners:** the PC Box lists everyone you've caught; **Make
+- **Your Pokémon & switching partners:** catch **as many of each species as you like** — there's
+  no one-of-each limit any more. The **PC Box** (`screens/PC/PCBox.jsx`) looks like the games':
+  **one Box per region** (by the Pokémon's own region — its Pokédex number, or its regional form, so
+  an Alolan Vulpix goes in the Alola Box), 6 × 5 with a wallpaper of its own, ◀ ▶ to flip Boxes and a
+  row of region chips to jump; past 30, a region gets more Boxes (Kanto 1, Kanto 2…). Your **party**
+  (My Team) sits under it. Three modes, as in the games: **Summary** (tap one to see it — Make
+  partner, Withdraw or Deposit), **Withdraw** (tap one in the Box and it joins your party) and
+  **Deposit** (tap one in your party and it goes back). Pokémon in your party stay in their Box,
+  faded with a little Poké Ball mark. **Make
   partner** swaps one in (your partner goes into the Box). Each keeps its own level, EXP, moves,
   bond and rest timer; a caught Pokémon starts shy, so it may not always obey at first. Time
   spent in the Box doesn't count as missed visits. Releasing your partner makes the first
