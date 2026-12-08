@@ -391,3 +391,11 @@
   font-size: 13.5px;
   text-align: center;
 }
+
+/* each ribbon / mark is a button: tap it and Rotom tells you about it */
+.ribbon-button.ribbon-case__item {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+}

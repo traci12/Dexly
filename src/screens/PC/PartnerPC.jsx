@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import EvolveItems, { BoxEvolutions, EvolveSceneHost } from './EvolveItems.jsx'
-import RibbonIcon from '../../components/RibbonIcon.jsx'
+import RibbonButton from '../../components/RibbonButton.jsx'
 import { ribbonsOf } from '../../lib/ribbons.js'
 import HeldItem from './HeldItem.jsx'
 import PartnerAbility from './PartnerAbility.jsx'
@@ -374,7 +374,7 @@ function PCBox({ partner }) {
             {ribbonsOf(partner).length > 0 && (
               <span className="partner-card__ribbons" aria-label="Ribbons">
                 {ribbonsOf(partner).map((r) => (
-                  <RibbonIcon key={r.id} id={r.id} size={26} />
+                  <RibbonButton key={r.id} id={r.id} size={26} />
                 ))}
               </span>
             )}

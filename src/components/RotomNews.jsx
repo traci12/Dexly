@@ -33,8 +33,9 @@ export default function RotomNews({ news, onGo, onClose }) {
         </button>
 
         <div className="rotom-pick__mon is-shown">
-          <span className={`rotom-news__arts${news.art.length > 1 ? ' is-many' : ''}`}>
-            {news.art.map((a, i) => (
+          <span className={`rotom-news__arts${(news.art?.length ?? 0) > 1 ? ' is-many' : ''}`}>
+            {news.icon && <span className="rotom-pick__art is-icon">{news.icon}</span>}
+            {(news.art ?? []).map((a, i) => (
               <span key={i} className={`rotom-pick__art${news.silhouette ? ' is-silhouette' : ''}`}>
                 <img
                   src={a.src}

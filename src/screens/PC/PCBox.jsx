@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import RegionIcon from '../../components/RegionIcon.jsx'
-import RibbonIcon from '../../components/RibbonIcon.jsx'
+import RibbonButton from '../../components/RibbonButton.jsx'
 import useBox from '../../hooks/useBox.js'
 import useTeam from '../../hooks/useTeam.js'
 import { ITEMS, itemSprite } from '../../lib/bag.js'
@@ -428,7 +428,7 @@ export default function PCBox() {
               {ribbonsOf(chosen).length > 0 && (
                 <span className="caught-card__ribbons">
                   {ribbonsOf(chosen).map((r) => (
-                    <RibbonIcon key={r.id} id={r.id} size={20} />
+                    <RibbonButton key={r.id} id={r.id} size={20} />
                   ))}
                 </span>
               )}

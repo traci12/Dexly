@@ -5,6 +5,7 @@ import AppTabBar from '../../components/AppTabBar.jsx'
 import BadgeIcon from '../../components/BadgeIcon.jsx'
 import { HallOfFameCase } from '../../components/HallOfFame.jsx'
 import LeaderDex from '../../components/LeaderDex.jsx'
+import RibbonButton from '../../components/RibbonButton.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { MARKS, RIBBONS } from '../../lib/ribbons.js'
 import RotomPick from '../../components/RotomPick.jsx'
@@ -247,14 +248,15 @@ export default function TrainerScreen() {
               {ribbonCounts
                 .filter((r) => r.count)
                 .map((r) => (
-                  <li key={r.id} className="ribbon-case__item">
-                    <RibbonIcon id={r.id} size={40} />
-                    <span>
-                      <b>{r.name}</b>
-                      <small>
-                        {r.kind === 'mark' ? r.story : `On ${r.count} Pokémon`}
-                      </small>
-                    </span>
+                  <li key={r.id}>
+                    {/* (tap it: Rotom tells you about it) */}
+                    <RibbonButton id={r.id} className="ribbon-case__item">
+                      <RibbonIcon id={r.id} size={40} />
+                      <span>
+                        <b>{r.name}</b>
+                        <small>{r.kind === 'mark' ? r.story : `On ${r.count} Pokémon`}</small>
+                      </span>
+                    </RibbonButton>
                   </li>
                 ))}
             </ul>

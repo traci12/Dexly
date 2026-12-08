@@ -509,6 +509,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Thunder and Flame Wing; Thunderclap, Volcano and Aurora). The Trainer card's **Ribbons & Marks** lists
   them, with a Legendary Marks count. Legendaries caught before marks existed get theirs too
   (`markCaughtLegends`): the one you caught there — not a Mystery Gift — in the ball it needed.
+- **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the
+  partner card, in the PC Box and on the Trainer card — Rotom's pop-up shows it big, with its name and
+  what it means (a Champion Ribbon: how it's earned; a mark: its legendary's story and where it was caught).
 - **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
   says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
   again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).
