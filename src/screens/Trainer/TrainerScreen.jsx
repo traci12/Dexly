@@ -4,6 +4,7 @@ import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import BadgeIcon from '../../components/BadgeIcon.jsx'
 import { HallOfFameCase } from '../../components/HallOfFame.jsx'
+import LeaderDex from '../../components/LeaderDex.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { RIBBONS } from '../../lib/ribbons.js'
 import RotomPick from '../../components/RotomPick.jsx'
@@ -196,6 +197,7 @@ export default function TrainerScreen() {
         <StatGrid title="Battles" stats={battles} />
         <StatGrid title="Pokémon League" stats={leagueStats} />
         <HallOfFameCase league={league} />
+        <LeaderDex />
         <section className="badge-case" aria-label="Badge case">
           <h2 className="trainer-stats__title">Badge case</h2>
           <ul className="badge-case__list">

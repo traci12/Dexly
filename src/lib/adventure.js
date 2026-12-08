@@ -1,3 +1,4 @@
+import { nobleBlocked } from './nobles.js'
 import { multiplier } from './teamAnalysis.js'
 import { REGION_ADJECTIVE, regionalFormOf } from './dexStats.js'
 import { formatName } from './pokeapi.js'
@@ -101,7 +102,10 @@ export function encounterPool(regionId, partner, items, dexStats, time = null) {
       facts &&
       (region.dex ? region.dex.has(item.id) : region.gens.includes(facts[0]) || regional.has(item.id)) &&
       !region.exclude?.includes(item.id)
-    if (!inRegion || facts[3] || facts[1] > stage || !dexStats.types[item.id]) return false
+    // no legendaries, sub-legendaries (the birds, beasts, Regis, Lake guardians…) or mythicals in
+    // the wild — and no Noble Pokémon (Hisui's challenge: lib/nobles.js)
+    if (!inRegion || facts[2] || facts[3] || facts[1] > stage || !dexStats.types[item.id]) return false
+    if (nobleBlocked(regionId, item.id)) return false
     if (!time) return true
     const form = regional.has(item.id) ? regionalFormOf(dexStats, item.id, regionId) : null
     const when = activeTime(item.id, dexStats.types[form ?? item.id], facts)

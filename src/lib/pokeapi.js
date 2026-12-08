@@ -801,3 +801,19 @@ export async function learnset(id) {
   }
   return []
 }
+
+/**
+ * Every move a Pokémon could be taught (by TM, a tutor or levelling up, in any game): a Set of move
+ * names — for teaching it a TM.
+ */
+export async function teachableMoves(id) {
+  const { list } =
+    id > 10000
+      ? await cached(`formmoves:1:${id}`, async () => compactMoves(await getJson(`${API}/pokemon/${id}`)))
+      : (await loadPokemon(id)).forms[0].moves
+  return new Set(
+    list
+      .filter(([, details]) => details.some(([, method]) => method === 'machine' || method === 'tutor' || method === 'level-up'))
+      .map(([name]) => name),
+  )
+}

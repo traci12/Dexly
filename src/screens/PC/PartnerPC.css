@@ -5709,3 +5709,157 @@
   filter: grayscale(1) brightness(0.8);
   opacity: 0.6;
 }
+
+/* ---------- the TM Case (TmCase.jsx) ---------- */
+.tm-case {
+  display: grid;
+  gap: 6px;
+}
+
+.tm-case .partner-moves__title small {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--ink);
+  letter-spacing: 0;
+}
+
+.tm-case__empty,
+.tm-case__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.tm-case__note {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tm-case__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 5px 8px 5px 5px;
+  border: 2px solid var(--surface-strong);
+  border-radius: 14px;
+  background: var(--white);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tm-chip span {
+  display: grid;
+  min-width: 0;
+}
+
+.tm-chip b {
+  overflow: hidden;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-chip small {
+  color: #2f8a3a;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.tm-chip.is-no small {
+  color: var(--muted);
+}
+
+.tm-chip.is-no .tm-disc {
+  opacity: 0.45;
+}
+
+.tm-chip.is-known small {
+  color: #1747a8;
+}
+
+.tm-chip.is-picked {
+  border-color: var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.tm-disc {
+  flex: none;
+}
+
+.tm-case__teach {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.tm-case__teach p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.tm-case__move {
+  display: grid;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--white);
+}
+
+.tm-case__move b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.tm-case__move span {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.tm-case__go,
+.tm-case__forget button,
+.tm-case__cancel {
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tm-case__go {
+  background: var(--yellow);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.tm-case__forget {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.tm-case__cancel {
+  justify-self: end;
+  padding: 4px 12px;
+  border-width: 1.5px;
+  background: var(--white);
+  font-size: 12px;
+}

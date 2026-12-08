@@ -166,9 +166,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (Alolan Rattata → Alolan Raticate, Hisuian Growlithe + Fire Stone → Hisuian Arcanine);
   **day or night** by your device's clock: Ghost and Dark types (so Alolan Rattata too), Zubat,
   Oddish, Venonat, Hoothoot, Spinarak, Lunatone, Kricketune, Morelull only come out at night (☾ by
-  the name), Caterpie, Weedle, Ledyba, Sunkern, Solrock, Yungoos only by day (☀) — legendary
-  and pseudo-legendary Pokémon any time; pseudo-legendary
-  lines are very rare (×0.03) and legendaries extremely rare (×0.003). Battle it for EXP, or run. Species facts come from PokéAPI's `pokemon_species` table
+  the name), Caterpie, Weedle, Ledyba, Sunkern, Solrock, Yungoos only by day (☀) — pseudo-legendary
+  Pokémon any time, and very rare (×0.03). **No legendaries in the wild:** legendary, sub-legendary
+  (the birds, beasts, Regis, Lake guardians, Tapus…) and mythical Pokémon can't be found by
+  scanning, nor can the Noble Pokémon (see Hisui's Nobles). Battle it for EXP, or run. Species facts come from PokéAPI's `pokemon_species` table
   (`lib/adventure.js`, `screens/PC/Adventure.jsx`). Each region (Kanto … Paldea, plus Hisui —
   ancient Sinnoh with its own Pokédex) has its own drawn battle background
   (`screens/PC/RegionScene.jsx`) with a parallax sway — sky, horizon and ground drift at
@@ -281,12 +282,29 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Leader quotes** (`lib/leaderQuotes.js`): every Gym Leader, Elite Four member and Champion has
   their own lines — what they say when you meet them and when you beat them (Larry has separate
   ones for his Gym and the Elite Four).
-- **Rematches** (`rematchOn` / `rematchTeam` in `lib/league.js`): once you're a region's Champion, its
-  Gym Leaders (in any order — **Rematch!** on any beaten Gym) and the whole League battle you again
-  at full strength: six Pokémon each, their own team fully evolved and filled out with the strongest
+- **Rematches** (`rematchOn` / `rematchTeam` / `nextRematchGym` in `lib/league.js`): once you're a
+  region's Champion, every run is a **rematch run** — the 8 Gyms again, in order (**Rematch!** on the
+  next one), and only then the League, which starts the next run over from the first Gym. They battle
+  you at full strength: six Pokémon each, their own team fully evolved and filled out with the strongest
   of their type (their region's first, no legendaries or Ultra Beasts), their ace last — Gyms up to
   Lv. 72–79, the Elite Four 82–85, Champions up to 91 — for half again the prize. No Badge, but a
   Rematches won count on the Trainer card; beat the Champion again for another Hall of Fame entry.
+- **Hisui's Noble Pokémon** (`lib/nobles.js`): Hisui has no Gyms — its challenge is the five Nobles
+  of Legends: Arceus, one in each wild area on its map, in order: Kleavor (Obsidian Fieldlands, Lv.
+  24), Hisuian Lilligant (Crimson Mirelands, 32), Hisuian Arcanine (Cobalt Coastlands, 40), Hisuian
+  Electrode (Coronet Highlands, 48), Hisuian Avalugg (Alabaster Icelands, 56). A Noble is frenzied:
+  twice the HP, and no Poké Ball works on it. **Calm it down!** by beating it in battle — then it's
+  yours: tap **Catch!** (on the map or in the Adventure) and any ball catches it, 100% (no balls?
+  Rotom has a spare). Once calmed it never battles you again; on the map the next Noble glows red,
+  a calmed one gold, the ones still to come are shadows. Nobles can't be found by scanning.
+- **TMs** (`lib/tms.js`, `screens/PC/TmCase.jsx`): the first time you beat a Gym Leader (or Trial
+  Captain), you get their TM with the Badge — 74 in all, one per leader (Brock's Rock Tomb, Misty's
+  Water Pulse… Grusha's Icicle Crash). TMs never run out: the **TM Case** on your partner's PC page
+  shows which ones it can learn (by TM, tutor or level-up in any game, from PokéAPI); teach one, and
+  with 4 moves already, pick one to forget. Your TMs follow from your Badges, so earlier Badges count.
+- **Leader Dex** (`lib/leaderDex.js`, `components/LeaderDex.jsx`, Trainer tab): every Gym Leader,
+  Elite Four member and Champion, region by region — a shadow until you beat them. Tap one for their
+  card: title, type, Badge, what they say, when you first beat them, wins, rematch wins and their TM.
 - **Hall of Fame** (`components/HallOfFame.jsx`): beat a region's Champion and your team enters the
   Hall of Fame — a gold hall with turning light and confetti, each Pokémon stepping onto a pedestal
   with its name and level, a fanfare (`sfxHallOfFame`) and the Champion Ribbon. The Trainer tab keeps

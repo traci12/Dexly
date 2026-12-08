@@ -17,6 +17,7 @@ import {
   titleOf,
 } from '../../lib/league.js'
 import { TYPE_COLORS } from '../../lib/moveFx.js'
+import { nextNoble, NOBLES, useNobles } from '../../lib/nobles.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import '../../components/League.css'
 import './RegionMap.css'
@@ -433,7 +434,10 @@ export default function RegionMap({
   const progress = progressOf(league, region)
   const gym = data ? nextGym(league, region) : null
   const open = data ? leagueOpen(league, region) : false
-  const [picked, setPicked] = useState(() => gym ?? (data ? 'league' : 'start'))
+  // Hisui: its Noble Pokémon, one in each wild area, in order (lib/nobles.js)
+  const nobles = useNobles()
+  const noble = region === 'hisui' ? nextNoble(nobles) : null
+  const [picked, setPicked] = useState(() => gym ?? (data ? 'league' : (noble ?? 'start')))
   // where you stand: the last Gym you won (or the start town)
   const lastWon = data ? [...Array(GYM_COUNT).keys()].filter((i) => progress.badges[i]).pop() : undefined
   const here = lastWon === undefined ? map.start : map.gyms[lastWon]
@@ -448,8 +452,11 @@ export default function RegionMap({
   const totalSteps = step > ELITE_COUNT ? leagueSteps(region) : ELITE_COUNT + 1
   const nextLeader = data && open ? leaderOf(region, next.kind, next.index) : null
   const badgeWord = data?.trials ? 'Z-Crystals' : 'Badges'
-  // you're the Champion here: every Gym and the League battle you again, at full strength
+  // you're the Champion here: every Gym and the League battle you again, at full strength — a
+  // rematch run is the 8 Gyms in order, then the League (and again, run after run)
   const rematch = Boolean(progress.champion)
+  const rematchGym = rematch && progress.rematchGyms < GYM_COUNT ? progress.rematchGyms : null
+  const leagueReady = open && (!rematch || rematchGym === null)
 
   // the card for what you picked
   let card
@@ -472,8 +479,12 @@ export default function RegionMap({
             </span>
           </span>
           <small>
-            {rematch && won
-              ? `✓ ${g.badge} · Rematch: 6 Pokémon, up to Lv. ${72 + picked}`
+            {rematch
+              ? picked < progress.rematchGyms
+                ? `✓ Rematched this run`
+                : picked === rematchGym
+                  ? `Rematch: 6 Pokémon, up to Lv. ${72 + picked}`
+                  : `Rematch ${gyms[rematchGym]?.name ?? 'the earlier Gyms'} first`
               : won
                 ? `✓ ${g.badge} earned`
                 : picked === gym
@@ -481,7 +492,7 @@ export default function RegionMap({
                   : `Beat ${gyms[gym]?.name ?? 'the earlier Gyms'} first`}
           </small>
         </div>
-        {(picked === gym || (rematch && won)) && (
+        {(rematch ? picked === rematchGym : picked === gym) && (
           <button
             type="button"
             className={`map-card__go${rematch ? ' is-rematch' : ''}`}
@@ -509,7 +520,11 @@ export default function RegionMap({
                 : `${titleOf(region, 'elite', nextLeader)}: ${nextLeader.name}`
               : 'The Pokémon League'}
           </span>
-          {open ? (
+          {open && !leagueReady ? (
+            <small>
+              Rematch run: beat all 8 Gyms again, in order, to re-enter ({progress.rematchGyms}/{GYM_COUNT}).
+            </small>
+          ) : open ? (
             <>
               <span className="league__steps" aria-label={`Battle ${step + 1} of ${totalSteps}`}>
                 {Array.from({ length: totalSteps }, (_, i) => (
@@ -528,7 +543,7 @@ export default function RegionMap({
             </small>
           )}
         </div>
-        {open && (
+        {leagueReady && (
           <button
             type="button"
             className="map-card__go"
@@ -537,6 +552,40 @@ export default function RegionMap({
             data-sfx="off"
           >
             {step === 0 && !progress.gate ? (rematch ? 'Rematch!' : 'Enter!') : 'Next!'}
+          </button>
+        )}
+      </>
+    )
+  } else if (region === 'hisui' && typeof picked === 'number' && NOBLES[picked]) {
+    const n = NOBLES[picked]
+    const status = nobles[picked] ?? null
+    card = (
+      <>
+        <img className="map-card__noble" src={`${SPRITES}/${n.look}.png`} alt="" width="58" height="58" />
+        <div className="map-card__text">
+          <b>{map.areas[picked][2]}</b>
+          <span>
+            ♛ Noble {n.name} · {n.title}
+          </span>
+          <small>
+            {status === 'caught'
+              ? '✓ Calmed and caught'
+              : status === 'calmed'
+                ? 'Calmed — waiting for you: any ball catches it!'
+                : picked === noble
+                  ? `Frenzied · Lv. ${n.level} · twice the HP — no ball works till it's calm`
+                  : `Calm ${NOBLES[noble]?.name ?? 'the earlier Nobles'} first`}
+          </small>
+        </div>
+        {(status === 'calmed' || (!status && picked === noble)) && (
+          <button
+            type="button"
+            className={`map-card__go${status === 'calmed' ? '' : ' is-rematch'}`}
+            onClick={() => onChallenge(status === 'calmed' ? 'catch-noble' : 'noble', picked)}
+            disabled={disabled || (resting && !status)}
+            data-sfx="off"
+          >
+            {status === 'calmed' ? 'Catch!' : 'Challenge!'}
           </button>
         )}
       </>
@@ -609,7 +658,7 @@ export default function RegionMap({
               <button
                 key={town}
                 type="button"
-                className={`region-pin${won ? ' is-won' : ''}${i === gym ? ' is-next' : ''}${picked === i ? ' is-picked' : ''}${!won && i !== gym ? ' is-locked' : ''}${edge(x)}`}
+                className={`region-pin${won ? ' is-won' : ''}${i === (rematch ? rematchGym : gym) ? ' is-next' : ''}${picked === i ? ' is-picked' : ''}${!won && i !== gym ? ' is-locked' : ''}${edge(x)}`}
                 style={pct(x, y)}
                 onClick={() => setPicked(i)}
                 aria-label={`${town} Gym: ${g.name}${won ? ', Badge earned' : ''}`}
@@ -623,12 +672,16 @@ export default function RegionMap({
           <button
             key={name}
             type="button"
-            className={`map-pin is-ancient${picked === i ? ' is-picked' : ''}${edge(x)}`}
+            className={`map-pin is-ancient${picked === i ? ' is-picked' : ''}${region === 'hisui' && NOBLES[i] ? ` is-noble${nobles[i] ? ` is-${nobles[i]}` : i === noble ? ' is-next' : ''}` : ''}${edge(x)}`}
             style={pct(x, y)}
             onClick={() => setPicked(i)}
-            aria-label={name}
+            aria-label={region === 'hisui' && NOBLES[i] ? `${name}: Noble ${NOBLES[i].name}` : name}
           >
-            <span className="map-pin__ball" aria-hidden="true" />
+            {region === 'hisui' && NOBLES[i] ? (
+              <img className="map-pin__noble" src={`${SPRITES}/${NOBLES[i].look}.png`} alt="" aria-hidden="true" />
+            ) : (
+              <span className="map-pin__ball" aria-hidden="true" />
+            )}
             {picked === i && <span className="map-pin__name">{name}</span>}
           </button>
         ))}

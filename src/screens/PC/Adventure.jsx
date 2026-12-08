@@ -26,11 +26,17 @@ import {
   leaderOf,
   makeLeader,
   passGate,
+  beatRematchGym,
+  nextRematchGym,
   progressOf,
+  rematchLeagueOpen,
   rematchOn,
   resetElite,
   useLeague,
 } from '../../lib/league.js'
+import { calmNoble, catchNoble, makeNoble, NOBLE_HP, NOBLES, useNobles } from '../../lib/nobles.js'
+import { tmOf } from '../../lib/tms.js'
+import { recordLeaderWin } from '../../lib/leaderDex.js'
 import { leaderLine } from '../../lib/leaderQuotes.js'
 import VersusScene from '../../components/VersusScene.jsx'
 import { HallOfFameScene } from '../../components/HallOfFame.jsx'
@@ -427,6 +433,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const league = useLeague() // your Badges and League progress, region by region
   const [badgeFx, setBadgeFx] = useState(null) // a Badge just won: { type, index, crystal, name }
   const [versus, setVersus] = useState(null) // the VS scene before a League battle: { key, leader }
+  const nobles = useNobles() // Hisui's Noble Pokémon: calmed / caught
+  const calmedNoble = NOBLES.findIndex((_, i) => nobles[i] === 'calmed') // (one waiting to be caught)
   const [hallFx, setHallFx] = useState(null) // you're the Champion: the Hall of Fame scene { region, team, ribbon, beat }
   const [nearby, setNearby] = useState([])
   const [partyOpen, setPartyOpen] = useState(false)
@@ -835,9 +843,14 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // Take on a Gym Leader, one of the Elite Four or the Champion of the region you're in
   const challenge = (kind, index) => {
     if (resting || !dexStats || !items) return
-    // a surprise on the way into the League (Alola: Kahuna Nanu), before the first of the Elite Four
-    // once you're the region's Champion, they all battle you again at full strength
+    if (kind === 'noble') return meetNoble(index)
+    if (kind === 'catch-noble') return meetCalmNoble(index)
+    // once you're the region's Champion, they all battle you again at full strength — a rematch
+    // run: the 8 Gyms in order, then the League
     const rematch = rematchOn(league, region)
+    if (rematch && kind === 'gym' && index !== nextRematchGym(league, region)) return
+    if (rematch && kind !== 'gym' && !rematchLeagueOpen(league, region)) return
+    // a surprise on the way into the League (Alola: Kahuna Nanu), before the first of the Elite Four
     if (kind === 'elite' && index === 0 && leagueOf(region)?.gatekeeper && !progressOf(league, region).gate) {
       const gate = makeLeader({ region, kind: 'gate', items, dexStats, rematch })
       if (gate)
@@ -850,6 +863,79 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     if (t) meetTrainer(t)
   }
   const prizeOf = (t) => (t.league ? leaguePrize(t) : trainerPrize(t))
+
+  // ---------- Hisui's Noble Pokémon (lib/nobles.js) ----------
+
+  // A frenzied Noble: battle it to calm it down (no Poké Ball works until then)
+  const meetNoble = (index) => {
+    const noble = makeNoble(index, items, dexStats)
+    if (!noble || nobles[index]) return
+    setTrainer(null)
+    setNearby([])
+    setBallFx(null)
+    setWild(noble)
+    setPhase('found')
+    setHp({ partner: 100, wild: 100 })
+    sfxEncounter('legendary')
+    buzzPhone([80, 60, 80, 60, 300])
+    wildMoves.current = movesAt(noble.shape, noble.level)
+    say(
+      `Bzzt?! The Noble ${noble.name}, ${NOBLES[index].title}, is in a frenzy! It's far tougher than a wild Pokémon — and no Poké Ball will work on it. Battle it to calm it down! KZZT!`,
+    )
+  }
+
+  // A calmed Noble waits for you: throw any ball — it always works
+  const meetCalmNoble = (index) => {
+    const noble = makeNoble(index, items, dexStats)
+    if (!noble || nobles[index] !== 'calmed') return
+    setTrainer(null)
+    setNearby([])
+    setBallFx(null)
+    setWild({ ...noble, calmed: true })
+    setHp({ partner: 100, wild: 25 }) // (worn out from the battle — but not fainted)
+    setPhase('noble')
+    later(() => playPokemonCry({ id: noble.item.id, form: noble.form }), 300)
+    say(`${noble.name} has calmed down and is looking at you… Throw any ball — it wants to come with you! Zzt!`)
+  }
+  const throwAtNoble = (ballId) => {
+    if (phase !== 'noble' || !wild?.calmed) return
+    // (no balls at all? Rotom has a spare Poké Ball for this)
+    if (ballId && !spendItem(ballId)) return
+    const ball = ballId ?? 'poke-ball'
+    const noble = wild
+    setPhase('battle') // (busy while the ball flies)
+    setBallFx({ id: ball, stage: 'ready', shake: 0 })
+    say(`You threw a ${ITEMS[ball].name}!`)
+    later(() => {
+      sfxThrow()
+      setBallFx((fx) => ({ ...fx, stage: 'throw', shake: 0 }))
+    }, 200)
+    for (let i = 1; i <= 3; i++)
+      later(() => {
+        sfxBallShake()
+        setBallFx((fx) => ({ ...fx, stage: 'shake', shake: i }))
+      }, 600 + i * 700)
+    later(() => {
+      sfxCaught()
+      buzzPhone([40, 60, 40])
+      setBallFx((fx) => ({ ...fx, stage: 'caught' }))
+      catchNoble(noble.noble)
+      bumpStat('catches')
+      addCaught({
+        id: noble.item.id,
+        form: noble.form,
+        species: noble.name,
+        level: noble.level,
+        moves: [],
+        abilitySlot: noble.abilitySlot,
+        ball,
+        reward: true,
+      })
+      setPhase('won')
+      later(() => playPokemonCry({ id: noble.item.id, form: noble.form }), 900)
+      say(`Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
+    }, 3200)
+  }
 
   // the battle details of one of your Pokémon (`moves`: its moves' details)
   const specFor = (p, moves) => {
@@ -1036,6 +1122,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // A Gym Leader, the Elite Four or the Champion beaten: a Badge, the next League battle, the crown
   const leagueWin = (t, final) => {
     const { region: where, kind, index, type, badge, rematch } = t.league
+    recordLeaderWin(t.league)
     if (kind === 'gate') {
       passGate(where, final ? teamCondition(final) : null)
       return ` Next up: ${leaderOf(where, 'elite', 0).name}! (No healing.)`
@@ -1043,15 +1130,20 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     // a Gym rematch: no Badge (you have it) — just the win and the bigger prize
     if (kind === 'gym' && rematch) {
       bumpStat('rematchWins')
-      return ` Rematch won!`
+      beatRematchGym(where, index)
+      return index + 1 < 8
+        ? ` Rematch won! Next in this run: ${leaderOf(where, 'gym', index + 1, starterType()).name}.`
+        : ` Rematch won — all 8 Gyms! The Pokémon League is open for a rematch run!`
     }
     if (kind === 'gym') {
+      const first = !progressOf(league, where).badges[index]
+      const tm = first ? tmOf(leaderOf(where, 'gym', index, starterType())) : null
       earnBadge(where, index)
       bumpStat('gymWins')
       setBadgeFx({ type, index, crystal: Boolean(leagueOf(where)?.trials), name: badge })
       later(sfxShiny, 700)
       later(() => setBadgeFx(null), 4000)
-      return ` You got the ${badge}!`
+      return ` You got the ${badge}!${tm ? ` And TM ${tm.name} — teach it from your partner's PC page, as often as you like!` : ''}`
     }
     if (kind === 'elite') {
       advanceElite(where, final ? teamCondition(final) : null)
@@ -1156,6 +1248,11 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       chart,
       mods,
     })
+    // a frenzied Noble: twice the HP
+    if (wild.noble !== undefined) {
+      start.foe.maxHp *= NOBLE_HP
+      start.foe.hp = start.foe.maxHp
+    }
     setFight(start)
     setMegaArmed(null)
     setZArmed(false)
@@ -1505,6 +1602,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       action = { item: ITEMS[action.itemId] }
     }
     if (action.ballId) {
+      if (wild.noble !== undefined) return
       if (ownsSpecies(wild.item.id, wild.form) || !spendItem(action.ballId)) return
       setBallFx({ id: action.ballId, stage: 'ready', shake: 0 })
       lastBall.current = action.ballId
@@ -1598,7 +1696,13 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       receive({ money: prize }, null, 'prize')
       bumpStat('wildWins')
       bumpStat('foesDefeated')
-      say(`${name} defeated the wild ${wildName}! You got ${formatMoney(prize)}! Bzzt!`)
+      if (wild.noble !== undefined) {
+        // a Noble calmed: it's yours to catch now (any ball), and it won't battle you again
+        calmNoble(wild.noble)
+        say(
+          `${name} calmed the Noble ${wildName}! You got ${formatMoney(prize)}! It's waiting for you — tap "Catch ${wildName}!" and throw any ball. KZZT!`,
+        )
+      } else say(`${name} defeated the wild ${wildName}! You got ${formatMoney(prize)}! Bzzt!`)
     } else {
       setPhase('lost')
       sfxLose()
@@ -1620,7 +1724,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       if (!won) {
         const seconds = startRest()
         say(`${name} gained ${exp} EXP.${grew} Chansey will take care of it — rest for ${clock(seconds)}. Zzt.`)
-      } else say(`${name} gained ${exp} EXP.${grew}`)
+      } else
+        say(
+          `${name} gained ${exp} EXP.${grew}${wild.noble !== undefined ? ` The Noble ${wildName} is calm now — tap "Catch ${wildName}!" and throw any ball!` : ''}`,
+        )
       if (gained.levelsGained) later(sfxLevelUp, 950)
 
       // new moves from the levels it just reached (as its new species, if it evolved)
@@ -1888,7 +1995,11 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 {caughtExactly(dexProgress, wild.item.id, wild.form) && (
                   <img className="field__owned" src={itemSprite('poke-ball')} alt="Caught before" title="Caught (in your Pokédex)" width="30" height="30" />
                 )}
-                {wild.rarity !== 'normal' && <span className="field__rare">{wild.rarity === 'legendary' ? '★ Legendary' : '★ Rare'}</span>}
+                {wild.noble !== undefined ? (
+                  <span className="field__rare is-noble">{wild.calmed ? '♛ Noble · calm' : '♛ Noble · frenzied'}</span>
+                ) : (
+                  wild.rarity !== 'normal' && <span className="field__rare">{wild.rarity === 'legendary' ? '★ Legendary' : '★ Rare'}</span>
+                )}
               </span>
               <span className="field__lv">Lv. {wild.level}</span>
               {fight?.trainer && <PartyBalls party={fight.foeParty} />}
@@ -2132,6 +2243,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               <span className="battle-bag__title">Bag · Poké Balls</span>
               {fight?.trainer ? (
                 <p className="battle-bag__empty">You can’t catch a Trainer’s Pokémon! Zzt.</p>
+              ) : wild?.noble !== undefined ? (
+                <p className="battle-bag__empty">It’s in a frenzy — no ball will work! Beat it to calm it down. Zzt!</p>
               ) : wild && ownsSpecies(wild.item.id, wild.form) ? (
                 <p className="battle-bag__empty">{wild.name} is already in your PC Box — one of each! Zzt.</p>
               ) : (
@@ -2145,7 +2258,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   </button>
                 ))
               )}
-              {!fight?.trainer && wild && !ownsSpecies(wild.item.id, wild.form) && !BALLS.some((id) => bag.items[id]) && (
+              {!fight?.trainer && wild && wild.noble === undefined && !ownsSpecies(wild.item.id, wild.form) && !BALLS.some((id) => bag.items[id]) && (
                 <p className="battle-bag__empty">No Poké Balls! Get some at the Poké Mart. Zzt.</p>
               )}
             </div>
@@ -2394,16 +2507,52 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 </button>
               </div>
             </div>
+          ) : phase === 'noble' && wild?.calmed ? (
+            <div className="noble-catch">
+              <span className="battle-bag__title">Throw any ball — it always works</span>
+              {BALLS.filter((id) => bag.items[id]).map((id) => (
+                <button key={id} type="button" className="bag-item" onClick={() => throwAtNoble(id)} data-sfx="off">
+                  <img src={itemSprite(id)} alt="" width="30" height="30" />
+                  <span>{ITEMS[id].name}</span>
+                  <small>×{bag.items[id]}</small>
+                </button>
+              ))}
+              {!BALLS.some((id) => bag.items[id]) && (
+                <button type="button" className="bag-item" onClick={() => throwAtNoble(null)} data-sfx="off">
+                  <img src={itemSprite('poke-ball')} alt="" width="30" height="30" />
+                  <span>
+                    Poké Ball <small>Rotom’s spare — you have no balls!</small>
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="adventure__run"
+                onClick={() => {
+                  setWild(null)
+                  setPhase('idle')
+                  say(`${wild.name} will wait for you. Bzzt!`)
+                }}
+              >
+                Later
+              </button>
+            </div>
           ) : phase === 'found' ? (
             <>
               <button type="button" className="adventure__go" onClick={battle} data-sfx="off">
-                Battle!
+                {wild?.noble !== undefined ? 'Calm it down!' : 'Battle!'}
               </button>
               <button type="button" className="adventure__run" onClick={run}>
                 Run
               </button>
             </>
           ) : (
+            <>
+            {region === 'hisui' && calmedNoble >= 0 && !busy && ready && (
+              <button type="button" className="adventure__go is-noble" onClick={() => meetCalmNoble(calmedNoble)} data-sfx="off">
+                ♛ Catch {makeNoble(calmedNoble, items, dexStats)?.name ?? NOBLES[calmedNoble].name}!
+              </button>
+            )}
             <button type="button" className="adventure__go" onClick={scan} disabled={!ready || busy || resting} data-sfx="off">
               {resting
                 ? `Resting… ${clock(left)}`
@@ -2415,6 +2564,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                       ? 'Scan surroundings'
                       : 'Scan again'}
             </button>
+            </>
           )}
         </div>
       )}

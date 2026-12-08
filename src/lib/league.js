@@ -299,6 +299,7 @@ const regionState = (region) => ({
   champion: null,
   hall: [],
   team: null,
+  rematchGyms: 0,
   ...(state[region] ?? {}),
 })
 const update = (region, change) =>
@@ -321,6 +322,7 @@ export const progressOf = (league, region) => ({
   champion: null,
   hall: [],
   team: null,
+  rematchGyms: 0, // (once you're Champion: the Gyms beaten again this run, in order)
   ...(league[region] ?? {}),
 })
 export const badgeCount = (league, region) => Object.keys(progressOf(league, region).badges).length
@@ -354,6 +356,7 @@ export const crownChampion = (region, team, beat = []) =>
     gate: false,
     champion: r.champion ?? today(),
     hall: [...r.hall, { date: today(), team, beat }].slice(-10),
+    rematchGyms: 0, // (the next run starts with the Gyms again)
   }))
 
 // ---------- Rematches: once you're a region's Champion, its Gym Leaders (in any order), Elite Four
@@ -368,6 +371,22 @@ const ULTRA_BEASTS = new Set([793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 
 
 /** Rematches are on in `region` (you're its Champion). */
 export const rematchOn = (league, region) => Boolean(progressOf(league, region).champion)
+/**
+ * A rematch run: the 8 Gyms again, in order, then the League. The Gym you rematch next (0–7), or
+ * null once all 8 are beaten this run (or before you're Champion).
+ */
+export const nextRematchGym = (league, region) => {
+  const { champion, rematchGyms } = progressOf(league, region)
+  return champion && rematchGyms < GYM_COUNT ? rematchGyms : null
+}
+/** The League is open for a rematch run: you're the Champion and you've rematched all 8 Gyms. */
+export const rematchLeagueOpen = (league, region) => {
+  const { champion, rematchGyms } = progressOf(league, region)
+  return Boolean(champion) && rematchGyms >= GYM_COUNT
+}
+/** You beat Gym `index` again in a rematch run (in order). */
+export const beatRematchGym = (region, index) =>
+  update(region, (r) => ({ rematchGyms: r.rematchGyms === index ? index + 1 : r.rematchGyms }))
 
 /** `id` evolved as far as it goes (its first evolution each step: Eevee → Vaporeon). */
 const fullyEvolved = (dexStats, id) => {

@@ -272,11 +272,11 @@ export const ownsSpecies = (id, form = null) => same(state, id, form) || box.som
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
 export function addCaught(
-  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null, ball = null },
+  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null, ball = null, reward = false },
   now = new Date(),
 ) {
-  // (a Mystery Gift comes even if you already have one)
-  if (!gift && ownsSpecies(id, form)) return false
+  // (a Mystery Gift — or a reward, like a calmed Noble — comes even if you already have one)
+  if (!gift && !reward && ownsSpecies(id, form)) return false
   const today = dayOf(now)
   saveBox([
     ...box,

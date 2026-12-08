@@ -630,3 +630,66 @@
   -webkit-text-stroke: 0.4px #3b0a10;
   text-shadow: 0 1px 0 #3b0a10;
 }
+
+/* ---------- Hisui's Noble Pokémon on its map ---------- */
+.map-pin.is-noble .map-pin__noble {
+  width: 40px;
+  height: 40px;
+  margin: -8px 0 -6px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 2px 0 rgb(59 10 16 / 0.6));
+}
+
+/* still to come: a shadow */
+.map-pin.is-noble:not(.is-next, .is-calmed, .is-caught) .map-pin__noble {
+  filter: brightness(0) opacity(0.45);
+}
+
+/* the next one: frenzied — a red, pulsing glow */
+.map-pin.is-noble.is-next .map-pin__noble {
+  filter: drop-shadow(0 0 3px #ff3b1f) drop-shadow(0 0 7px #ff7a3d);
+  animation: noble-frenzy 0.9s ease-in-out infinite;
+}
+
+/* calmed, waiting to be caught: a gold glow */
+.map-pin.is-noble.is-calmed .map-pin__noble {
+  filter: drop-shadow(0 0 3px #ffe873) drop-shadow(0 0 7px #ffd43b);
+  animation: noble-bob 1.6s ease-in-out infinite;
+}
+
+.map-pin.is-noble.is-caught .map-pin__noble {
+  opacity: 0.7;
+}
+
+.map-card__noble {
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.field__rare.is-noble {
+  background: linear-gradient(90deg, #6b4a00, #b8860b);
+  color: #fff3d1;
+}
+
+.adventure__go.is-noble {
+  margin-bottom: 8px;
+  background: linear-gradient(#ffe873, #ffd43b);
+}
+
+.noble-catch {
+  display: grid;
+  gap: 6px;
+}
+
+@keyframes noble-frenzy {
+  50% {
+    translate: 0 -2px;
+    scale: 1.08;
+  }
+}
+
+@keyframes noble-bob {
+  50% {
+    translate: 0 -3px;
+  }
+}
