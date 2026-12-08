@@ -246,3 +246,73 @@
     transform: translateY(100%);
   }
 }
+
+/* Rotom's legendary news (RotomNews): the same pop-up, with the legendary as a silhouette */
+.rotom-pick.is-news .rotom-pick__mon {
+  background:
+    radial-gradient(circle at 22% 50%, rgb(255 210 63 / 0.35), transparent 55%),
+    linear-gradient(165deg, var(--red-light), var(--red) 60%, var(--red-dark));
+}
+
+.rotom-pick.is-news .rotom-pick__text {
+  min-height: 0;
+  font-size: 15.5px;
+}
+
+.rotom-news__arts {
+  display: flex;
+  flex: none;
+}
+
+.rotom-news__arts.is-many .rotom-pick__art {
+  width: 74px;
+  height: 74px;
+}
+
+.rotom-news__arts.is-many .rotom-pick__art + .rotom-pick__art {
+  margin-left: -16px;
+}
+
+.rotom-news__arts.is-many .rotom-pick__art img {
+  width: 68px;
+  height: 68px;
+}
+
+.rotom-pick__art.is-silhouette {
+  animation: news-glow 1.6s ease-in-out infinite;
+}
+
+.rotom-pick__art.is-silhouette img {
+  filter: brightness(0) drop-shadow(0 0 6px rgb(255 210 63 / 0.9));
+}
+
+.rotom-news__tag {
+  text-transform: uppercase;
+}
+
+.rotom-news__title {
+  white-space: normal;
+}
+
+.rotom-news__sub {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  opacity: 0.92;
+}
+
+@keyframes news-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 210 63 / 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgb(255 210 63 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotom-pick__art.is-silhouette {
+    animation: none;
+  }
+}

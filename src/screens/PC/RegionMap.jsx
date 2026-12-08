@@ -427,6 +427,7 @@ const typeName = (type) => type[0].toUpperCase() + type.slice(1)
  */
 export default function RegionMap({
   region,
+  focus = null,
   starter = null,
   regionName,
   league,
@@ -459,8 +460,11 @@ export default function RegionMap({
     : []
   // Alola, once Zygarde has joined you: the Reassembly Unit (Zygarde Cells → its Forme, its ability)
   const reassembly = region === 'alola' && nobles.zygarde === 'caught'
-  const [picked, setPicked] = useState(
-    () => gym ?? (data ? 'league' : (noble ?? (hall && nobles.origin !== 'caught' ? 'origin' : 'start'))),
+  const [picked, setPicked] = useState(() =>
+    // (a place Rotom's news just showed you: picked)
+    trials.includes(focus) || (focus === 'origin' && hall) || (focus === 'reassembly' && reassembly)
+      ? focus
+      : (gym ?? (data ? 'league' : (noble ?? (hall && nobles.origin !== 'caught' ? 'origin' : 'start')))),
   )
   // a legendary's place Rotom has just introduced: it's picked, so you see what it is
   const shown = trials.join()

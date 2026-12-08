@@ -485,6 +485,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   map only once Rotom has told you about it. The news comes when you're free — after the Hall of Fame
   closes, or the next time you're in that region if it opened while you were away (or before the place
   existed) — and the map picks the new place so you see what's there.
+- **Rotom's legendary news pop-up** (`components/RotomNews.jsx`, the Ask Rotom pop-up's look): every
+  legendary event — a new place opening up (the Rocket Hideout, the Bell Tower and Whirl Islands, the Max
+  Raid Den, Turnback Cave, the Hall of Origin, Team Flare's Lab…), the Zygarde Reassembly Unit, and Shaymin
+  joining you — comes as Rotom over a red panel with the legendary (a glowing silhouette until you've met
+  it), the news typed out in Rotom's dialogue box, and **Show me on the map!** (the region map, with that
+  place picked) or **Got it!**.
 - **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
   says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
   again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).

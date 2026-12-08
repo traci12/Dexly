@@ -113,6 +113,7 @@ import {
   starterType,
 } from '../../lib/partner.js'
 import { artworkUrl, SPRITES, battleSprite } from '../../lib/pokeapi.js'
+import RotomNews from '../../components/RotomNews.jsx'
 import { readPref, writePref } from '../../lib/prefs.js'
 import {
   sfxBattleStart,
@@ -590,6 +591,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const [dexNav, setDexNav] = useState(null) // scanning: { key, critters, target, path } (DexNavScan)
   // the world map: pick a region to travel to (open when you arrive in the Adventure)
   const [mapShown, setMapOpen] = useState(true)
+  // Rotom's legendary news, in its pop-up (like Ask Rotom): { text, tag, title, sub, art, silhouette, go, pick }
+  const [broadcast, setBroadcast] = useState(null)
+  const [mapFocus, setMapFocus] = useState(null) // (the place on the region map Rotom's news showed you)
   const [regionShown, setRegionOpen] = useState(false) // the region's own map (its Gyms and the League)
   const [chainState, setChainState] = useState(() => readPref('dexnavChain', NO_CHAIN))
   const [plusFx, setPlusFx] = useState(null) // a Plus Move's burst (a key)
@@ -668,6 +672,36 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const name = partnerName(partner)
   const regionName = regionById(region).name
   const say = (text, voice = true) => setLine({ text, voice })
+  // Rotom's legendary news: the Ask Rotom pop-up (its line says it too)
+  const newsFlash = ({ sound = true, ...news }) => {
+    if (sound) {
+      buzzPhone([60, 40, 60, 40, 300])
+      sfxEncounter('legendary')
+    }
+    say(news.text)
+    setBroadcast({ ...news, key: Date.now() })
+  }
+  // …about legendary places opening up (lib/trials.js): one — its own news; several — all of them
+  const trialNews = (ids) => {
+    const places = ids.map((id) => TRIALS[id])
+    const one = places.length === 1
+    newsFlash({
+      text:
+        one && places[0].announce
+          ? places[0].announce
+          : `Bzzt?! Rotom's picking up something powerful… ${places.length} new locations have been spotted: ${places.map((p) => `the ${p.place} (${p.name})`).join(' and ')}! They're on your ${regionById(places[0].region).name} map now — take them on in any order. KZZZT!`,
+      tag: one ? 'Legendary news' : `${places.length} new locations`,
+      title: one ? places[0].place : places.map((p) => p.place).join(' · '),
+      sub: one ? `✦ ${places[0].name} · ${places[0].title} · ${regionById(places[0].region).name}` : places.map((p) => p.name).join(' & '),
+      art: places.map((p) => ({
+        src: p.art ?? artworkUrl(p.form ?? p.species),
+        fallback: `${SPRITES}/${p.form ?? p.species}.png`,
+      })),
+      silhouette: true,
+      go: 'Show me on the map!',
+      pick: ids[0],
+    })
+  }
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
   // Go! You throw your Pokémon's ball (SendOutEffect); it pops out of the light ~750 ms later and
   // is fully there at 1100 ms — a shiny one only sparkles then (its burst of stars and sound)
@@ -725,10 +759,15 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     if (region !== 'alola' || nobles.zygarde !== 'caught' || readPref('reassemblyNews', false)) return
     writePref('reassemblyNews', true)
     const timer = setTimeout(() => {
-      buzzPhone([60, 40, 60])
-      say(
-        `Bzzt! Rotom found a new place in Alola — the Zygarde REASSEMBLY UNIT! Bring Zygarde Cells from Kalos: 50 Cells change your Zygarde to its 50% Forme, 100 Cells give it Power Construct — so it can Mega Evolve! It's on your Alola map. Zzt!`,
-      )
+      newsFlash({
+        text: `Bzzt! Rotom found a new place in Alola — the Zygarde REASSEMBLY UNIT! Bring Zygarde Cells from Kalos: 50 Cells change your Zygarde to its 50% Forme, 100 Cells give it Power Construct — so it can Mega Evolve! It's on your Alola map. Zzt!`,
+        tag: 'New location',
+        title: 'Reassembly Unit',
+        sub: 'Zygarde Cells → its 50% Forme and Power Construct · Alola',
+        art: [{ src: artworkUrl(718), fallback: `${SPRITES}/718.png` }],
+        go: 'Show me on the map!',
+        pick: 'reassembly',
+      })
     }, 1200)
     return () => clearTimeout(timer)
   }, [region, nobles.zygarde])
@@ -809,17 +848,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   useEffect(() => {
     if (!newsKey || newsWaits) return undefined
     const timer = setTimeout(() => {
-      const places = newsKey.split(',').map((id) => TRIALS[id])
       hearTrials(newsKey.split(','))
-      buzzPhone([60, 40, 60, 40, 300])
-      sfxEncounter('legendary')
-      say(
-        places.length === 1 && places[0].announce
-          ? places[0].announce
-          : `Bzzt?! Rotom's picking up something powerful… ${places.length} new locations have been spotted: ${places.map((p) => `the ${p.place} (${p.name})`).join(' and ')}! They're on your ${regionById(places[0].region).name} map now — take them on in any order. KZZZT!`,
-      )
-      // (the map's card for it can push Rotom's line down: bring it into view)
-      setTimeout(() => document.querySelector('.adventure__line')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150)
+      trialNews(newsKey.split(','))
     }, phase === 'idle' ? 1200 : 2600)
     return () => clearTimeout(timer)
   }, [newsKey, newsWaits]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -870,6 +900,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const openRegion = () => {
     if (busy || phase === 'found') return
     sfxTab()
+    setMapFocus(null)
     setRegionOpen(true)
     setPhase('idle')
     setWild(null)
@@ -881,6 +912,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     if (busy || phase === 'found') return
     sfxTab()
     setRegionOpen(false)
+    setMapFocus(null)
     setMapOpen(true)
     setPhase('idle')
     setWild(null)
@@ -1123,6 +1155,19 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   // Sinnoh's Hall of Origin, after Dialga and Palkia: Shaymin comes out of hiding and joins you
   // (holding its Gracidea), and Rotom finds the items Dialga and Palkia dropped
+  // "Show me on the map!": the region map, with that place picked
+  const showNewsPlace = () => {
+    const pick = broadcast?.pick
+    setBroadcast(null)
+    if (!pick || busy || phase === 'found' || phase === 'trainer') return
+    setMapFocus(pick)
+    setMapOpen(false)
+    setRegionOpen(true)
+    setPhase('idle')
+    setWild(null)
+    setNearby([])
+  }
+
   const shayminJoins = () => {
     addCaught({ id: 492, species: 'Shaymin', level: 70, moves: [], held: ['gracidea'], ball: 'poke-ball', reward: true })
     receive({ items: { 'adamant-crystal': 1, 'lustrous-globe': 1 } }, 'Rotom', 'gift')
@@ -1130,9 +1175,14 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     sfxShiny()
     buzzPhone([60, 40, 60, 40, 300])
     later(() => playPokemonCry({ id: 492 }), 600)
-    say(
-      `Bzzt?! A little Pokémon peeks out from behind the pillars… it's SHAYMIN! It's been hiding from Dialga and Palkia — and it wants to come with you! It hopped into a Poké Ball, holding a Gracidea: in battle, it'll change into its Sky Forme! …And Bzzt! Rotom found what Dialga and Palkia dropped: the ADAMANT CRYSTAL and the LUSTROUS GLOBE — give them to Dialga and Palkia to hold, and they'll change into their Origin Formes in battle! KZZZT!`,
-    )
+    newsFlash({
+      text: `Bzzt?! A little Pokémon peeks out from behind the pillars… it's SHAYMIN! It's been hiding from Dialga and Palkia — and it wants to come with you! It hopped into a Poké Ball, holding a Gracidea: in battle, it'll change into its Sky Forme! …And Bzzt! Rotom found what Dialga and Palkia dropped: the ADAMANT CRYSTAL and the LUSTROUS GLOBE — give them to Dialga and Palkia to hold, and they'll change into their Origin Formes in battle! KZZZT!`,
+      tag: 'A new friend',
+      title: 'Shaymin joined you!',
+      sub: 'Holding a Gracidea · + Adamant Crystal & Lustrous Globe',
+      art: [{ src: artworkUrl(492), fallback: `${SPRITES}/492.png` }],
+      sound: false,
+    })
   }
 
   // A legendary trial (Johto, once you're Champion: Ho-Oh, Lugia — lib/trials.js): its guardians, then it
@@ -1259,12 +1309,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         const next = TRIALS[noble.noble] ? trialsAfter(noble.noble, nobles) : []
         hearTrials(next) // (its news is coming, right after this)
         if (TRIALS[noble.noble]?.then === 'shaymin') later(shayminJoins, 4500)
-        if (next.length)
-          later(() => {
-            buzzPhone([60, 40, 60, 40, 300])
-            sfxEncounter('legendary')
-            say(TRIALS[next[0]].announce)
-          }, t?.caughtText ? 9500 : 4500) // (a long catch message first: Eternatus's Max Soup)
+        if (next.length) later(() => trialNews(next.slice(0, 1)), t?.caughtText ? 9500 : 4500) // (a long catch message first: Eternatus's Max Soup)
       }
       else say(`Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
     }, 3200)
@@ -2269,13 +2314,20 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         calmNoble(wild.noble)
         // the last of the five: a new place on the map
         if (typeof wild.noble === 'number' && NOBLES.every((_, i) => i === wild.noble || nobles[i]))
-          later(() => {
-            buzzPhone([60, 40, 60, 40, 300])
-            sfxEncounter('legendary')
-            say(
-              `Bzzt?! Rotom's picking up something strange atop Mount Coronet… A new location has been spotted: the HALL OF ORIGIN! It's on your Hisui map now. Something enormous is waiting there… KZZZT!`,
-            )
-          }, 7000)
+          later(
+            () =>
+              newsFlash({
+                text: `Bzzt?! Rotom's picking up something strange atop Mount Coronet… A new location has been spotted: the HALL OF ORIGIN! It's on your Hisui map now. Something enormous is waiting there… KZZZT!`,
+                tag: 'New location',
+                title: 'Hall of Origin',
+                sub: 'Atop Mount Coronet · Hisui',
+                art: [{ src: artworkUrl(493), fallback: `${SPRITES}/493.png` }],
+                silhouette: true,
+                go: 'Show me on the map!',
+                pick: 'origin',
+              }),
+            7000,
+          )
         say(
           `${name} calmed the Noble ${wildName}! You got ${formatMoney(prize)}! It's waiting for you — tap "Catch ${wildName}!" and throw an Origin Ball. KZZT!`,
         )
@@ -2419,12 +2471,17 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   return (
     <div className="adventure">
+      {/* Rotom's legendary news (over everything, like Ask Rotom) */}
+      {broadcast && !hallFx && (
+        <RotomNews key={broadcast.key} news={broadcast} onGo={showNewsPlace} onClose={() => setBroadcast(null)} />
+      )}
       {mapOpen && !busy && (
         <WorldMap regions={REGIONS} current={region} partner={partner} time={daytime} disabled={busy} onTravel={travel} />
       )}
       {regionOpen && !mapOpen && !busy && (
         <RegionMap
-          key={region}
+          key={`${region}:${mapFocus ?? ''}`}
+          focus={mapFocus}
           region={region}
           starter={starterType()}
           regionName={regionName}
@@ -2435,10 +2492,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           disabled={!ready || !items}
           onChallenge={(kind, index) => {
             setRegionOpen(false)
+            setMapFocus(null)
             challenge(kind, index)
           }}
           onScan={() => {
             setRegionOpen(false)
+            setMapFocus(null)
             scan()
           }}
           onWorldMap={openMap}
