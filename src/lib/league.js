@@ -181,10 +181,15 @@ export const LEAGUES = {
       L('Marnie', 'f', 'dark', null, [510, 454, 560, 877, 861]),
       L('Hop', 'm', 'normal', null, [832, 871, 143, 823, 812]),
       L('Bede', 'm', 'fairy', null, [303, 282, 78, 858]),
-      // (Nessa is a Gym Leader: Avery of the Isle of Armor takes her place)
-      L('Avery', 'm', 'psychic', null, [80, 308, 576, 65]),
+      // (Bea holds the Fighting Gym here, so Allister, Shield's Ghost Gym Leader, joins the Cup)
+      L('Allister', 'm', 'ghost', null, [562, 778, 864, 94]),
     ],
     champion: L('Leon', 'm', 'fire', null, [681, 887, 612, 537, 866, 6]),
+    // …and a surprise after Leon: Mustard, the former Champion of the Isle of Armor's dojo
+    champions: [
+      L('Leon', 'm', 'fire', null, [681, 887, 612, 537, 866, 6]),
+      L('Mustard', 'm', 'fighting', null, [701, 448, 620, 784, 534, 892]),
+    ],
   },
   paldea: {
     gyms: [
@@ -200,11 +205,17 @@ export const LEAGUES = {
     elite: [
       L('Rika', 'f', 'ground', null, [340, 323, 232, 51, 980]),
       L('Poppy', 'f', 'steel', null, [879, 462, 437, 823, 959]),
-      // (Larry is a Gym Leader: Crispin of the Blueberry League takes his place)
-      L('Crispin', 'm', 'fire', null, [663, 324, 78, 257, 6]),
+      // (Larry is a Gym Leader too, just as in Scarlet / Violet: Normal at his Gym, Flying here)
+      L('Larry', 'm', 'flying', null, [357, 741, 334, 973, 398]),
       L('Hassel', 'm', 'dragon', null, [715, 612, 691, 841, 998]),
     ],
     champion: L('Geeta', 'f', 'rock', null, [956, 673, 976, 713, 983, 970]),
+    // …and a surprise after Geeta: Nemona, your rival, now a Champion herself — her ace is the
+    // Paldea starter whose type beats yours (see NEMONA_ACE)
+    champions: [
+      L('Geeta', 'f', 'rock', null, [956, 673, 976, 713, 983, 970]),
+      L('Nemona', 'f', 'electric', null, [745, 706, 982, 968, 923, 908]),
+    ],
   },
 }
 
@@ -215,6 +226,13 @@ const STRIATON = {
   fire: L('Cress', 'm', 'water', 'Trio Badge', [506, 515]),
   water: L('Cilan', 'm', 'grass', 'Trio Badge', [506, 511]),
 }
+
+// Nemona's ace: the Paldea starter that beats yours — Grass → Skeledirge, Fire → Quaquaval, Water → Meowscarada
+const NEMONA_ACE = { grass: 911, fire: 914, water: 908 }
+const withNemonaAce = (leader, starter) =>
+  leader?.name === 'Nemona' && NEMONA_ACE[starter]
+    ? { ...leader, team: [...leader.team.slice(0, -1), NEMONA_ACE[starter]] }
+    : leader
 
 /** A region's 8 Gyms, with Unova's first one chosen by your starter's type (`starter`: starterType()). */
 export const gymsOf = (region, starter = null) => {
@@ -255,7 +273,7 @@ export const leaderOf = (region, kind, index, starter = null) => {
   if (!league) return null
   if (kind === 'gate') return league.gatekeeper ?? null
   return kind === 'champion'
-    ? championsOf(region)[index]
+    ? withNemonaAce(championsOf(region)[index], starter)
     : kind === 'elite'
       ? league.elite[index]
       : gymsOf(region, starter)[index]

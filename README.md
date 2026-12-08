@@ -226,9 +226,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Shards…). Win for a big prize and the Badge (it spins onto the field). With all 8, **Enter!** the
   **Pokémon League**: the **Elite Four** one after another (Galar: the Champion Cup), then the
   **Champion** (Blue, Lance, Steven, Cynthia, Alder, Diantha, Kukui, Leon, Geeta) — lose and the
-  League challenge starts over. No one is both a Gym Leader and in their region's Elite Four:
-  Alola's has Molayne instead of Acerola (a Trial Captain), Galar's Champion Cup Avery instead of
-  Nessa, Paldea's Crispin instead of Larry. Leaders can have their own title (Alola: Trial Captains,
+  League challenge starts over. Some have a **surprise second Champion** right after, no healing:
+  Hoenn's Wallace, Unova's Iris, Galar's **Mustard** (Urshifu and his Fighting team) and Paldea's
+  **Nemona** (her ace is the Paldea starter whose type beats yours: Skeledirge, Quaquaval or
+  Meowscarada). Alola's Elite Four has Molayne instead of Acerola (a Trial Captain); Galar's Champion
+  Cup is Marnie, Hop, Bede and **Allister**; Paldea's Elite Four has **Larry** (Normal at his Gym,
+  Flying in the League, as in Scarlet / Violet). Leaders can have their own title (Alola: Trial Captains,
   and **Kahuna** Hapu). **Alola's gatekeeper:** tap Enter! at the Alola League and Kahuna **Nanu**
   blocks the path — a surprise battle before the Elite Four (Sableye, Krookodile, Alolan Persian,
   just under their level, to the Elite Four's music); it's part of the run (no healing after,
@@ -263,10 +266,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Drayden, Chili, Cress — and its Elite Four Shauntal, Marshal, Grimsley, Caitlin, Champion Alder
   and surprise Champion Iris) and Kalos's (pixel sprites: Viola, Grant, Korrina,
   Ramos, Clemont, Valerie, Olympia, Wulfric — and the Elite Four Malva, Siebold, Wikstrom,
-  Drasna) and Alola's (Ilima, Lana, Kiawe, Mallow, Sophocles, Acerola, Mina, Hapu; the Elite Four
+  Drasna, and drawn art for Champion Diantha) and Alola's (Ilima, Lana, Kiawe, Mallow, Sophocles, Acerola, Mina, Hapu; the Elite Four
   Hala, Olivia, Molayne, Kahili; Champion Kukui; Kahuna Nanu) and Galar's (Milo, Nessa, Kabu, Bea,
-  Opal, Gordie, Piers, Raihan) and Paldea's (Katy, Brassius, Iono, Kofu, Larry, Ryme, Tulip,
-  Grusha) — every region's Gyms now — on the region
+  Opal, Gordie, Piers, Raihan; the Champion Cup's Marnie, Hop, Bede, Allister; Champions Leon and
+  Mustard) and Paldea's (Katy, Brassius, Iono, Kofu, Larry, Ryme, Tulip, Grusha; the Elite Four
+  Rika, Poppy, Larry, Hassel; Champions Geeta and Nemona) — every region's whole League now — every region's Gyms now — on the region
   map, the challenge screen and the field; the others use an Ace Trainer sprite for now (a
   leader's picture is used in every region they appear in).
 - **Rotom's "Wait!"** (`components/LeaveNotice.jsx`, `setLeaveGuard` in `hooks/useHashRoute.js`):

@@ -1027,10 +1027,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       const next = index + 1 < 4 ? leaderOf(where, 'elite', index + 1) : leaderOf(where, 'champion', 0)
       return ` Next up: ${index + 1 < 4 ? next.name : `the Champion, ${next.name}`}! (No healing — your team carries on as it is.)`
     }
-    // a Champion — and another one waiting (Hoenn: Wallace, right after Steven)
+    // a Champion — and another one waiting (Hoenn: Wallace after Steven; Unova: Iris; Galar: Mustard; Paldea: Nemona)
     if (index + 1 < championsOf(where).length) {
       advanceElite(where, final ? teamCondition(final) : null)
-      const second = makeLeader({ region: where, kind: 'champion', index: index + 1, items, dexStats })
+      const second = makeLeader({ region: where, kind: 'champion', index: index + 1, items, dexStats, starter: starterType() })
       later(() => {
         if (!second) return
         meetTrainer(
