@@ -480,6 +480,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   faded until earned) and the Leader Dex. Alola's 8 trials give **crystals**: Ilima's star, Lana's
   moon, Kiawe's sun, Sophocles's heart-lock, Acerola's Mimikyu grin and Hapu's scale crystals (from
   your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
+- **Team EXP from the League** (`teamExp` in `screens/PC/Adventure.jsx`, `gainExpOwned` in
+  `lib/partner.js`): beat a Gym Leader, one of the Elite Four or a Champion and **every Pokémon in
+  your team that's still standing gets EXP** — like an Exp. Share: 9 EXP per level of each of the
+  Trainer's Pokémon (×1.5 for the Elite Four and Champions; ×1.5 more holding a Lucky Egg). Your
+  partner gets it only if it's in your team (with no team, it battles alone and gets it). Your
+  partner can evolve from it; a Box Pokémon ready to evolve does so when you next open the PC.
 - **The Poké Mart** (`screens/PC/PokeMart.jsx`): its **shelves** match the Bag's pockets — Poké
   Balls, Medicine, Evolution, Held Items, Mega Stones, Z-Crystals, Tera Shards, Other — as a row of
   tabs (an item from each, its colour, how many it has); a **search** box looks through every

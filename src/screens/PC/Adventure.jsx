@@ -80,6 +80,7 @@ import {
   expToNext,
   finishRest,
   gainExp,
+  gainExpOwned,
   getPartner,
   isResting,
   MOODS,
@@ -1364,9 +1365,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       const partnerDown = !leagueRun && final?.myParty?.some((f) => f.display?.uid === partner.uid && f.hp <= 0)
       const rest = partnerDown ? ` ${name} fainted, though — Chansey will take care of it: rest for ${clock(startRest())}.` : ''
       const leagueLine = t.league ? leagueWin(t, final) : t.origin ? originWin() : t.trial ? trialWin(t.trial) : ''
+      const expLine = t.league ? teamExp(t, final) : ''
       const quote = t.league ? leaderLine(t.league.who, 'lose', t.league.defense ? 'defense' : t.league.kind) : null
       say(
-        `${trainerName} defeated ${t.name}! ${quote ? `${t.league.who}: ${quote} ` : ''}You got ${formatMoney(prize)} for winning!${leagueLine}${rest} KZZZT!`,
+        `${trainerName} defeated ${t.name}! ${quote ? `${t.league.who}: ${quote} ` : ''}You got ${formatMoney(prize)} for winning!${expLine}${leagueLine}${rest} KZZZT!`,
       )
     } else {
       setPhase('lost')
@@ -1394,6 +1396,43 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       say(`${t.name} won… all your Pokémon are out of the fight. Chansey will take care of them — rest for ${clock(seconds)}.${over} Zzt.`)
     }
     setTrainer(null)
+  }
+
+  // A Gym Leader, the Elite Four or a Champion beaten: EXP for your team — every Pokémon in it
+  // that's still standing (your partner only if it's in the team), like an Exp. Share. Each gets
+  // 9 EXP per level of every Pokémon the Trainer had (×1.5 for the Elite Four and Champions; ×1.5
+  // with a Lucky Egg). Your partner levels up and may evolve; a Box Pokémon's evolution waits for
+  // the PC.
+  const teamExp = (t, final) => {
+    const foes = final?.foeParty ?? []
+    const base = foes.reduce((sum, f) => sum + (f.level ?? 0) * 9, 0) * (t.league.kind === 'gym' ? 1 : 1.5)
+    if (!base) return ''
+    const standing = (p) => final?.myParty?.some((f) => f.display?.uid === p.uid && f.hp > 0) ?? true
+    const members = myTeam.filter((p) => p?.uid && standing(p))
+    if (!members.length) return ''
+    const notes = []
+    let shared = 0
+    for (const p of members) {
+      const egg = heldIds(p).some((id) => ITEMS[id]?.effect === 'lucky-egg')
+      const amount = Math.round(base * (egg ? 1.5 : 1))
+      shared = shared || amount
+      const who = partnerName(p)
+      if (p.uid === partner.uid) {
+        const moveTypes = (myMoves ?? []).map((m) => m.type)
+        const gained = gainExp(amount, {
+          evolve: (id, level, affection, form) =>
+            withForm(dexStats, nextEvolution(dexStats, id, level, { affection, moveTypes, time: timeOfDay() }), form),
+        })
+        if (gained.evolved) notes.push(`${who} grew to Lv. ${gained.level} and evolved into ${gained.evolved.to}!`)
+        else if (gained.levelsGained) notes.push(`${who} grew to Lv. ${gained.level}!`)
+      } else {
+        const gained = gainExpOwned(p.uid, amount)
+        if (gained.levelsGained) notes.push(`${who} grew to Lv. ${gained.level}!`)
+      }
+    }
+    sfxExp(0.9)
+    if (notes.length) later(sfxLevelUp, 900)
+    return ` Your team gained ${shared} EXP${members.length > 1 ? ' each' : ''}!${notes.length ? ` ${notes.join(' ')}` : ''}`
   }
 
   // A trial's legendary beaten: it calms down — catch it (any ball)

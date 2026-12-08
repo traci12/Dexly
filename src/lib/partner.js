@@ -209,6 +209,26 @@ export function gainExp(amount, { evolve } = {}) {
   return { levelsGained: level - startLevel, level, evolved }
 }
 
+/**
+ * EXP for one of your Box Pokémon (by `uid`) — a League win shares EXP with the whole team. It
+ * levels up; an evolution it's ready for happens when you next open the PC (BoxEvolutions).
+ * Returns { levelsGained, level }.
+ */
+export function gainExpOwned(uid, amount) {
+  const p = box.find((b) => b.uid === uid)
+  if (!p || amount <= 0) return { levelsGained: 0, level: p?.level ?? START_LEVEL }
+  let { level, exp = 0 } = p
+  const startLevel = level
+  exp += Math.round(amount)
+  while (level < MAX_LEVEL && exp >= expToNext(level)) {
+    exp -= expToNext(level)
+    level += 1
+  }
+  if (level >= MAX_LEVEL) exp = 0
+  saveBox(box.map((b) => (b.uid === uid ? { ...b, level, exp } : b)))
+  return { levelsGained: level - startLevel, level }
+}
+
 /** Save the moves your partner knows (move ids, up to 4; see lib/moves.js). */
 export function setPartnerMoves(moves) {
   if (state) save({ ...state, moves: moves.slice(0, 4) })
