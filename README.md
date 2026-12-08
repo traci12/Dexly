@@ -252,8 +252,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   colors) until there are real images. **Leader art** (`lib/leaderArt.js`,
   `src/assets/leaders/<region>/<name>.png`): Kanto's 8 Gym Leaders have their own pictures
   (Brock, Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine, Giovanni with Persian) — and its Elite
-  Four Lorelei, Bruno, Agatha, Lance and Champion Blue (Bruno and Lance in Johto too) — and so do Johto's
-  (HeartGold/SoulSilver look: Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair) and
+  Four Lorelei, Bruno, Agatha, Lance and Champion Blue — and so do Johto's
+  (HeartGold/SoulSilver look: Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair, plus its own
+  Elite Four Will, Bruno, Karen and Champion Lance; Koga reuses his Kanto picture) and
   Hoenn's (pixel sprites, enlarged 4× without blurring: Roxanne, Brawly, Wattson, Flannery,
   Norman, Winona, Tate & Liza side by side, Juan — and Champion Steven; Wallace's sprite is
   there too, unused) and Sinnoh's (pixel sprites: Roark, Gardenia, Maylene, Crasher Wake, Fantina,
