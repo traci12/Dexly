@@ -73,7 +73,7 @@ import { playCry, playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
 import { basicMoves, learnOnLevelUp, loadMoves, movesAt, pickEggMove } from '../../lib/moves.js'
-import { setBattleMusic, setLeagueMusic } from '../../lib/music.js'
+import { setBattleMusic, setLeagueMusic, setLegendaryMusic } from '../../lib/music.js'
 import {
   battleEmotion,
   battleMods,
@@ -295,6 +295,10 @@ function ArmorShatter() {
     </div>
   )
 }
+
+// A legendary or mythical Pokémon to battle (roaming, a trial's, Arceus — not the Nobles): it gets
+// "The Legend Awakens"
+const legendEncounter = (w) => Boolean(w) && w.rarity === 'legendary' && typeof w.noble !== 'number'
 
 // A Pokémon's types under its name in battle (Stellar: the Stellar Tera type's rainbow)
 function TypeChips({ types }) {
@@ -873,6 +877,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           : found.activeTime === 'day'
             ? ' It only comes out during the day!'
             : ''
+      if (legendEncounter(found)) setLegendaryMusic()
       if (found.roaming) {
         buzzPhone([80, 60, 80, 60, 300])
         say(
@@ -893,6 +898,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   const run = () => {
     if (phase !== 'found') return
+    if (legendEncounter(wild)) setBattleMusic(region)
     setPhase('idle')
     setWild(null)
     sfxRun()
@@ -918,8 +924,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setPhase('trainer')
     // a Gym Leader, the Elite Four, the Champion: their own battle theme from here
     if (t.league) setLeagueMusic(t.league.region, t.league.kind === 'gate' ? 'elite' : t.league.kind)
-    if (t.origin) setLeagueMusic('hisui', 'champion')
-    if (t.trial) setLeagueMusic(TRIALS[t.trial].region, 'champion')
+    if (t.origin || t.trial) setLegendaryMusic()
     sfxEncounter('pseudo')
     buzzPhone([50, 40, 50])
     // a Gym Leader, the Elite Four, a Champion: what they say to you, first
@@ -1031,6 +1036,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setNearby([])
     setBallFx(null)
     setWild({ ...noble, calmed: true })
+    if (legendEncounter(noble)) setLegendaryMusic()
     setHp({ partner: 100, wild: 25 }) // (worn out from the battle — but not fainted)
     setPhase('noble')
     later(() => playPokemonCry({ id: noble.item.id, form: noble.form }), 300)
@@ -1073,6 +1079,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         reward: true,
       })
       setPhase('won')
+      if (legendEncounter(noble)) later(() => setBattleMusic(region), 3500)
       later(() => playPokemonCry({ id: noble.item.id, form: noble.form }), 900)
       if (noble.noble === 'origin') {
         // Arceus: and Rotom hands over all its Plates
@@ -1231,7 +1238,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // A Trainer battle is over: a big prize for a win — and nothing else (no EXP, no catching)
   const finishTrainer = (won, final = null) => {
     const t = trainer
-    if (t?.league) later(() => setBattleMusic(region), 2500) // (after the win / loss jingle)
+    if (t?.league || t?.origin || t?.trial) later(() => setBattleMusic(region), 2500) // (after the win / loss jingle)
     bumpStat('foesDefeated', final?.foeParty?.filter((f) => f.hp <= 0).length ?? 0)
     setActing(false)
     setFight(null)
@@ -1891,6 +1898,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // `caught`: the wild Pokémon's battle state, when it was caught.
   const finish = (won, caught = null, goldRush = 0) => {
     const wildName = wild.name
+    if (legendEncounter(wild)) later(() => setBattleMusic(region), 2500) // (after the win / loss jingle)
     const exp = Math.round(battleExp(wild, won) * (holds('lucky-egg') ? 1.5 : 1))
     setActing(false)
     setFight(null)
@@ -2751,7 +2759,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   type="button"
                   className="adventure__run"
                   onClick={() => {
-                    if (trainer.league) setBattleMusic(region)
+                    if (trainer.league || trainer.origin || trainer.trial) setBattleMusic(region)
                     setTrainer(null)
                     setPhase('idle')
                     sfxRun()
@@ -2776,6 +2784,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 type="button"
                 className="adventure__run"
                 onClick={() => {
+                  if (legendEncounter(wild)) setBattleMusic(region)
                   setWild(null)
                   setPhase('idle')
                   say(`${wild.name} will wait for you. Bzzt!`)
@@ -2806,6 +2815,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 type="button"
                 className="adventure__run"
                 onClick={() => {
+                  if (legendEncounter(wild)) setBattleMusic(region)
                   setWild(null)
                   setPhase('idle')
                   say(`${wild.name} will wait for you. Bzzt!`)
