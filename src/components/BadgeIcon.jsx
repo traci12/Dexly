@@ -1,10 +1,21 @@
 import { useId } from 'react'
 
 import { TYPE_COLORS } from '../lib/moveFx.js'
+import './BadgeIcon.css'
 
-// A Gym Badge (placeholder art until there are real images): a metal badge in its Gym's type
-// colors, each of the 8 in a region a different shape; Alola's (Z-Crystals) are crystals.
-// `earned`: shiny colors; otherwise a grey, empty slot.
+// A Gym Badge. With `region` (and its Gym's `index`), the real badge's art — Kanto's Boulder Badge to
+// Paldea's Ice Badge (src/assets/badges/<region>-<index>.png, from PokéAPI's badge images); not
+// earned yet: grey and faded. Without art (Alola's trials give Z-Crystals): a drawn metal badge in
+// its Gym's type colors, each of the 8 a different shape, or a crystal.
+const ART = Object.fromEntries(
+  Object.entries(import.meta.glob('../assets/badges/*.png', { eager: true, import: 'default' })).map(([path, url]) => [
+    path.split('/').pop().replace('.png', ''),
+    url,
+  ]),
+)
+/** A region's badge art for its Gym `index` (0–7), or null. */
+export const badgeArt = (region, index) => (region ? (ART[`${region}-${index}`] ?? null) : null)
+
 const SHAPES = [
   'M50 6 L84 20 L94 54 L74 88 L26 88 L6 54 L16 20 Z', // gem
   'M50 4 C70 30 88 46 88 64 A38 32 0 0 1 12 64 C12 46 30 30 50 4 Z', // drop
@@ -17,7 +28,25 @@ const SHAPES = [
 ]
 const CRYSTAL = 'M50 2 L80 30 L70 92 L30 92 L20 30 Z'
 
-export default function BadgeIcon({ type = 'normal', index = 0, earned = true, crystal = false, size = 40, title }) {
+export default function BadgeIcon({ type = 'normal', index = 0, earned = true, crystal = false, size = 40, title, region = null }) {
+  const art = crystal ? null : badgeArt(region, index)
+  if (art)
+    return (
+      <img
+        className={`badge-icon is-art${earned ? ' is-earned' : ''}`}
+        src={art}
+        width={size}
+        height={size}
+        alt={title ?? ''}
+        title={title}
+        aria-hidden={title ? undefined : 'true'}
+        draggable="false"
+      />
+    )
+  return <DrawnBadge type={type} index={index} earned={earned} crystal={crystal} size={size} title={title} />
+}
+
+function DrawnBadge({ type, index, earned, crystal, size, title }) {
   const [main, light, dark] = TYPE_COLORS[type] ?? TYPE_COLORS.normal
   const shape = crystal ? CRYSTAL : SHAPES[index % SHAPES.length]
   const id = `badge${useId().replace(/:/g, '')}` // (each badge its own gradient)

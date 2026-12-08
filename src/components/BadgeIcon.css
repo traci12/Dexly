@@ -1,0 +1,10 @@
+/* a real badge's art: not earned yet, grey and faded */
+.badge-icon.is-art {
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.badge-icon.is-art:not(.is-earned) {
+  filter: grayscale(1) brightness(1.15);
+  opacity: 0.4;
+}

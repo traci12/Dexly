@@ -1,11 +1,12 @@
 import { useState } from 'react'
 
+import { badgeArt } from './BadgeIcon.jsx'
 import TrainerSprite from './TrainerSprite.jsx'
 import { REGIONS } from '../lib/adventure.js'
 import { leaderArt } from '../lib/leaderArt.js'
 import { leaderDexCount, leadersOf, useLeaderDex } from '../lib/leaderDex.js'
 import { leaderLine } from '../lib/leaderQuotes.js'
-import { LEAGUES, titleOf, useLeague } from '../lib/league.js'
+import { gymsOf, LEAGUES, titleOf, useLeague } from '../lib/league.js'
 import { TYPE_COLORS } from '../lib/moveFx.js'
 import { starterType } from '../lib/partner.js'
 import { tmOf } from '../lib/tms.js'
@@ -99,6 +100,9 @@ export default function LeaderDex() {
   )
 }
 
+// (a Gym Leader's place in its region's 8, by its Badge — Unova's three brothers all give the Trio Badge)
+const gymIndex = (region, leader) => gymsOf(region, starterType()).findIndex((g) => g.badge === leader.badge)
+
 function LeaderCard({ entry, region }) {
   const { leader, kind, record, beaten } = entry
   const art = leaderArt(region, leader.name)
@@ -116,7 +120,14 @@ function LeaderCard({ entry, region }) {
         <b>{leader.name}</b>
         <span className="leader-detail__tags">
           <TypeTag type={leader.type} />
-          {leader.badge && <span className="leader-detail__badge">{leader.badge}</span>}
+          {leader.badge && (
+            <span className="leader-detail__badge">
+              {kind === 'gym' && badgeArt(region, gymIndex(region, leader)) && (
+                <img src={badgeArt(region, gymIndex(region, leader))} alt="" width="18" height="18" />
+              )}
+              {leader.badge}
+            </span>
+          )}
         </span>
         {quote && <q>{quote.replace(/^"|"$/g, '')}</q>}
         <dl className="leader-detail__record">

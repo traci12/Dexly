@@ -221,7 +221,8 @@ export default function TrainerScreen() {
                         index={i}
                         crystal={data.trials}
                         earned={Boolean(progress.badges[i])}
-                        size={26}
+                        region={region}
+                        size={30}
                         title={`${g.badge}${progress.badges[i] ? '' : ' (not yet)'}`}
                       />
                     ))}

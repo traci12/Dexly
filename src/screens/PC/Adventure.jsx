@@ -1444,7 +1444,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       const tm = first ? tmOf(leaderOf(where, 'gym', index, starterType())) : null
       earnBadge(where, index)
       bumpStat('gymWins')
-      setBadgeFx({ type, index, crystal: Boolean(leagueOf(where)?.trials), name: badge })
+      setBadgeFx({ type, index, crystal: Boolean(leagueOf(where)?.trials), name: badge, region: where })
       later(sfxShiny, 700)
       later(() => setBadgeFx(null), 4000)
       return ` You got the ${badge}!${tm ? ` And TM ${tm.name} — teach it from your partner's PC page, as often as you like!` : ''}`
@@ -2325,7 +2325,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 {badgeFx.ribbon && <RibbonIcon id={badgeFx.ribbon} size={64} />}
               </span>
             ) : (
-              <BadgeIcon type={badgeFx.type} index={badgeFx.index} crystal={badgeFx.crystal} size={96} />
+              <BadgeIcon type={badgeFx.type} index={badgeFx.index} crystal={badgeFx.crystal} region={badgeFx.region} size={96} />
             )}
             <b>{badgeFx.name}</b>
           </div>

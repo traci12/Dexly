@@ -473,6 +473,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   evolves right there, with the evolution scene (`evolutionWith` / `applyEvolutionItem` in
   `EvolveItems.jsx`); otherwise "It won't have any effect on …".
 - **Your partner's gender** (♂ / ♀) shows on its box's bar ("Partner ♀ · Lv. 100") and by its name.
+- **Real Gym Badges** (`components/BadgeIcon.jsx`, `src/assets/badges/<region>-<index>.png`, from
+  PokéAPI's badge images): every Gym Leader's own badge — Kanto's Boulder Badge to Paldea's Ice Badge
+  (Unova: Black & White's; Galar: Sword's Gyms plus Allister's Ghost Badge if he's there) — on the
+  region map's Gym pins, the badge you win after a Gym battle, the Trainer tab's badge case (grey and
+  faded until earned) and the Leader Dex. Alola's trials still give Z-Crystals (drawn crystals).
 - **App version on the phone's chin** (under the DEXLY wordmark, `PhoneShell.jsx`): `v1.0.N` —
   package.json's major.minor and N, the number of commits (`appVersion` in `vite.config.js`;
   the deploy workflow checks out the whole history for it), so every push is a new version.

@@ -790,7 +790,7 @@ export default function RegionMap({
                 onClick={() => setPicked(i)}
                 aria-label={`${town} Gym: ${g.name}${won ? ', Badge earned' : ''}`}
               >
-                <BadgeIcon type={g.type} index={i} crystal={data.trials} earned={won || i === gym} size={22} />
+                <BadgeIcon type={g.type} index={i} crystal={data.trials} earned={won || i === gym} region={region} size={22} />
                 {picked === i && <span className="map-pin__name">{town}</span>}
               </button>
             )
