@@ -209,7 +209,11 @@ export default function TrainerScreen() {
                   <span className="badge-case__region">
                     <b>{REGIONS.find((r) => r.id === region)?.name}</b>
                     <small>
-                      {progress.champion ? '👑 Champion' : `${earned}/${GYM_COUNT}`}
+                      {progress.champion
+                        ? progress.titleHeld === false
+                          ? '🏆 Former Champion'
+                          : '👑 Champion'
+                        : `${earned}/${GYM_COUNT}`}
                     </small>
                   </span>
                   <span className="badge-case__badges">

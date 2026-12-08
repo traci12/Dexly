@@ -27,7 +27,7 @@ const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
  * You're the Champion: your team enters the Hall of Fame — a gold hall, each Pokémon stepping up
  * one by one with its name and level, confetti and a fanfare. Tap to carry on.
  */
-export function HallOfFameScene({ region, team, ribbon, beat = [], onClose }) {
+export function HallOfFameScene({ region, team, ribbon, beat = [], defense = false, onClose }) {
   useEffect(() => {
     sfxHallOfFame()
   }, [])
@@ -48,7 +48,8 @@ export function HallOfFameScene({ region, team, ribbon, beat = [], onClose }) {
         </span>
         <h2 className="hof__title">Hall of Fame</h2>
         <p className="hof__sub">
-          {regionName(region)} Champion{beat.length ? ` · beat ${beat.join(' & ')}` : ''}
+          {regionName(region)} Champion
+          {beat.length ? (defense ? ` · title defended vs ${beat.join(' & ')}` : ` · beat ${beat.join(' & ')}`) : ''}
         </p>
         <ul className="hof__team">
           {team.map((p, i) => (
@@ -102,15 +103,17 @@ export function HallOfFameCase({ league }) {
       <h2 className="trainer-stats__title">Hall of Fame</h2>
       {halls.length ? (
         <ul className="hof-case__list">
-          {halls.map(({ region, hall, champion }) => {
+          {halls.map(({ region, hall, champion, titleHeld, defenses }) => {
             const [latest, ...older] = [...hall].reverse()
             return (
               <li key={region} className="hof-case__region">
                 <div className="hof-case__head">
-                  <b>👑 {regionName(region)}</b>
+                  <b>
+                    {titleHeld === false ? '🏆' : '👑'} {regionName(region)}
+                  </b>
                   <small>
-                    Champion since {day(champion)}
-                    {hall.length > 1 ? ` · ${hall.length} wins` : ''}
+                    {titleHeld === false ? 'Title lost — win it back!' : `Champion since ${day(champion)}`}
+                    {defenses ? ` · ${defenses} defense${defenses === 1 ? '' : 's'}` : ''}
                   </small>
                 </div>
                 <HallEntry entry={latest} />
@@ -140,7 +143,7 @@ function HallEntry({ entry, small = false }) {
     <div className={`hof-case__entry${small ? ' is-small' : ''}`}>
       <small className="hof-case__date">
         {day(entry.date)}
-        {entry.beat?.length ? ` · beat ${entry.beat.join(' & ')}` : ''}
+        {entry.beat?.length ? ` · ${entry.defense ? 'defended vs' : 'beat'} ${entry.beat.join(' & ')}` : ''}
       </small>
       <ul className="hof-case__team">
         {(entry.team ?? []).map((p, i) => (

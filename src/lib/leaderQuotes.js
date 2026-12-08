@@ -1,8 +1,9 @@
-// What every Gym Leader, Elite Four member and Champion says: when you meet them (`hi`) and when
-// you beat them (`lose`) — their own lines, in their own voice. A key like 'Larry@elite' is for one
+// What every Gym Leader, Elite Four member and Champion says: when you meet them (`hi`), when you
+// beat them (`lose`) and — a former Champion challenging you for your title ('Name@defense') — when
+// they take it back (`win`) — their own lines, in their own voice. A key like 'Larry@elite' is for one
 // challenge only (Larry: his Gym and the Elite Four).
 
-const Q = (hi, lose) => ({ hi, lose })
+const Q = (hi, lose, win = null) => ({ hi, lose, win })
 
 export const QUOTES = {
   // ---------- Kanto
@@ -422,10 +423,77 @@ export const QUOTES = {
     "FINALLY! You and me, as Champions! I've been waiting for this forever!",
     "That was the best battle EVER! Let's do it again!",
   ),
+
+  // ---------- title defenses: you're the Champion, and they want the title back
+  'Blue@defense': Q(
+    "You took my title. I've trained every day since — now I'm taking it back!",
+    'Again?! …Fine. You really are the Champion.',
+    "Ha! Told ya! The title's mine again — come and get it, if you can!",
+  ),
+  'Lance@defense': Q(
+    'A Champion must be challenged to stay strong. My dragons and I have come for you.',
+    "Your reign is well deserved. I'll keep training.",
+    'The dragons have reclaimed their throne. Rise and challenge us again.',
+  ),
+  'Steven@defense': Q(
+    "This time I'm the challenger. I've been looking forward to it more than any stone.",
+    "You're still the strongest Trainer in Hoenn. Brilliant.",
+    "The title returns to me — for now. I'll be waiting for you.",
+  ),
+  'Wallace@defense': Q(
+    "A Champion's crown should shine… let's see if yours still does!",
+    "Your brilliance hasn't dimmed one bit. Magnificent.",
+    'The stage is mine once more. Come win back your encore!',
+  ),
+  'Cynthia@defense': Q(
+    "I've studied our last battle many times. Shall we see what I've learned?",
+    "You're truly the Champion. It's an honor to lose to you.",
+    "The title is mine again. I'll be waiting for your challenge.",
+  ),
+  'Alder@defense': Q(
+    'Ha! An old man still has fight in him! Defend your title, Champion!',
+    "Hah! You're the real deal. Unova's in good hands.",
+    'Ho! Looks like the old man still has it! Come back stronger!',
+  ),
+  'Iris@defense': Q(
+    "I'm not a little kid anymore! I'm taking the Champion title back!",
+    "Aww… you're still amazing. I'll get you next time!",
+    "Yay! I'm the Champion again! Come and get me!",
+  ),
+  'Diantha@defense': Q(
+    'Every great story needs a rematch. Shall we write the next scene?',
+    'What a performance. The title suits you beautifully.',
+    "The curtain falls in my favor this time. I'll await your encore.",
+  ),
+  'Kukui@defense': Q(
+    "Woo! The professor's back for a lesson — and the title! Ready?",
+    "Woo! That's the Champion of Alola! Class dismissed!",
+    "Woo! The title's back with the prof! Come study up and try again!",
+  ),
+  'Leon@defense': Q(
+    "I'm not the Champion anymore — so this time, I'm the challenger! Let's have a champion time!",
+    "That's a real Champion right there. Galar's lucky to have you.",
+    'The undefeated Champion is back! Come challenge me again!',
+  ),
+  'Mustard@defense': Q(
+    "Ohoho! The old master wants that title back. Show me you've kept up your training!",
+    'Ohohoho! The student truly surpassed the master!',
+    'Ohoho! The old master still has some moves! Come and train again!',
+  ),
+  'Geeta@defense': Q(
+    "As Top Champion, it's my duty to test the Champion. Prepare yourself.",
+    "Exceptional. You've passed the test once more.",
+    'The title returns to me. Prove yourself again, challenger.',
+  ),
+  'Nemona@defense': Q(
+    "You're the Champion, I'm the challenger — this is the BEST! Let's go!",
+    "Aaah, you're SO strong! Rematch! Rematch tomorrow!",
+    "I'm the Champion again! Hurry up and battle me for it!",
+  ),
 }
 
-/** What `name` says (`when`: 'hi' | 'lose'; `kind`: 'gym' | 'elite' | …), in quotes — or null. */
+/** What `name` says (`when`: 'hi' | 'lose' | 'win'; `kind`: 'gym' | 'elite' | 'defense' | …), in quotes — or null. */
 export function leaderLine(name, when, kind = null) {
   const q = (kind && QUOTES[`${name}@${kind}`]) || QUOTES[name]
-  return q ? `"${q[when]}"` : null
+  return q?.[when] ? `"${q[when]}"` : null
 }

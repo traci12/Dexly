@@ -323,6 +323,8 @@ export const progressOf = (league, region) => ({
   hall: [],
   team: null,
   rematchGyms: 0, // (once you're Champion: the Gyms beaten again this run, in order)
+  titleHeld: null, // (false: a former Champion took the title back — win it back next run)
+  defenses: 0, // times you've defended your title
   ...(league[region] ?? {}),
 })
 export const badgeCount = (league, region) => Object.keys(progressOf(league, region).badges).length
@@ -349,15 +351,29 @@ export const resetElite = (region) => update(region, () => ({ elite: 0, team: nu
  * You beat the Champion: you're the Champion, your team enters the Hall of Fame (`beat`: the
  * Champions you beat on the way, by name). Every win is an entry — the last 10 are kept.
  */
-export const crownChampion = (region, team, beat = []) =>
+export const crownChampion = (region, team, beat = [], defense = false) =>
   update(region, (r) => ({
     elite: 0,
     team: null,
     gate: false,
     champion: r.champion ?? today(),
-    hall: [...r.hall, { date: today(), team, beat }].slice(-10),
+    titleHeld: true,
+    defenses: (r.defenses ?? 0) + (defense ? 1 : 0),
+    hall: [...r.hall, { date: today(), team, beat, defense }].slice(-10),
     rematchGyms: 0, // (the next run starts with the Gyms again)
   }))
+
+/**
+ * You're the region's Champion now (and still): your next run ends in a title defense — the former
+ * Champion(s) challenge you instead. Lose it and they're the Champion again; you're the challenger.
+ */
+export const holdsTitle = (league, region) => {
+  const { champion, titleHeld } = progressOf(league, region)
+  return Boolean(champion) && titleHeld !== false
+}
+/** A former Champion took your title back: the run is over, and next run you're the challenger. */
+export const loseTitle = (region) =>
+  update(region, () => ({ titleHeld: false, elite: 0, team: null, gate: false, rematchGyms: 0 }))
 
 // ---------- Rematches: once you're a region's Champion, its Gym Leaders (in any order), Elite Four
 // and Champions battle you again — fully evolved, six Pokémon each, at Lv. 70 and up
@@ -439,6 +455,7 @@ export function makeLeader({
   dexStats,
   starter = null,
   rematch = false,
+  defense = false, // (a former Champion challenging you for your title)
   random = Math.random,
 }) {
   const leader = leaderOf(region, kind, index, starter)
@@ -476,7 +493,7 @@ export function makeLeader({
       abilitySlot: wildAbilitySlot(abilityList(dexStats, speciesId, form), random),
     }
   })
-  const title = titleOf(region, kind, leader)
+  const title = defense ? 'Challenger' : titleOf(region, kind, leader)
   return {
     key: Math.floor(random() * 1e9),
     cls: leader.look === 'f' ? 'acef' : 'ace',
@@ -485,7 +502,7 @@ export function makeLeader({
     name: `${title === 'Champion Cup' ? '' : `${title} `}${leader.name}`.trim(),
     ball: kind === 'gym' ? 'great-ball' : 'ultra-ball',
     team,
-    league: { region, kind, index, type: leader.type, badge: leader.badge, who: leader.name, rematch },
+    league: { region, kind, index, type: leader.type, badge: leader.badge, who: leader.name, rematch, defense },
   }
 }
 

@@ -289,6 +289,13 @@ search by name or number and filter by generation. Each Pokémon's page has:
   of their type (their region's first, no legendaries or Ultra Beasts), their ace last — Gyms up to
   Lv. 72–79, the Elite Four 82–85, Champions up to 91 — for half again the prize. No Badge, but a
   Rematches won count on the Trainer card; beat the Champion again for another Hall of Fame entry.
+- **Title defense** (`holdsTitle` / `loseTitle` in `lib/league.js`): once you're a region's Champion,
+  your run (the 8 Gyms, then the Elite Four) ends with **you** as the reigning Champion — and the
+  former Champion(s) come to challenge you (Hoenn: Steven, then Wallace; Galar: Leon, then Mustard…),
+  as **Challenger Blue** and so on, with lines of their own and "Champion Traci" on your side of the
+  VS scene. Defend it and your team enters the Hall of Fame again ("title defended", counted as
+  defenses); lose and they take the title back — you're the challenger, and next run you face them
+  as Champion to win it back. The map, the badge case and the Hall of Fame show whether you hold it.
 - **Hisui's Noble Pokémon** (`lib/nobles.js`): Hisui has no Gyms — its challenge is the five Nobles
   of Legends: Arceus, one in each wild area on its map, in order: Kleavor (Obsidian Fieldlands, Lv.
   24), Hisuian Lilligant (Crimson Mirelands, 32), Hisuian Arcanine (Cobalt Coastlands, 40), Hisuian

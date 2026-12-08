@@ -12,6 +12,7 @@ import {
   leaderOf,
   leagueStep,
   leagueSteps,
+  holdsTitle,
   nextGym,
   progressOf,
   titleOf,
@@ -455,6 +456,7 @@ export default function RegionMap({
   // you're the Champion here: every Gym and the League battle you again, at full strength — a
   // rematch run is the 8 Gyms in order, then the League (and again, run after run)
   const rematch = Boolean(progress.champion)
+  const reigning = data ? holdsTitle(league, region) : false // (your run ends in a title defense)
   const rematchGym = rematch && progress.rematchGyms < GYM_COUNT ? progress.rematchGyms : null
   const leagueReady = open && (!rematch || rematchGym === null)
 
@@ -509,14 +511,16 @@ export default function RegionMap({
     card = (
       <>
         <span className="league__crown" aria-hidden="true">
-          {progress.champion ? '👑' : open ? '🏟' : '🔒'}
+          {reigning ? '👑' : open ? '🏟' : '🔒'}
         </span>
         <div className="map-card__text">
           <b>{map.league[2]}</b>
           <span>
             {open
               ? next.kind === 'champion'
-                ? `Champion ${nextLeader.name}`
+                ? reigning
+                  ? `Title defense: ${nextLeader.name} challenges you!`
+                  : `Champion ${nextLeader.name}`
                 : `${titleOf(region, 'elite', nextLeader)}: ${nextLeader.name}`
               : 'The Pokémon League'}
           </span>
@@ -532,7 +536,9 @@ export default function RegionMap({
                 ))}
               </span>
               <small>
-                {rematch
+                {reigning
+                  ? 'You’re the Champion: the Elite Four, then the former Champion challenges you — lose and they take the title back.'
+                  : rematch
                   ? 'Rematch at full strength, up to Lv. 91 — no healing, lose and start over.'
                   : 'One after another, no healing — lose and start over.'}
               </small>
@@ -612,7 +618,7 @@ export default function RegionMap({
         {data && (
           <span className="region-map__badges">
             {Object.keys(progress.badges).length}/{GYM_COUNT} {badgeWord}
-            {progress.champion ? ' · 👑' : ''}
+            {reigning ? ' · 👑 Champion' : progress.champion ? ' · Title lost' : ''}
           </span>
         )}
       </div>
@@ -693,7 +699,7 @@ export default function RegionMap({
             onClick={() => setPicked('league')}
             aria-label={`${map.league[2]}: the Pokémon League`}
           >
-            <span aria-hidden="true">{progress.champion ? '👑' : '🏰'}</span>
+            <span aria-hidden="true">{reigning ? '👑' : '🏰'}</span>
             {picked === 'league' && <span className="map-pin__name">{map.league[2]}</span>}
           </button>
         )}
