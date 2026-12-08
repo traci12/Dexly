@@ -534,6 +534,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const [shown, setShown] = useState(null) // { id, name } — (a Trainer battle: your Pokémon out now, + level, shiny, speciesId)
   // Trainers: the one you're facing, others the DexNav spotted, and how the Trainer's Pokémon look
   const [trainer, setTrainer] = useState(null)
+  // what a Gym Leader / the Elite Four / a Champion says: a speech bubble beside them on the field
+  // ({ text, cls, art, name, after } — after: said once you've beaten them)
+  const [speech, setSpeech] = useState(null)
   const league = useLeague() // your Badges and League progress, region by region
   const [badgeFx, setBadgeFx] = useState(null) // a Badge just won: { type, index, crystal, name }
   const [versus, setVersus] = useState(null) // the VS scene before a League battle: { key, leader }
@@ -1003,7 +1006,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   })()
 
   // A Trainer wants to battle: get ready (you can change your team first)
-  const meetTrainer = (t, line = null) => {
+  const meetTrainer = (t, line = null, fallback = null) => {
     if (resting) return
     setTrainer(t)
     setWild(null)
@@ -1015,21 +1018,22 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     sfxEncounter('pseudo')
     buzzPhone([50, 40, 50])
     // a Gym Leader, the Elite Four, a Champion: what they say to you, first
-    const quote = t.league ? leaderLine(t.league.who, 'hi', t.league.defense ? 'defense' : t.league.kind) : null
-    const said = quote ? `${t.league.who}: ${quote} ` : ''
+    // (in a speech bubble beside them, not in Rotom's line)
+    const quote = t.league ? (leaderLine(t.league.who, 'hi', t.league.defense ? 'defense' : t.league.kind) ?? fallback) : null
+    setSpeech(quote ? { text: quote, cls: t.cls, art: t.art, name: t.league.who, after: false } : null)
     const top = t.league ? Math.max(...t.team.map((m) => m.level)) : 0
     say(
       line ??
       (t.league?.defense
-        ? `Bzzt! You're the Champion now, ${trainerName} — and here comes a challenger: ${t.league.who}! ${quote ?? ''} Defend your title! No healing! KZZZT!`
+        ? `Bzzt! You're the Champion now, ${trainerName} — and here comes a challenger: ${t.league.who}! Defend your title! No healing! KZZZT!`
         : t.league?.rematch
-        ? `Bzzt! REMATCH! ${said}${t.name} brings a full team of ${t.team.length} — up to Lv. ${top}! ${t.league.kind === 'gym' ? 'No Badge this time, but a bigger prize!' : 'No healing in the League!'} KZZT!`
+        ? `Bzzt! REMATCH! ${t.name} brings a full team of ${t.team.length} — up to Lv. ${top}! ${t.league.kind === 'gym' ? 'No Badge this time, but a bigger prize!' : 'No healing in the League!'} KZZT!`
         : t.league
           ? t.league.kind === 'gym'
-            ? `Bzzt! ${said}${t.name} accepts your challenge, ${trainerName}! ${t.team.length} Pokémon — win the ${t.league.badge}! Zzt!`
+            ? `Bzzt! ${t.name} accepts your challenge, ${trainerName}! ${t.team.length} Pokémon — win the ${t.league.badge}! Zzt!`
             : t.league.kind === 'champion'
-              ? `Bzzt! ${said}The Champion, ${t.league.who}, is waiting! Beat them and become the Champion! KZZZT!`
-              : `Bzzt! ${said}${t.name} of the Pokémon League awaits! ${t.team.length} Pokémon. Zzt!`
+              ? `Bzzt! The Champion, ${t.league.who}, is waiting! Beat them and become the Champion! KZZZT!`
+              : `Bzzt! ${t.name} of the Pokémon League awaits! ${t.team.length} Pokémon. Zzt!`
           : `Bzzt! ${t.name} wants to battle you, ${trainerName}! They have ${t.team.length} Pokémon. Win and the prize money is huge! Zzt!`),
     )
   }
@@ -1052,7 +1056,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       if (gate)
         return meetTrainer(
           gate,
-          `Bzzt?! Someone's blocking the way to the League… It's ${gate.name}! ${leaderLine(gate.league.who, 'hi', 'gate')} ${gate.team.length} Pokémon — no healing after this! Zzt!`,
+          `Bzzt?! Someone's blocking the way to the League… It's ${gate.name}! ${gate.team.length} Pokémon — no healing after this! Zzt!`,
         )
     }
     // you hold the title: the Champions come to challenge you instead
@@ -1425,9 +1429,11 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       const rest = partnerDown ? ` ${name} fainted, though — Chansey will take care of it: rest for ${clock(startRest())}.` : ''
       const leagueLine = t.league ? leagueWin(t, final) : t.origin ? originWin() : t.trial ? trialWin(t.trial) : ''
       const expLine = teamExp(t, final)
+      // what they say, beaten: in a speech bubble beside them (they stay on the field for it)
       const quote = t.league ? leaderLine(t.league.who, 'lose', t.league.defense ? 'defense' : t.league.kind) : null
+      setSpeech(quote ? { text: quote, cls: t.cls, art: t.art, name: t.league.who, after: true } : null)
       say(
-        `${trainerName} defeated ${t.name}! ${quote ? `${t.league.who}: ${quote} ` : ''}You got ${formatMoney(prize)} for winning${coin ? ' (Amulet Coin: ×2)' : ''}!${expLine}${leagueLine}${rest} KZZZT!`,
+        `${trainerName} defeated ${t.name}! You got ${formatMoney(prize)} for winning${coin ? ' (Amulet Coin: ×2)' : ''}!${expLine}${leagueLine}${rest} KZZZT!`,
       )
     } else {
       setPhase('lost')
@@ -1623,8 +1629,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         meetTrainer(
           second,
           t.league.defense
-            ? `Bzzt?! Another challenger for your title — it's ${second.league.who}! ${leaderLine(second.league.who, 'hi', 'defense') ?? '"Not so fast!"'} No healing! KZZZT!`
-            : `Bzzt?! Wait — someone's here… It's ${second.league.who}! ${leaderLine(second.league.who, 'hi', 'champion') ?? '"Not so fast!"'} A second Champion challenges you, right now — no healing! KZZZT!`,
+            ? `Bzzt?! Another challenger for your title — it's ${second.league.who}! No healing! KZZZT!`
+            : `Bzzt?! Wait — someone's here… It's ${second.league.who}! A second Champion challenges you, right now — no healing! KZZZT!`,
+          '"Not so fast!"',
         )
         buzzPhone([80, 50, 80, 50, 200])
       }, 3200)
@@ -2563,6 +2570,13 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         {phase === 'trainer' && trainer && (
           <span className="field__trainer" aria-label={trainer.name}>
             <TrainerSprite cls={trainer.cls} art={trainer.art} size={trainer.art ? 106 : 96} />
+            {speech && !speech.after && <SpeechBubble who={speech.name} text={speech.text} />}
+          </span>
+        )}
+        {phase === 'won' && speech?.after && (
+          <span className="field__trainer is-beaten" aria-label={speech.name}>
+            <TrainerSprite cls={speech.cls} art={speech.art} size={speech.art ? 106 : 96} />
+            <SpeechBubble who={speech.name} text={speech.text} />
           </span>
         )}
         {showWild && (
@@ -3250,5 +3264,15 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         />
       )}
     </div>
+  )
+}
+
+// what a Trainer says, in a speech bubble beside them on the field
+function SpeechBubble({ who, text }) {
+  return (
+    <span className="field__speech" role="status">
+      <b>{who}</b>
+      {text.replace(/^"|"$/g, '')}
+    </span>
   )
 }

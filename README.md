@@ -480,6 +480,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   faded until earned) and the Leader Dex. Alola's 8 trials give **crystals**: Ilima's star, Lana's
   moon, Kiawe's sun, Sophocles's heart-lock, Acerola's Mimikyu grin and Hapu's scale crystals (from
   your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
+- **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
+  says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
+  again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).
 - **No way out of the Pokémon League** (`enterLeague` / `leagueRunOf` in `lib/league.js`): once your
   first Elite Four battle (or the League's gatekeeper) starts, you're in — every battle follows the
   last straight away (no Leave, no maps, no running, no Scan — between battles a **"Preparing for the
