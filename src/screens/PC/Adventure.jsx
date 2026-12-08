@@ -135,6 +135,7 @@ import {
   sfxStat,
   sfxWin,
   sfxVersus,
+  sfxShatter,
 } from '../../lib/sfx.js'
 import { loadTypeChart } from '../../lib/teamAnalysis.js'
 import { typeStyle } from '../../lib/types.js'
@@ -274,6 +275,26 @@ function PartyBalls({ party }) {
 // which region a roaming legendary's key ('roam-144') belongs to
 const roamRegion = (key) =>
   Object.entries(ROAMERS).find(([, r]) => r.species.includes(Number(key.slice(5))))?.[0] ?? null
+
+// Armored Mewtwo's armor shattering: a white flash and grey armor shards bursting from the foe
+const SHARDS = Array.from({ length: 16 }, (_, i) => {
+  const angle = (i / 16) * Math.PI * 2 + (i % 3) * 0.3
+  const far = 70 + ((i * 37) % 60)
+  return { dx: Math.cos(angle) * far, dy: Math.sin(angle) * far * 0.8 + 30, r: (i * 97) % 360, s: 10 + ((i * 13) % 12) }
+})
+function ArmorShatter() {
+  return (
+    <div className="armor-shatter" aria-hidden="true">
+      <div className="armor-shatter__flash" />
+      {SHARDS.map((sh, i) => (
+        <i
+          key={i}
+          style={{ '--dx': `${sh.dx}px`, '--dy': `${sh.dy}px`, '--r': `${sh.r}deg`, width: sh.s, height: sh.s }}
+        />
+      ))}
+    </div>
+  )
+}
 
 // A Pokémon's types under its name in battle (Stellar: the Stellar Tera type's rainbow)
 function TypeChips({ types }) {
@@ -495,6 +516,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       : nobles.origin === 'calmed'
         ? 'origin'
         : NOBLES.findIndex((_, i) => nobles[i] === 'calmed')
+  const [armorFx, setArmorFx] = useState(null) // Armored Mewtwo's armor shattering (a key)
   const [hallFx, setHallFx] = useState(null) // you're the Champion: the Hall of Fame scene { region, team, ribbon, beat }
   const [nearby, setNearby] = useState([])
   const [partyOpen, setPartyOpen] = useState(false)
@@ -988,7 +1010,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     buzzPhone([120, 80, 120, 80, 400])
     meetTrainer(
       t,
-      `Bzzt?! ${trial.intro} ${t.team.length} Pokémon in a row — Lv. ${trial.guardLevel} guardians, then ${trial.name} at Lv. ${trial.level}, twice as tough — no healing! KZZZT!`,
+      trial.shatter
+        ? `Bzzt?! ${trial.intro} Lv. ${trial.level}! Break its armor, then calm the Mewtwo inside — twice as tough — no healing! KZZZT!`
+        : `Bzzt?! ${trial.intro} ${t.team.length} Pokémon in a row — Lv. ${trial.guardLevel} guardians, then ${trial.name} at Lv. ${trial.level}, twice as tough — no healing! KZZZT!`,
     )
   }
 
@@ -1014,8 +1038,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   }
   const throwAtNoble = (ballId) => {
     if (phase !== 'noble' || !wild?.calmed) return
-    // (no balls at all? Rotom has a spare Poké Ball for this)
-    if (ballId && !spendItem(ballId)) return
+    // (no balls at all? Rotom has a spare Poké Ball for this — or the Master Ball it gave you)
+    const masterOnly = TRIALS[wild.noble]?.masterOnly
+    if (masterOnly && ballId !== 'master-ball') return
+    if (ballId && !spendItem(ballId) && !masterOnly) return
     const ball = ballId ?? 'poke-ball'
     const noble = wild
     setPhase('battle') // (busy while the ball flies)
@@ -1267,7 +1293,13 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // A trial's legendary beaten: it calms down — catch it (any ball)
   const trialWin = (id) => {
     calmNoble(id)
-    return ` ${TRIALS[id].name} has calmed down… it's looking at you. Tap "Catch ${TRIALS[id].name}!" — any ball will do!`
+    const t = TRIALS[id]
+    if (t.masterOnly) {
+      // only a Master Ball can hold it: Rotom has one
+      receive({ items: { 'master-ball': 1 } }, 'Rotom', 'gift')
+      return ` ${t.name} is exhausted… but Bzzt! A normal Poké Ball could never hold it. Here — Rotom gives you a MASTER BALL! Tap "Catch ${t.name}!" and throw it!`
+    }
+    return ` ${t.name} has calmed down… it's looking at you. Tap "Catch ${t.name}!" — any ball will do!`
   }
 
   // Arceus beaten in the Hall of Origin: it calms down in its original form — catch it (any ball)
@@ -1363,7 +1395,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         buzzPhone([60, 40, 60, 40, 300])
         sfxEncounter('legendary')
         say(
-          `Bzzt?! Rotom's picking up something powerful… ${places.length} new locations have been spotted: ${places.map((p) => `the ${p.place} (${p.name})`).join(' and ')}! They're on your ${regionById(where).name} map now — take them on in any order. KZZZT!`,
+          places.length === 1 && places[0].announce
+            ? places[0].announce
+            : `Bzzt?! Rotom's picking up something powerful… ${places.length} new locations have been spotted: ${places.map((p) => `the ${p.place} (${p.name})`).join(' and ')}! They're on your ${regionById(where).name} map now — take them on in any order. KZZZT!`,
         )
       }, 9000)
     return first
@@ -1465,6 +1499,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const eventDelay = (event) =>
     event.kind === 'switch' && event.sendOut === 'partner'
       ? Math.max(1500, eventMs(event.text))
+      : event.kind === 'switch' && event.text?.includes('armor shatters')
+      ? Math.max(2300, eventMs(event.text))
       : event.kind === 'mega'
       ? Math.max(MEGA_DURATION + 400, eventMs(event.text))
       : event.kind === 'gmax'
@@ -1555,6 +1591,20 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         setGiant(false)
         setTeraOn(info.terastal ?? null)
         later(() => cry(info.megaId ?? info.id, info.speciesId), 850)
+        return
+      } else if (wild?.sprite && !info.sprite) {
+        // Armored Mewtwo falls: its armor shatters, and the original Mewtwo steps out of the flash
+        setArmorFx(roll())
+        sfxShatter()
+        buzzPhone([60, 40, 60, 40, 300])
+        later(() => {
+          setWild(info)
+          setWildLook(null)
+          setWildGiant(false)
+          setWildTera(null)
+        }, 750)
+        later(() => cry(info.id, info.speciesId), 1100)
+        later(() => setArmorFx(null), 2100)
         return
       } else {
         setWild(info)
@@ -2089,6 +2139,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             leader={versus.leader}
           />
         )}
+        {armorFx && <ArmorShatter key={armorFx} />}
         {hallFx && <HallOfFameScene {...hallFx} onClose={() => setHallFx(null)} />}
         {badgeFx && (
           <div className="badge-get" aria-live="polite">
@@ -2213,7 +2264,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             <img
               key={wildLook ?? wild.shape}
               className={`field__wild${wildGiant ? ' is-giant-foe' : ''}${wildTera ? ' is-tera-foe' : ''}${fight && cond.wild === 'frz' ? ' is-frozen' : ''}${still.wild ? ' is-still' : ''}${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
-              src={front(wildLook ?? wild.shape, wild.shiny)}
+              src={wild.sprite ?? front(wildLook ?? wild.shape, wild.shiny)}
               onLoad={onSprite('wild')}
               style={{ ...sizeStyle(stillSize(spriteHeight(heights, wild.item.id, false), still.wild)), ...(wildTera ? { '--tera-glow': typeStyle(wildTera === 'stellar' ? 'fairy' : wildTera).background } : {}) }}
               alt={wild.name}
@@ -2710,6 +2761,28 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   Leave
                 </button>
               </div>
+            </div>
+          ) : phase === 'noble' && wild?.calmed && TRIALS[wild.noble]?.masterOnly ? (
+            <div className="noble-catch">
+              <span className="battle-bag__title">Only a Master Ball can hold it</span>
+              <button type="button" className="bag-item" onClick={() => throwAtNoble('master-ball')} data-sfx="off">
+                <img src={itemSprite('master-ball')} alt="" width="30" height="30" />
+                <span>
+                  Master Ball <small>{bag.items['master-ball'] ? 'Never fails' : 'Rotom has one for you'}</small>
+                </span>
+                {bag.items['master-ball'] > 0 && <small>×{bag.items['master-ball']}</small>}
+              </button>
+              <button
+                type="button"
+                className="adventure__run"
+                onClick={() => {
+                  setWild(null)
+                  setPhase('idle')
+                  say(`${wild.name} will wait for you. Bzzt!`)
+                }}
+              >
+                Later
+              </button>
             </div>
           ) : phase === 'noble' && wild?.calmed ? (
             <div className="noble-catch">

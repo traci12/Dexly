@@ -757,3 +757,57 @@
 .field__wild.is-still {
   image-rendering: pixelated;
 }
+
+/* ---------- Armored Mewtwo's armor shattering (around the foe) ---------- */
+.armor-shatter {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.armor-shatter__flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 74% 38%, #fff 0 18%, rgb(255 255 255 / 0.85) 30%, rgb(220 210 255 / 0.4) 60%, transparent 80%);
+  animation: armor-flash 2s ease-out both;
+}
+
+.armor-shatter i {
+  position: absolute;
+  left: 74%;
+  top: 38%;
+  background: linear-gradient(135deg, #d9dce4, #7d818f 60%, #4a4d5a);
+  border: 1.5px solid #1f2028;
+  clip-path: polygon(50% 0, 100% 70%, 20% 100%);
+  opacity: 0;
+  animation: armor-shard 1.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.6s both;
+}
+
+@keyframes armor-flash {
+  0% {
+    opacity: 0;
+  }
+  30%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes armor-shard {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--r)) scale(0.6);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 40px)) rotate(calc(var(--r) + 300deg)) scale(1);
+  }
+}

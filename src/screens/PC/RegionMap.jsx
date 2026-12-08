@@ -583,7 +583,7 @@ export default function RegionMap({
       <>
         <img
           className={`map-card__noble${status ? '' : ' is-silhouette'}`}
-          src={`${SPRITES}/${trial.species}.png`}
+          src={trial.art ?? `${SPRITES}/${trial.species}.png`}
           alt=""
           width="58"
           height="58"
@@ -598,7 +598,9 @@ export default function RegionMap({
               ? `✓ ${trial.name} was caught — the ${trial.place} is quiet now`
               : status === 'calmed'
                 ? 'Calm — waiting for you: any ball catches it!'
-                : `${trial.guardians.length} guardians (Lv. ${trial.guardLevel}), then ${trial.name} (Lv. ${trial.level}, twice the HP) — no healing`}
+                : trial.shatter
+                  ? `Out of control · Lv. ${trial.level} · break its armor, then calm Mewtwo (twice the HP) — only a Master Ball can catch it`
+                  : `${trial.guardians.length} guardians (Lv. ${trial.guardLevel}), then ${trial.name} (Lv. ${trial.level}, twice the HP) — no healing`}
           </small>
         </div>
         {status !== 'caught' && (

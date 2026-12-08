@@ -322,6 +322,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   HP (Sacred Fire, Brave Bird, Earthquake, Recover / Aeroblast, Psychic, Calm Mind, Recover). Lose and
   try again; win and it calms down — any ball catches it, 100%. One time only: once caught, that
   place is quiet. (The guardians can't be caught.)
+- **Team Rocket's experiment** (`TRIALS.mewtwo` in `lib/trials.js`, `assets/legends/mewtwo-armored.png`):
+  become Kanto's Champion and Rotom breaks in with an emergency broadcast — Team Rocket's
+  experiment is out of control in their hideout under Celadon City. The **Rocket Hideout** appears on
+  the Kanto map: one battle, no healing — **Armored Mewtwo** (Lv. 80: Psystrike, Aura Sphere, Ice Beam,
+  Iron Defense, in its own sprite), and when it falls its armor shatters (a flash, flying shards and a
+  sound of its own, `sfxShatter`) to reveal the original Mewtwo, twice as tough (Psystrike, Shadow
+  Ball, Calm Mind, Recover). Beat it and it's exhausted — but no ordinary ball can hold it: Rotom
+  gives you a **Master Ball**, the only ball that works. You catch the original Mewtwo (the armor is
+  only for the battle); lose and try again; once it's caught the Hideout is quiet.
 - **Roaming legendaries** (`lib/roamers.js`): once you've caught Lugia, its guardians Articuno,
   Zapdos and Moltres roam **Kanto**; once you've caught Ho-Oh, Raikou, Entei and Suicune roam
   **Johto**. Each scan there has an 8% chance the DexNav picks one up (✦ Roaming legendary), a little

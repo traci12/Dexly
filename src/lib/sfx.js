@@ -991,3 +991,17 @@ export function sfxHallOfFame() {
   )
   noiseHit(ctx, { at: 2.1, length: 1.2, from: 9000, to: 5000, type: 'highpass', volume: 0.08 })
 }
+
+/** Armor shattering (Armored Mewtwo, ≈1.6 s): a straining hum, a crack, then a burst of breaking metal. */
+export function sfxShatter() {
+  const ctx = out()
+  if (!ctx) return
+  duckMusic(2)
+  tone(ctx, { type: 'sawtooth', from: 90, to: 260, length: 0.6, volume: 0.05 })
+  noiseHit(ctx, { at: 0.55, length: 0.08, from: 6000, to: 2000, type: 'highpass', volume: 0.35 })
+  noiseHit(ctx, { at: 0.62, length: 0.6, from: 9000, to: 1500, type: 'bandpass', q: 1.5, volume: 0.4 })
+  tone(ctx, { type: 'sine', from: 70, to: 35, at: 0.62, length: 0.6, volume: 0.3 })
+  for (let i = 0; i < 7; i++)
+    tone(ctx, { type: 'square', from: 2400 + i * 350, to: 1600, at: 0.68 + i * 0.07, length: 0.09, volume: 0.025 })
+  tune(ctx, [[62, 1], [69, 1], [74, 4]], { beat: 0.1, type: 'triangle', volume: 0.06, at: 1.0 })
+}

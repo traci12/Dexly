@@ -1,3 +1,4 @@
+import armoredMewtwo from '../assets/legends/mewtwo-armored.png'
 import { progressOf } from './league.js'
 import { formatName, SPRITES } from './pokeapi.js'
 
@@ -11,6 +12,38 @@ import { formatName, SPRITES } from './pokeapi.js'
 const G = (species, name, types, moveSet) => ({ species, name, types, moveSet })
 
 export const TRIALS = {
+  // Kanto, once you're its Champion: Team Rocket's experiment — Mewtwo in armor — is out of control
+  // in their hideout under Celadon City. Beat it in its armor and the armor shatters; beat the
+  // original Mewtwo and it calms down — but only a Master Ball can hold it (Rotom gives you one).
+  // You catch the original Mewtwo: the armor is just for this battle.
+  mewtwo: {
+    region: 'kanto',
+    place: 'Rocket Hideout',
+    at: [172, 148],
+    species: 150,
+    name: 'Mewtwo',
+    title: "Rocket's Experiment",
+    types: ['psychic'],
+    moveSet: ['psystrike', 'shadow-ball', 'calm-mind', 'recover'],
+    level: 80,
+    guardLevel: 80,
+    guardians: [
+      {
+        species: 150,
+        name: 'Armored Mewtwo',
+        types: ['psychic'],
+        moveSet: ['psystrike', 'aura-sphere', 'ice-beam', 'iron-defense'],
+        sprite: armoredMewtwo,
+      },
+    ],
+    art: armoredMewtwo, // (the VS scene and its map card: in its armor)
+    masterOnly: true, // (only a Master Ball can catch it)
+    shatter: true, // (its armor shatters when the first form falls)
+    intro:
+      "The Rocket Hideout… alarms are blaring. In the lab, Team Rocket's experiment has broken loose — MEWTWO, sealed in armor and out of control!",
+    announce:
+      "Bzzt?! Emergency broadcast! Team Rocket's secret experiment has gone out of control in their hideout under Celadon City — it's a Pokémon in armor, and it's tearing the place apart! You're the Champion: go to the Rocket Hideout and calm it down! It's on your Kanto map now. KZZZT!",
+  },
   // Johto, once you're its Champion: Ho-Oh atop the Bell Tower, guarded by the legendary beasts…
   hooh: {
     region: 'johto',
@@ -67,7 +100,7 @@ export const trialsOpen = (league, region) => Boolean(progressOf(league, region)
 export function makeTrial(id, dexStats) {
   const t = TRIALS[id]
   if (!t) return null
-  const member = (species, name, types, moveSet, level) => ({
+  const member = (species, name, types, moveSet, level, sprite = null) => ({
     speciesId: species,
     form: null,
     shape: species,
@@ -77,20 +110,21 @@ export function makeTrial(id, dexStats) {
     held: [],
     abilitySlot: 1,
     moveSet,
+    ...(sprite ? { sprite } : {}), // (its own picture: Armored Mewtwo)
   })
   return {
     key: Math.floor(Math.random() * 1e9),
     cls: 'ace',
-    art: `${SPRITES}/other/official-artwork/${t.species}.png`,
+    art: t.art ?? `${SPRITES}/other/official-artwork/${t.species}.png`,
     title: t.title,
     name: t.name,
     ball: 'master-ball',
     team: [
-      ...t.guardians.map((g) => member(g.species, g.name, g.types, g.moveSet, t.guardLevel)),
+      ...t.guardians.map((g) => member(g.species, g.name, g.types, g.moveSet, t.guardLevel, g.sprite)),
       member(t.species, t.name, t.types, t.moveSet, t.level),
     ],
     trial: id,
-    shiftText: '{name} appears!',
+    shiftText: t.shatter ? 'The armor shatters… the original {name} is revealed!' : '{name} appears!',
   }
 }
 
