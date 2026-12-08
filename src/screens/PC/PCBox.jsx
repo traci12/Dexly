@@ -14,7 +14,7 @@ import { SPRITES } from '../../lib/pokeapi.js'
 import { ribbonsOf } from '../../lib/ribbons.js'
 import { sfxClick, sfxFlash, sfxTab } from '../../lib/sfx.js'
 import { typeStyle } from '../../lib/types.js'
-import BoxPortrait from './BoxPortrait.jsx'
+import BoxPortrait, { HeldIcons } from './BoxPortrait.jsx'
 import './PCBox.css'
 
 // The PC Box, like the games': each region (by the Pokémon's own region — its Pokédex number, or
@@ -223,7 +223,7 @@ export default function PCBox() {
         <div className="pc-storage__summary" ref={summaryRef}>
           <div className="caught-card pc-storage__card">
             <div className="pc-storage__pic">
-              <BoxPortrait p={chosen} heldBelow />
+              <BoxPortrait p={chosen} showHeld={false} />
             </div>
             <div className="pc-storage__info">
               <b className="pc-storage__title">
@@ -238,6 +238,7 @@ export default function PCBox() {
                 Lv. {chosen.level}
                 {inParty.has(chosen.uid) && ' · in your party'}
               </span>
+              <HeldIcons p={chosen} />
               {ribbonsOf(chosen).length > 0 && (
                 <span className="caught-card__ribbons">
                   {ribbonsOf(chosen).map((r) => (

@@ -1,11 +1,30 @@
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 const DAY = 60 * 60 * 24
 
+// The app's version, shown on the phone's chin: package.json's major.minor, then the number of
+// commits — so every push to main is a new version (v1.0.196, v1.0.197…)
+function appVersion() {
+  const [major = 1, minor = 0] = JSON.parse(readFileSync(new URL('./package.json', import.meta.url))).version.split('.')
+  let build = process.env.GITHUB_RUN_NUMBER ?? '0'
+  try {
+    build = execSync('git rev-list --count HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    // (no git here: the CI run number, or 0)
+  }
+  return `${major}.${minor}.${build}`
+}
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion()),
+  },
   plugins: [
     react(),
     // Installable app + offline support. The service worker:

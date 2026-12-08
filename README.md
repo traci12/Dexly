@@ -453,12 +453,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   regional form, so an Alolan Vulpix goes in Alola), **30 to a Box page** with the region's own
   wallpaper. The **region badges** right under the PC Box title switch regions; **◀ ▶** turn the
   region's pages (Box 1 to 17, 30 each — 510 in all). Tap a Pokémon for its card, as wide as the
-  Box: its picture (the forms it can turn into as silhouettes behind it, everything it holds in a
-  row under it) beside its name, gender, level and **Make partner**; then a row of details — gender (♂/♀, from its species'
+  Box: its picture (the forms it can turn into as silhouettes behind it) beside its name, gender,
+  level, its held items in a row, and **Make partner**; then a row of details — gender (♂/♀, from its species'
   gender rate and its own id, so it never changes: `genderOf` in `lib/partner.js`), level, ability,
   type, Poké Ball, shiny, and where it came from (caught, or its Mystery Gift). **Make partner**
   swaps it in (your partner goes into the Box). The partner card's bar reads "Partner · Lv.". Pokémon in
   your party (My Team) wear a little Poké Ball mark.
+- **App version on the phone's chin** (under the DEXLY wordmark, `PhoneShell.jsx`): `v1.0.N` —
+  package.json's major.minor and N, the number of commits (`appVersion` in `vite.config.js`;
+  the deploy workflow checks out the whole history for it), so every push is a new version.
 - **Region badges** (`components/RegionIcon.jsx`, `assets/regions/`): each region's own Pokédex
   device (Kanto's, Johto's… Alola's Rotom Dex, Galar's Rotom Phone; Hisui's bound Pokédex and
   Paldea's Rotom Phone drawn to match) as white line art on a round red badge, yellow when picked.

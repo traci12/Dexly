@@ -393,3 +393,11 @@
   border-radius: 50%;
   background: linear-gradient(#e3350d 0 45%, #3b0a10 45% 55%, #fff 55%);
 }
+
+/* its held items, under its level */
+.pc-storage__info .box-art__held-list.is-inline {
+  justify-content: flex-start;
+  max-width: none;
+  gap: 3px;
+  margin: 2px 0;
+}

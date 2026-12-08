@@ -195,6 +195,19 @@ html::-webkit-scrollbar {
   letter-spacing: 0.32em;
   text-transform: uppercase;
   text-shadow: 0 -1px 0 rgb(0 0 0 / 0.25), 0 1px 0 rgb(255 255 255 / 0.25);
+  align-content: center;
+  gap: 1px;
+  line-height: 1;
+}
+
+/* the app's version, small under the wordmark */
+.shell__version {
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: none;
+  opacity: 0.85;
 }
 
 @media (min-width: 560px) and (min-height: 600px) {

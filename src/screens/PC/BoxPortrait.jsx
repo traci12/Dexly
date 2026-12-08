@@ -42,8 +42,9 @@ function ghostsOf(p, items) {
   return ghosts
 }
 
-// (`heldBelow`: its held items in a row under the picture, however many — the PC Box's summary)
-export default function BoxPortrait({ p, heldBelow = false }) {
+// (`heldBelow`: its held items in a row under the picture, however many; `showHeld` false: none —
+// the PC Box's card shows them by its name instead, with HeldIcons)
+export default function BoxPortrait({ p, heldBelow = false, showHeld = true }) {
   const items = heldIds(p)
     .map((id) => (ITEMS[id] ? { id, ...ITEMS[id] } : null))
     .filter(Boolean)
@@ -145,7 +146,7 @@ export default function BoxPortrait({ p, heldBelow = false }) {
           </span>
         )}
       </span>
-      {items.length > 0 && (
+      {showHeld && items.length > 0 && (
         <span className={`box-art__held-list${items.length > 2 || heldBelow ? ' is-many' : ''}`}>
           {items.map((i) => (
             <img
@@ -160,6 +161,21 @@ export default function BoxPortrait({ p, heldBelow = false }) {
           ))}
         </span>
       )}
+    </span>
+  )
+}
+
+/** A Pokémon's held items' icons in a row (the PC Box's card, under its level). */
+export function HeldIcons({ p }) {
+  const items = heldIds(p)
+    .map((id) => (ITEMS[id] ? { id, ...ITEMS[id] } : null))
+    .filter(Boolean)
+  if (!items.length) return null
+  return (
+    <span className="box-art__held-list is-many is-inline">
+      {items.map((i) => (
+        <img key={i.id} className="box-art__held" src={itemSprite(i.id)} alt={i.name} title={i.name} width="24" height="24" />
+      ))}
     </span>
   )
 }

@@ -4,6 +4,10 @@ import GiftToast from './GiftToast.jsx'
 import UpdateNotice from './UpdateNotice.jsx'
 import './PhoneShell.css'
 
+// the app's version (vite.config.js: package.json's major.minor + the number of commits)
+// eslint-disable-next-line no-undef
+const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'
+
 const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')
 
 /**
@@ -60,7 +64,10 @@ export default function PhoneShell({ tone = 'red', homeTone = 'dark' }) {
         <svg className="shell__tab shell__tab--bottom" viewBox="0 0 30 40">
           <path d="M3 40V24l10 3-4-19 16-8-5 15 9-2-11 27z" />
         </svg>
-        <span className="shell__chin">Dexly</span>
+        <span className="shell__chin">
+          Dexly
+          <small className="shell__version">v{APP_VERSION}</small>
+        </span>
       </div>
       <span className="shell__key shell__key--power shell-part" aria-hidden="true" />
       <span className="shell__key shell__key--vol-up shell-part" aria-hidden="true" />
