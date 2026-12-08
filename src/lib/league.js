@@ -116,6 +116,11 @@ export const LEAGUES = {
       L('Caitlin', 'f', 'psychic', null, [579, 518, 561, 576]),
     ],
     champion: L('Alder', 'm', 'bug', null, [617, 626, 621, 584, 589, 637]),
+    // …and a surprise after Alder: Iris, a second Champion (Black 2 / White 2)
+    champions: [
+      L('Alder', 'm', 'bug', null, [617, 626, 621, 584, 589, 637]),
+      L('Iris', 'f', 'dragon', null, [635, 621, 306, 567, 131, 612]),
+    ],
   },
   kalos: {
     gyms: [
@@ -197,6 +202,21 @@ export const LEAGUES = {
   },
 }
 
+// Unova's first Gym, the Striaton City Gym: which of the three brothers you face depends on your
+// starter — the one whose type beats it (Black / White): Grass → Chili, Fire → Cress, Water → Cilan
+const STRIATON = {
+  grass: L('Chili', 'm', 'fire', 'Trio Badge', [506, 513]),
+  fire: L('Cress', 'm', 'water', 'Trio Badge', [506, 515]),
+  water: L('Cilan', 'm', 'grass', 'Trio Badge', [506, 511]),
+}
+
+/** A region's 8 Gyms, with Unova's first one chosen by your starter's type (`starter`: starterType()). */
+export const gymsOf = (region, starter = null) => {
+  const league = leagueOf(region)
+  if (!league) return []
+  return region === 'unova' && STRIATON[starter] ? [STRIATON[starter], ...league.gyms.slice(1)] : league.gyms
+}
+
 export const GYM_COUNT = 8
 export const ELITE_COUNT = 4
 // Levels climb Gym by Gym (the last Pokémon, their ace, 2 higher)
@@ -222,10 +242,14 @@ export const championsOf = (region) => {
 }
 /** The League's battles one after another: the Elite Four, then the Champion(s). */
 export const leagueSteps = (region) => ELITE_COUNT + championsOf(region).length
-export const leaderOf = (region, kind, index) => {
+export const leaderOf = (region, kind, index, starter = null) => {
   const league = leagueOf(region)
   if (!league) return null
-  return kind === 'champion' ? championsOf(region)[index] : kind === 'elite' ? league.elite[index] : league.gyms[index]
+  return kind === 'champion'
+    ? championsOf(region)[index]
+    : kind === 'elite'
+      ? league.elite[index]
+      : gymsOf(region, starter)[index]
 }
 /** The League battle you're on: { kind, index } (step: 0 = the first of the Elite Four). */
 export const leagueStep = (step) =>
@@ -304,8 +328,8 @@ export const crownChampion = (region, team) =>
  * makeTrainer): their Pokémon at that challenge's levels, sometimes holding a Mega Stone, a
  * Z-Crystal, a Tera Shard…
  */
-export function makeLeader({ region, kind, index = 0, items, dexStats, random = Math.random }) {
-  const leader = leaderOf(region, kind, index)
+export function makeLeader({ region, kind, index = 0, items, dexStats, starter = null, random = Math.random }) {
+  const leader = leaderOf(region, kind, index, starter)
   if (!leader) return null
   const top =
     kind === 'champion' ? CHAMPION_LEVEL + index * 3 : kind === 'elite' ? ELITE_LEVELS[index] : GYM_LEVELS[index]

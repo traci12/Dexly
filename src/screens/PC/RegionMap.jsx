@@ -8,6 +8,7 @@ import {
   GYM_COUNT,
   leagueOf,
   leagueOpen,
+  gymsOf,
   leaderOf,
   leagueStep,
   leagueSteps,
@@ -415,6 +416,7 @@ const typeName = (type) => type[0].toUpperCase() + type.slice(1)
  */
 export default function RegionMap({
   region,
+  starter = null,
   regionName,
   league,
   partner,
@@ -427,6 +429,7 @@ export default function RegionMap({
 }) {
   const map = REGION_MAPS[region] ?? REGION_MAPS.kanto
   const data = leagueOf(region)
+  const gyms = gymsOf(region, starter) // (Unova's first Gym depends on your starter)
   const progress = progressOf(league, region)
   const gym = data ? nextGym(league, region) : null
   const open = data ? leagueOpen(league, region) : false
@@ -449,7 +452,7 @@ export default function RegionMap({
   // the card for what you picked
   let card
   if (typeof picked === 'number' && data) {
-    const g = data.gyms[picked]
+    const g = gyms[picked]
     const [, , town] = map.gyms[picked]
     const won = progress.badges[picked]
     card = (
@@ -471,7 +474,7 @@ export default function RegionMap({
               ? `✓ ${g.badge} earned`
               : picked === gym
                 ? `Win the ${g.badge}!`
-                : `Beat ${data.gyms[gym]?.name ?? 'the earlier Gyms'} first`}
+                : `Beat ${gyms[gym]?.name ?? 'the earlier Gyms'} first`}
           </small>
         </div>
         {picked === gym && (
@@ -592,7 +595,7 @@ export default function RegionMap({
         {/* the Gyms: their Badge once won; the next one glows */}
         {data &&
           map.gyms.map(([x, y, town], i) => {
-            const g = data.gyms[i]
+            const g = gyms[i]
             const won = Boolean(progress.badges[i])
             return (
               <button

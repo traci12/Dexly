@@ -66,6 +66,7 @@ import {
   ownsSpecies,
   setPartnerMoves,
   startRest,
+  starterType,
 } from '../../lib/partner.js'
 import { artworkUrl, SPRITES } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
@@ -819,7 +820,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // Take on a Gym Leader, one of the Elite Four or the Champion of the region you're in
   const challenge = (kind, index) => {
     if (resting || !dexStats || !items) return
-    const t = makeLeader({ region, kind, index, items, dexStats })
+    const t = makeLeader({ region, kind, index, items, dexStats, starter: starterType() })
     if (t) meetTrainer(t)
   }
   const prizeOf = (t) => (t.league ? leaguePrize(t) : trainerPrize(t))
@@ -1644,6 +1645,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         <RegionMap
           key={region}
           region={region}
+          starter={starterType()}
           regionName={regionName}
           league={league}
           partner={partner}

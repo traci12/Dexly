@@ -15,8 +15,8 @@ import usePartner from '../../hooks/usePartner.js'
 import useTrainerStats from '../../hooks/useTrainerStats.js'
 import { REGIONS } from '../../lib/adventure.js'
 import { formatMoney } from '../../lib/bag.js'
-import { championships, GYM_COUNT, LEAGUES, progressOf, totalBadges, useLeague } from '../../lib/league.js'
-import { partnerName } from '../../lib/partner.js'
+import { championships, GYM_COUNT, gymsOf, LEAGUES, progressOf, totalBadges, useLeague } from '../../lib/league.js'
+import { partnerName, starterType } from '../../lib/partner.js'
 import { loadDexList, SPRITES } from '../../lib/pokeapi.js'
 import { GENDERS, saveTrainerProfile, throwSprite, useTrainerProfile } from '../../lib/trainerProfile.js'
 import '../Dex/Dex.css'
@@ -45,6 +45,7 @@ export default function TrainerScreen() {
   const stats = useTrainerStats()
   const gifts = useMysteryGifts()
   const league = useLeague()
+  const starter = starterType() // (Unova's first Gym depends on your starter)
   const me = useTrainerProfile()
   const name = me.name
   const look = GENDERS.find((g) => g.id === me.gender)
@@ -207,7 +208,7 @@ export default function TrainerScreen() {
                     </small>
                   </span>
                   <span className="badge-case__badges">
-                    {data.gyms.map((g, i) => (
+                    {gymsOf(region, starter).map((g, i) => (
                       <BadgeIcon
                         key={g.badge}
                         type={g.type}

@@ -258,6 +258,15 @@ const same = (p, id, form) => p?.id === id && (p.form ?? null) === (form ?? null
 /** Every Pokémon you own: your partner first, then your Box. */
 export const ownedPokemon = () => [state, ...box].filter(Boolean)
 export const findOwned = (uid) => ownedPokemon().find((p) => p.uid === uid) ?? null
+/**
+ * Your starter's type — 'grass' (Bulbasaur's line), 'fire' (Charmander's) or 'water' (Squirtle's) —
+ * from the one Pokémon you own that wasn't caught in a ball or gifted; null if it's gone.
+ */
+export function starterType() {
+  const starter = ownedPokemon().find((p) => !p.ball && !p.gift)
+  const id = starter?.id ?? 0
+  return id >= 1 && id <= 3 ? 'grass' : id >= 4 && id <= 6 ? 'fire' : id >= 7 && id <= 9 ? 'water' : null
+}
 
 export const ownsSpecies = (id, form = null) => same(state, id, form) || box.some((p) => same(p, id, form))
 

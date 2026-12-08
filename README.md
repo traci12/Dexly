@@ -232,7 +232,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   shows each member's HP; it all heals when you lose or become Champion. **Hoenn's surprise:**
   right after you beat Steven, **Wallace** appears and challenges you on the spot — a second
   Champion (Wailord, Tentacruel, Ludicolo, Whiscash, Gyarados, Milotic; a few levels higher), with
-  your team as Steven left it; you're Hoenn's Champion only after beating both. Beat the Champion to become Champion of that region (👑) and put
+  your team as Steven left it; you're Hoenn's Champion only after beating both.
+  **Unova's surprise:** the same after Alder — **Iris** (Hydreigon, Druddigon, Aggron, Archeops,
+  Lapras, Haxorus). **Unova's first Gym** (`gymsOf`, `starterType` in `lib/partner.js`): which
+  Striaton brother you face depends on your starter, as in Black / White — the one whose type
+  beats it: Bulbasaur's line → **Chili** (Fire, Pansear), Charmander's → **Cress** (Water,
+  Panpour), Squirtle's → **Cilan** (Grass, Pansage); Cilan if your starter is gone. Beat the Champion to become Champion of that region (👑) and put
   your team in the Hall of Fame — and every Pokémon on your team gets that region's **Champion
   Ribbon** (`lib/ribbons.js`, `components/RibbonIcon.jsx`: Kanto, Johto, Hoenn, Sinnoh, Unova,
   Kalos, Alola, Galar and Paldea Champion Ribbons, each in its region's colors; placeholder art).
@@ -246,7 +251,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Norman, Winona, Tate & Liza side by side, Juan — and Champion Steven; Wallace's sprite is
   there too, unused) and Sinnoh's (pixel sprites: Roark, Gardenia, Maylene, Crasher Wake, Fantina,
   Byron, Candice, Volkner) and Unova's (Cilan, Lenora, Burgh, Elesa, Clay, Skyla, Brycen,
-  Drayden; Chili, Cress and Iris are there too, unused) — on the region
+  Drayden, Chili, Cress, and Champion Iris) — on the region
   map, the challenge screen and the field; the others use an Ace Trainer sprite for now (a
   leader's picture is used in every region they appear in).
 - **Rotom's "Wait!"** (`components/LeaveNotice.jsx`, `setLeaveGuard` in `hooks/useHashRoute.js`):
