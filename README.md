@@ -507,7 +507,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Mark of Time, Palkia the Mark of Space, Yveltal the Mark of Destruction, Xerneas the Mark of Life,
   Zygarde the Order Mark, Shaymin the Gratitude Mark, and the roaming birds and beasts their own (Frozen,
   Thunder and Flame Wing; Thunderclap, Volcano and Aurora). The Trainer card's **Ribbons & Marks** lists
-  them, with a Legendary Marks count.
+  them, with a Legendary Marks count. Legendaries caught before marks existed get theirs too
+  (`markCaughtLegends`): the one you caught there — not a Mystery Gift — in the ball it needed.
 - **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
   says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
   again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).

@@ -2,7 +2,8 @@ import PhoneShell from './components/PhoneShell.jsx'
 import { useEffect } from 'react'
 
 import { replaceRoute, useHashRoute } from './hooks/useHashRoute.js'
-import { useLegendToCatch } from './lib/legendCatch.js'
+import { markCaughtLegends, useLegendToCatch } from './lib/legendCatch.js'
+import { useNobles } from './lib/nobles.js'
 import { leagueRunOf, useLeague } from './lib/league.js'
 import usePartnerFinds from './hooks/usePartnerFinds.js'
 import DexDetail from './screens/Dex/DexDetail.jsx'
@@ -24,6 +25,11 @@ export default function App() {
   // the app) until you beat the Champion or lose
   // — or a legendary you've beaten is waiting to be caught: until you catch it
   const legend = useLegendToCatch()
+  // legendaries caught before marks existed get theirs (Mewtwo's Team Rocket Mark…)
+  const nobles = useNobles()
+  useEffect(() => {
+    markCaughtLegends(nobles)
+  }, [nobles])
   const inLeague = Boolean(leagueRunOf(useLeague())) || Boolean(legend)
   const screen = inLeague ? 'adventure' : route
   useEffect(() => {
