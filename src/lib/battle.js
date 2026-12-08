@@ -157,7 +157,7 @@ export function createBattle({ partner, wild, chart, mods = {}, team = null, tra
       myIndex: 0,
       foeIndex: 0,
       // (shiftText / shiftTexts: a legendary's trial — what's said as its next form comes in)
-      trainer: { name: trainer.name, title: trainer.title, shiftText: trainer.shiftText ?? null, shiftTexts: trainer.shiftTexts ?? null },
+      trainer: { name: trainer.name, title: trainer.title, shiftText: trainer.shiftText ?? null, shiftTexts: trainer.shiftTexts ?? null, allies: trainer.allies ?? null },
       used: { partner: {}, wild: {} }, // each side Mega Evolves, Gigantamaxes, uses a Z-Move and Terastallizes once
       chart,
       disobey: mods.disobey ?? 0,
@@ -722,6 +722,12 @@ export function resolveTurn(state, action, random = Math.random) {
     const shifted = shiftIn(next, by, otherOf(next))
     if (shifted) push(shifted)
     if (otherOf(next).hp > 0) entryAbility(next)
+    // (Eternatus's trial: as Eternamax comes in, Zacian and Zamazenta strike it — a share of its HP each)
+    if (by === 'wild' && battle.trainer.allies && index === battle.foeParty.length - 1)
+      for (const ally of battle.trainer.allies) {
+        next.hp = Math.max(1, next.hp - Math.round(next.maxHp * ally.share))
+        push({ by: 'partner', kind: 'ally', ally, recoilOn: 'wild', text: ally.text })
+      }
   }
   // what's said when the Trainer's next Pokémon comes in (Arceus shifting forms, Zygarde gathering Cells…)
   function sendText(next) {

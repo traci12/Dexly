@@ -384,11 +384,17 @@ function StyleIcon({ style }) {
 
 // Tera Shift (Terapagos's ability): its Terastal Form when a battle starts. { id, name, stats } or null.
 // Held items that change a Pokémon's form as a battle starts: [species, form, form name, how it's said]
+// a legendary striking on your side (Eternatus's trial): it dashes in, hits at ALLY_STRIKE ms, gone by ALLY_LENGTH
+const ALLY_STRIKE = 900
+const ALLY_LENGTH = 1900
+
 const FORM_ITEMS = {
   'adamant-crystal': [483, 10245, 'Origin Forme', 'Dialga’s Adamant Crystal shines! Dialga changed into its Origin Forme!'],
   'lustrous-globe': [484, 10246, 'Origin Forme', 'Palkia’s Lustrous Globe shines! Palkia changed into its Origin Forme!'],
   gracidea: [492, 10006, 'Sky Forme', 'The Gracidea blooms! Shaymin changed into its Sky Forme!'],
   'griseous-core': [487, 10007, 'Origin Forme', 'Giratina’s Griseous Core shines! Giratina changed into its Origin Forme!'],
+  'rusted-sword': [888, 10188, 'Crowned Sword', 'Zacian’s Rusted Sword gleams! Zacian changed into its Crowned Sword form!'],
+  'rusted-shield': [889, 10189, 'Crowned Shield', 'Zamazenta’s Rusted Shield gleams! Zamazenta changed into its Crowned Shield form!'],
 }
 function shiftOf(partner, dexStats) {
   // a form-changing held item (Dialga's Adamant Crystal, Palkia's Lustrous Globe, Shaymin's Gracidea)
@@ -578,6 +584,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const [megaFx, setMegaFx] = useState(null) // the Mega Evolution scene playing (a key)
   const [bondFx, setBondFx] = useState(null) // the Battle Bond scene playing (a key)
   const [gmaxFx, setGmaxFx] = useState(null) // the Gigantamax scene: { key, ending }
+  const [allyFx, setAllyFx] = useState(null) // a legendary striking on your side (Zacian, Zamazenta): { id, key }
   const [giant, setGiant] = useState(false) // your partner is Gigantamaxed (shown huge)
   const [maxFx, setMaxFx] = useState(null) // a Max Move's animation: { anim, by, key }
   const [shinyBurst, setShinyBurst] = useState(null) // a shiny just appeared (a key)
@@ -1154,10 +1161,17 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           `Gotcha! ARCEUS was caught! It's been sent to your PC Box. …Bzzt! And Rotom found all ${PLATES.length} of its Plates! Give Arceus one to hold — in battle it takes that Plate's type. KZZZT!`,
         )
       } else if (TRIALS[noble.noble] || isRoamKey(noble.noble)) {
+        const t = TRIALS[noble.noble]
+        // (Eternatus: Rotom finds Max Soup at the den)
+        if (t?.giftOnCatch) {
+          receive({ items: t.giftOnCatch }, 'Rotom', 'gift')
+          later(sfxShiny, 1600)
+        }
         say(
-          heldOnCatch
-            ? `Gotcha! ${noble.name} was caught! It's been sent to your PC Box — holding the ${heldOnCatch.map((id) => ITEMS[id].name).join(' and ')}! With it, ${noble.name} changes into its Origin Forme in battle. KZZZT!`
-            : `Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`,
+          t?.caughtText ??
+            (heldOnCatch
+              ? `Gotcha! ${noble.name} was caught! It's been sent to your PC Box — holding the ${heldOnCatch.map((id) => ITEMS[id].name).join(' and ')}! With it, ${noble.name} changes into its ${t.formName ?? 'Origin Forme'} in battle. KZZZT!`
+              : `Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`),
         )
         // a trial that opens with this catch (Kalos: Xerneas after Yveltal, Lumiose after both)
         const next = TRIALS[noble.noble] ? trialsAfter(noble.noble, nobles) : []
@@ -1167,7 +1181,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             buzzPhone([60, 40, 60, 40, 300])
             sfxEncounter('legendary')
             say(TRIALS[next[0]].announce)
-          }, 4500)
+          }, t?.caughtText ? 9500 : 4500) // (a long catch message first: Eternatus's Max Soup)
       }
       else say(`Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
     }, 3200)
@@ -1272,7 +1286,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     // (a trial's legendary, last: twice the HP too)
     if (t.origin || t.trial) {
       const last = start.foeParty[start.foeParty.length - 1]
-      last.maxHp *= t.origin ? ORIGIN_FINAL_HP : TRIAL_FINAL_HP
+      last.maxHp *= t.origin ? ORIGIN_FINAL_HP : (t.finalHp ?? TRIAL_FINAL_HP)
       last.hp = last.maxHp
       // (a frenzied legendary — Giratina: its Origin Forme tougher too)
       if (t.guardHp && t.guardHp !== 1)
@@ -1621,6 +1635,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         ? eventMs(event.text) + moveStyle(event.anim).strike
       : event.kind === 'gmax-end'
         ? Math.max(eventMs(event.text), GMAX_END_DURATION + 300)
+      : event.kind === 'ally'
+        ? Math.max(ALLY_LENGTH + 300, eventMs(event.text))
         : event.zMove
         ? Math.max(zStrikeAt(event) + 1500, eventMs(event.text))
         : event.kind === 'zmove'
@@ -1709,6 +1725,20 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         }, 750)
         later(() => cry(info.id, info.speciesId), 1100)
         later(() => setArmorFx(null), 2100)
+        return
+      } else if (fight?.trainer?.trial && wild?.speciesId === info.speciesId && info.giant) {
+        // Eternatus becoming Eternamax: the Dynamax energy floods back in — huge and glowing red
+        sfxGigantamax()
+        buzzPhone([60, 40, 60, 40, 400])
+        setStatFx({ on: 'wild', up: true })
+        later(() => {
+          setWild(info)
+          setWildLook(null)
+          setWildGiant(true)
+          setWildTera(null)
+        }, 600)
+        later(() => cry(info.id, info.speciesId, { volume: 1.2 }), 900)
+        later(() => setStatFx(null), 1600)
         return
       } else if (fight?.trainer?.trial && wild?.speciesId === info.speciesId) {
         // a legendary changing form mid-battle (Dialga and Palkia leaving their Origin Formes,
@@ -1924,6 +1954,18 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         sfxBreakFree()
         setBallFx((fx) => ({ ...fx, stage: 'break' }))
         later(() => setBallFx(null), 700)
+        break
+      case 'ally':
+        // Zacian or Zamazenta dashes in from your side and strikes the foe
+        setAllyFx({ id: event.ally.id, key: roll() })
+        later(() => cry(event.ally.id, event.ally.id, { volume: 1.1 }), 150)
+        later(() => {
+          setHit('wild')
+          sfxHit(3)
+          buzzPhone([30, 20, 120])
+        }, ALLY_STRIKE)
+        later(() => setHit(null), ALLY_STRIKE + 450)
+        later(() => setAllyFx(null), ALLY_LENGTH)
         break
       case 'move': {
         // a Z-Move lands with its type's own animation
@@ -2257,6 +2299,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         )}
         {teraFx && <TeraEffect playKey={teraFx.key} type={teraFx.type} />}
         {gmaxFx && <GigantamaxEffect playKey={gmaxFx.key} ending={gmaxFx.ending} />}
+        {allyFx && (
+          <img key={allyFx.key} className="ally-strike" src={battleSprite(allyFx.id)} alt="" aria-hidden="true" />
+        )}
         {zEffect && <ZMoveEffect type={zEffect.type} playKey={zEffect.key} />}
         {bondFx && <BattleBondEffect playKey={bondFx} />}
         {(wild?.shiny || myShiny) && <ShinySparkles burstKey={shinyBurst} />}

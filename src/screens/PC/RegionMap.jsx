@@ -616,6 +616,8 @@ export default function RegionMap({
                 : `✓ ${trial.name} was caught — the ${trial.place} is quiet now`
               : status === 'calmed'
                 ? 'Calm — waiting for you: any ball catches it!'
+                : trial.cardText
+                  ? trial.cardText
                 : trial.shatter
                   ? `Out of control · Lv. ${trial.level} · break its armor, then calm Mewtwo (twice the HP) — only a Master Ball can catch it`
                   : trial.originForme

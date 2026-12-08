@@ -12,8 +12,104 @@ import { formatName, SPRITES } from './pokeapi.js'
 const G = (species, name, types, moveSet) => ({ species, name, types, moveSet })
 
 const SINNOH_HALL = [176, 70] // (atop Mount Coronet)
+const SLUMBERING_WEALD = [232, 230] // (Galar, past Postwick: Zacian, then Zamazenta)
 
 export const TRIALS = {
+  // Galar, once you're its Champion: Dynamax energy floods the region from a Max Raid Den — Eternatus.
+  // Beat it, and it becomes Eternamax (Lv. 100, twice the HP); then Zacian and Zamazenta come to your
+  // side and strike it for a quarter of its HP each (`allies`). You finish it; any ball catches
+  // Eternatus — and with Max Soup to hold, it can Gigantamax into Eternamax (lib/gmax.js).
+  eternatus: {
+    region: 'galar',
+    place: 'Max Raid Den',
+    at: [232, 136],
+    species: 890,
+    form: 10190,
+    name: 'Eternatus',
+    title: 'The Gigantic Pokémon',
+    types: ['poison', 'dragon'],
+    moveSet: ['dynamax-cannon', 'sludge-bomb', 'fire-blast', 'shadow-ball'],
+    level: 100,
+    guardLevel: 100,
+    giant: true, // (Eternamax: huge, glowing red)
+    finalHp: 1, // (Eternamax's own HP is already enormous — and the heroes take half of it)
+    guardians: [
+      { species: 890, name: 'Eternatus', types: ['poison', 'dragon'], moveSet: ['dragon-pulse', 'sludge-bomb', 'flamethrower', 'cosmic-power'] },
+    ],
+    cardText: 'Lv. 100 · Eternatus, then ETERNAMAX — Zacian and Zamazenta strike it for a quarter of its HP each; you finish it, then any ball catches it',
+    allies: [
+      {
+        id: 888,
+        name: 'Zacian',
+        move: 'Behemoth Blade',
+        share: 0.25,
+        type: 'steel',
+        text: 'A howl rings out — ZACIAN charges in with its Rusted Sword to help you! Zacian used Behemoth Blade!',
+      },
+      {
+        id: 889,
+        name: 'Zamazenta',
+        move: 'Behemoth Bash',
+        share: 0.25,
+        type: 'steel',
+        text: 'ZAMAZENTA leaps in beside it, its Rusted Shield raised! Zamazenta used Behemoth Bash!',
+      },
+    ],
+    giftOnCatch: { 'max-soup': 1 },
+    caughtText:
+      "Gotcha! ETERNATUS was caught! It's been sent to your PC Box — in its original form. Bzzt! Rotom picked up some Max Soup from the den, too (Max Mushrooms!). Give it to Eternatus to hold, and it can Gigantamax into Eternamax in battle! KZZZT!",
+    shiftTexts: [
+      'The Dynamax energy surges back into it… {name} transforms into ETERNAMAX! Its power is overwhelming!',
+    ],
+    intro: 'Red light pours out of the Max Raid Den… ETERNATUS rises from the depths, swirling with Dynamax energy!',
+    announce:
+      "Bzzt?! Galar's sky is glowing red! Huge Dynamax particles are pouring out across the region — making Pokémon Dynamax everywhere! Rotom traced them to a new place: a MAX RAID DEN in the Wild Area. Something enormous is inside… It's on your Galar map! KZZZT!",
+  },
+  // …then the heroes of Galar, waiting at the Slumbering Weald: Zacian (Crowned Sword), then Zamazenta
+  // (Crowned Shield). Beat each and any ball catches it — holding its Rusted Sword / Rusted Shield.
+  zacian: {
+    region: 'galar',
+    place: 'Slumbering Weald',
+    at: SLUMBERING_WEALD,
+    after: ['eternatus'],
+    species: 888,
+    form: 10188,
+    name: 'Zacian',
+    title: 'The Warrior Pokémon',
+    types: ['fairy', 'steel'],
+    moveSet: ['behemoth-blade', 'play-rough', 'close-combat', 'swords-dance'],
+    level: 100,
+    guardLevel: 100,
+    guardians: [],
+    cardText: 'Lv. 100 · its Crowned Sword form (twice the HP) — then any ball catches it, Rusted Sword and all',
+    heldOnCatch: ['rusted-sword'],
+    formName: 'Crowned Sword form',
+    art: `${SPRITES}/other/official-artwork/10188.png`,
+    intro: 'Mist fills the Slumbering Weald… ZACIAN steps out, the Rusted Sword gleaming in its jaws — Crowned and ready to fight!',
+    announce:
+      "Bzzt! The two Pokémon that helped you are waiting in the SLUMBERING WEALD — ZACIAN and ZAMAZENTA, the heroes of Galar! They want to test you in their Crowned forms. Zacian first! It's on your Galar map! Zzt!",
+  },
+  zamazenta: {
+    region: 'galar',
+    place: 'Slumbering Weald',
+    at: SLUMBERING_WEALD,
+    after: ['zacian'],
+    species: 889,
+    form: 10189,
+    name: 'Zamazenta',
+    title: 'The Warrior Pokémon',
+    types: ['fighting', 'steel'],
+    moveSet: ['behemoth-bash', 'close-combat', 'crunch', 'iron-defense'],
+    level: 100,
+    guardLevel: 100,
+    guardians: [],
+    cardText: 'Lv. 100 · its Crowned Shield form (twice the HP) — then any ball catches it, Rusted Shield and all',
+    heldOnCatch: ['rusted-shield'],
+    formName: 'Crowned Shield form',
+    art: `${SPRITES}/other/official-artwork/10189.png`,
+    intro: 'The mist parts… ZAMAZENTA stands its ground, the Rusted Shield blazing — Crowned and ready to fight!',
+    announce: "Bzzt! ZAMAZENTA is waiting for you in the Slumbering Weald — its Crowned Shield is up! Go take it on! Zzt!",
+  },
   // Hisui, once you've caught Arceus, Dialga and Palkia: Giratina — in its Origin Forme, frenzied —
   // breaks out of the Distortion World at Turnback Cave. Its Origin Forme first (half again its HP),
   // then its usual form (twice the HP); calm it and any ball catches it — holding the Griseous Core.
@@ -266,6 +362,7 @@ export function makeTrial(id, dexStats) {
     shape: g.form ?? g.species,
     name: g.name,
     level,
+    ...(g.giant ? { giant: true } : {}), // (Eternamax)
     types: dexStats?.types?.[g.form ?? g.species] ?? g.types,
     held: g.held ?? [],
     abilitySlot: 1,
@@ -286,8 +383,10 @@ export function makeTrial(id, dexStats) {
     ],
     trial: id,
     guardHp: t.guardHp ?? 1, // (a frenzied legendary: its first forms tougher too)
+    finalHp: t.finalHp ?? TRIAL_FINAL_HP,
     shiftText: t.shatter ? 'The armor shatters… the original {name} is revealed!' : t.shiftTexts ? null : '{name} appears!',
     shiftTexts: t.shiftTexts ?? null, // (one per switch-in, in order)
+    allies: t.allies ?? null, // (Eternatus: Zacian and Zamazenta strike as its last form comes in)
   }
 }
 

@@ -136,6 +136,22 @@ export const ITEMS = {
     effect: 'form',
     about: 'Held by Giratina: it changes into its Origin Forme as a battle starts.',
   },
+  'rusted-sword': {
+    name: 'Rusted Sword',
+    price: 0,
+    kind: 'held',
+    event: true,
+    effect: 'form',
+    about: 'Held by Zacian: it changes into its Crowned Sword form (Fairy/Steel) as a battle starts.',
+  },
+  'rusted-shield': {
+    name: 'Rusted Shield',
+    price: 0,
+    kind: 'held',
+    event: true,
+    effect: 'form',
+    about: 'Held by Zamazenta: it changes into its Crowned Shield form (Fighting/Steel) as a battle starts.',
+  },
   'zygarde-cell': {
     name: 'Zygarde Cell',
     price: 0,

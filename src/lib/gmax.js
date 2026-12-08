@@ -43,6 +43,8 @@ const LIST = [
   [884, null, 10225, 'G-Max Depletion', 'dragon', 'depletion'],
   [892, null, 10226, 'G-Max One Blow', 'dark', 'oneblow'],
   [892, 10191, 10227, 'G-Max Rapid Flow', 'water', 'rapidflow'],
+  // (Eternatus — from Galar's Max Raid Den: with Max Soup it becomes Eternamax)
+  [890, null, 10190, 'G-Max Eternabeam', 'dragon', 'depletion'],
 ]
 
 /** The Gigantamax form ids (for their types, stats and sprites). */

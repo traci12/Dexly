@@ -378,6 +378,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
   half again its HP), then its usual form (Lv. 100, twice the HP) — no healing in between. Calm it and
   any ball catches it, 100%: it comes holding the **Griseous Core**, which changes it into its Origin
   Forme as a battle starts. (Trials with `onArrival` give their news when you arrive in the region.)
+- **Galar's Max Raid Den** (`eternatus` in `lib/trials.js`): once you're Galar's Champion, Rotom
+  reports Dynamax particles flooding the region from a **Max Raid Den** in the Wild Area. Inside,
+  **Eternatus** (Lv. 100); beat it and the energy surges back — it becomes **Eternamax** (huge, glowing
+  red). As it does, **Zacian** (Rusted Sword) and **Zamazenta** (Rusted Shield) charge in on your side
+  and hit it with Behemoth Blade and Behemoth Bash, a quarter of its HP each (`allies`, the `ally`
+  battle event); you finish the other half. Then any ball catches Eternatus in its original form, and
+  Rotom finds **Max Soup** at the den: held by Eternatus, it can Gigantamax into Eternamax
+  (`lib/gmax.js`, G-Max Eternabeam).
+- **The Slumbering Weald** (`zacian` / `zamazenta`): after Eternatus, the two heroes wait for you there
+  in their Crowned forms (Lv. 100, twice the HP) — Zacian first, then Zamazenta. Beat each and any
+  ball catches it, holding its **Rusted Sword** / **Rusted Shield**, which changes it into its Crowned
+  Sword / Crowned Shield form as a battle starts.
 - **Roaming legendaries** (`lib/roamers.js`): once you've caught Lugia, its guardians Articuno,
   Zapdos and Moltres roam **Kanto**; once you've caught Ho-Oh, Raikou, Entei and Suicune roam
   **Johto**. Each scan there has an 8% chance the DexNav picks one up (✦ Roaming legendary), a little

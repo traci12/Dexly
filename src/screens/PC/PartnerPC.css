@@ -5863,3 +5863,33 @@
   background: var(--white);
   font-size: 12px;
 }
+
+/* a legendary on your side (Eternatus's trial: Zacian, Zamazenta) — dashes in from the left,
+   lunges at the foe (hits at 900 ms of 1900 ms), and is gone */
+.ally-strike {
+  position: absolute;
+  z-index: 6;
+  left: 4%;
+  bottom: 18%;
+  width: 42%;
+  max-width: 180px;
+  image-rendering: pixelated;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 16px #ffd23f);
+  animation: ally-strike 1900ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+/* (its front sprite faces left: mirrored — negative x scale — to face the foe) */
+@keyframes ally-strike {
+  0% { transform: translateX(-110%) scale(-0.9, 0.9); opacity: 0; }
+  20% { transform: translateX(0) scale(-1, 1); opacity: 1; }
+  38% { transform: translateX(-8%) scale(-1, 1); }
+  48% { transform: translate(95%, -60%) scale(-1.15, 1.15); }
+  62% { transform: translate(80%, -50%) scale(-1.1, 1.1); opacity: 1; }
+  100% { transform: translate(-40%, 10%) scale(-0.9, 0.9); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ally-strike { transform: scale(-1, 1); animation: ally-fade 1900ms both; }
+  @keyframes ally-fade { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
+}
