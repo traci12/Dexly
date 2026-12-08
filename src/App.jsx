@@ -7,6 +7,7 @@ import WhosThat from './screens/Quiz/WhosThat.jsx'
 import MyTeam from './screens/Team/MyTeam.jsx'
 import PartnerPC from './screens/PC/PartnerPC.jsx'
 import GiftsScreen from './screens/PC/GiftsScreen.jsx'
+import BagScreen from './screens/PC/BagScreen.jsx'
 import AdventureScreen from './screens/PC/AdventureScreen.jsx'
 import MartScreen from './screens/PC/MartScreen.jsx'
 import Welcome from './screens/Welcome/Welcome.jsx'
@@ -23,6 +24,7 @@ export default function App() {
   else if (screen === 'team') page = <MyTeam />
   else if (screen === 'pc') page = <PartnerPC />
   else if (screen === 'gifts') page = <GiftsScreen />
+  else if (screen === 'bag') page = <BagScreen />
   else if (screen === 'adventure') page = <AdventureScreen />
   else if (screen === 'mart') page = <MartScreen />
   else if (screen === 'trainer') page = <TrainerScreen />

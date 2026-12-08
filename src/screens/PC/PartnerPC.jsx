@@ -13,12 +13,11 @@ import PartnerStats from './PartnerStats.jsx'
 import PCStorage from './PCBox.jsx'
 import PCTabs from './PCTabs.jsx'
 import CategoryIcon from '../../components/CategoryIcon.jsx'
-import useBag from '../../hooks/useBag.js'
 import useBox from '../../hooks/useBox.js'
 import usePartner from '../../hooks/usePartner.js'
 import usePartnerMoves from '../../hooks/usePartnerMoves.js'
 import useTypewriter from '../../hooks/useTypewriter.js'
-import { formatMoney, ITEMS, itemSprite, ALL_ITEMS, maybePartnerFind } from '../../lib/bag.js'
+import { ITEMS, itemSprite, maybePartnerFind } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playPokemonCry } from '../../lib/cry.js'
 import {
@@ -37,6 +36,7 @@ import {
   moodOf,
   partnerName,
   ballOf,
+  genderOf,
   interactPartner,
   isResting,
   restLeft,
@@ -48,6 +48,7 @@ import {
 import { artworkUrl, SPRITES, battleSprite } from '../../lib/pokeapi.js'
 import { sfxFlash, sfxGrumble, sfxStart, sfxZap } from '../../lib/sfx.js'
 import { typeStyle } from '../../lib/types.js'
+import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import '../Dex/Dex.css'
 import './PartnerPC.css'
 
@@ -179,6 +180,19 @@ function StarterChoice() {
 
 function PCBox({ partner }) {
   const box = useBox()
+  // its gender (♂ / ♀; none for a genderless Pokémon), from its species' gender rate
+  const [dexStats, setDexStats] = useState(savedDexStats)
+  useEffect(() => {
+    if (dexStats) return
+    let alive = true
+    loadDexStats()
+      .then((data) => alive && setDexStats(data))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [dexStats])
+  const gender = genderOf(partner, dexStats)
   const [now] = useState(() => new Date())
   const [event, setEvent] = useState(null) // { emoji, anim, text, key }
   const [stillPic, setStillPic] = useState(false) // no animated sprite: its still picture (it gets an idle motion)
@@ -281,7 +295,15 @@ function PCBox({ partner }) {
 
       <section className={`pc-box is-${mood}`} aria-label="PC box">
         <div className="pc-box__bar">
-          <span>Partner · Lv. {partner.level}</span>
+          <span>
+            Partner
+            {gender && (
+              <span className={`pc-box__gender is-${gender}`} title={gender === 'female' ? 'Female' : 'Male'}>
+                <b>{gender === 'female' ? '♀' : '♂'}</b>
+              </span>
+            )}{' '}
+            · Lv. {partner.level}
+          </span>
           <span>{MOODS[mood].label}</span>
         </div>
         <div className="pc-box__room">
@@ -334,6 +356,11 @@ function PCBox({ partner }) {
             <span className="partner-card__name">
               <img className="ball-icon" src={itemSprite(ballOf(partner))} alt="" title={`Caught in a ${ITEMS[ballOf(partner)]?.name ?? 'Cherish Ball'}`} width="22" height="22" />
               {name}
+              {gender && (
+                <span className={`partner-card__gender is-${gender}`} title={gender === 'female' ? 'Female' : 'Male'}>
+                  {gender === 'female' ? '♀' : '♂'}
+                </span>
+              )}
               {partner.shiny && (
                 <span className="caught-card__shiny" title="Shiny">
                   {' '}
@@ -411,7 +438,6 @@ function PCBox({ partner }) {
         <KnownMoves partner={partner} />
         <TmCase partner={partner} />
         <HeldItem partner={partner} />
-        <BagSummary />
         <EvolveItems partner={partner} />
         <p className="partner-card__tip">
           Visit once a day and tap {name} to grow your bond. Miss 3 days in a row and it will feel let down.
@@ -446,31 +472,6 @@ function PCBox({ partner }) {
       </section>
       <PCStorage />
     </>
-  )
-}
-
-// Your Poké Dollars and Bag at a glance
-function BagSummary() {
-  const bag = useBag()
-  const owned = ALL_ITEMS.filter((id) => bag.items[id])
-  return (
-    <div className="bag-summary">
-      <span className="partner-moves__title">Bag</span>
-      <div className="bag-summary__row">
-        <span className="bag-summary__money">
-          <span className="bag-money__coin" aria-hidden="true">
-            ₽
-          </span>
-          {formatMoney(bag.money)}
-        </span>
-        {owned.map((id) => (
-          <span key={id} className="bag-summary__item" title={ITEMS[id].name}>
-            <img src={itemSprite(id)} alt={ITEMS[id].name} width="30" height="30" />×{bag.items[id]}
-          </span>
-        ))}
-        {!owned.length && <span className="bag-summary__empty">No items yet</span>}
-      </div>
-    </div>
   )
 }
 

@@ -699,7 +699,7 @@
 .pc-tabs {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 5px;
   border: 2.5px solid #3b0a10;
   border-radius: 20px;
@@ -717,7 +717,7 @@
   top: 5px;
   bottom: 5px;
   left: 5px;
-  width: calc((100% - 10px) / 3);
+  width: calc((100% - 10px) / 4);
   overflow: hidden;
   border: 2.5px solid #3b0a10;
   border-radius: 15px;
@@ -5892,4 +5892,42 @@
 @media (prefers-reduced-motion: reduce) {
   .ally-strike { transform: scale(-1, 1); animation: ally-fade 1900ms both; }
   @keyframes ally-fade { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
+}
+
+/* the partner's gender: ♂ blue, ♀ pink (on its box's bar and by its name) */
+.pc-box__gender.is-male,
+.partner-card__gender.is-male {
+  color: #2f7bd8;
+}
+
+.pc-box__gender.is-female,
+.partner-card__gender.is-female {
+  color: #e5487f;
+}
+
+.pc-box__bar .pc-box__gender {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  margin: 0 2px 0 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+  transform: translateY(-2px);
+}
+
+.pc-box__bar .pc-box__gender b {
+  color: #fff;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 0.85em;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.partner-card__gender {
+  margin-left: 4px;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 0.9em;
+  font-weight: 900;
 }

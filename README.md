@@ -459,6 +459,13 @@ search by name or number and filter by generation. Each Pokémon's page has:
   type, Poké Ball, shiny, and where it came from (caught, or its Mystery Gift). **Make partner**
   swaps it in (your partner goes into the Box). The partner card's bar reads "Partner · Lv.". Pokémon in
   your party (My Team) wear a little Poké Ball mark.
+- **The Bag** (`#/bag`, `screens/PC/BagScreen.jsx` — the PC's tabs are now **PC Box, Bag, Team,
+  Gifts**): your Poké Dollars and how many items you have, then your items in **pockets by type**
+  like the games' Bag — Poké Balls, Medicine, Evolution Items, Held Items, Mega Stones, Z-Crystals,
+  Tera Shards, Plates and Other Items — each with its own coloured tab and count. A pocket with **10
+  or more** items scrolls inside itself. Tap an item to read what it does. (It replaces the little
+  Bag row on the partner card.)
+- **Your partner's gender** (♂ / ♀) shows on its box's bar ("Partner ♀ · Lv. 100") and by its name.
 - **App version on the phone's chin** (under the DEXLY wordmark, `PhoneShell.jsx`): `v1.0.N` —
   package.json's major.minor and N, the number of commits (`appVersion` in `vite.config.js`;
   the deploy workflow checks out the whole history for it), so every push is a new version.
