@@ -482,7 +482,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
 - **No way out of the Pokémon League** (`enterLeague` / `leagueRunOf` in `lib/league.js`): once your
   first Elite Four battle (or the League's gatekeeper) starts, you're in — every battle follows the
-  last straight away (no Leave, no maps, no running), the other tabs are greyed out and Rotom stops
+  last straight away (no Leave, no maps, no running, no Scan — between battles a **"Preparing for the
+  next battle…"** card with a wobbling Poké Ball says who's waiting), the other tabs are greyed out and Rotom stops
   you if you try them (no "Proceed"), and closing and reopening the app lands you back in the
   League, at your next battle. It ends when you beat the Champion (or win your title defense) — or
   lose.

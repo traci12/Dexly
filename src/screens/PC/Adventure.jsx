@@ -3195,6 +3195,19 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 Run
               </button>
             </>
+          ) : runRegion ? (
+            // in the Pokémon League: no scanning — the next battle is on its way
+            <div className="league-next" role="status">
+              <span className="league-next__ball" aria-hidden="true" />
+              <span>
+                <b>Preparing for the next battle…</b>
+                <small>
+                  {leagueStep(progressOf(league, runRegion).elite).kind === 'champion'
+                    ? 'The Champion is waiting. Your team carries on as it is — no healing.'
+                    : 'The next of the Elite Four is waiting. Your team carries on as it is — no healing.'}
+                </small>
+              </span>
+            </div>
           ) : (
             <>
             {calmedNoble !== -1 && !busy && ready && (

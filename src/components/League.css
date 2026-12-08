@@ -851,3 +851,57 @@
 .versus__leader img.is-flipped {
   transform: scaleX(-1);
 }
+
+/* in the Pokémon League, between battles: no scanning — the next battle is coming */
+.league-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 3px solid #3b0a10;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fff3b8, #ffd23f);
+  box-shadow: 0 4px 0 #3b0a10;
+  color: #3b0a10;
+}
+
+.league-next b {
+  display: block;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.league-next small {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.league-next__ball {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 50%;
+  background: linear-gradient(#e3350d 0 44%, #3b0a10 44% 56%, #fff 56%);
+  animation: league-next-wobble 1s ease-in-out infinite;
+}
+
+@keyframes league-next-wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-18deg);
+  }
+  75% {
+    transform: rotate(18deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .league-next__ball {
+    animation: none;
+  }
+}
