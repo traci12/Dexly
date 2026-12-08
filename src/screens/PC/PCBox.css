@@ -1,4 +1,4 @@
-/* ---------- The PC Box (game style): one Box per region (up to 500), your party below ---------- */
+/* ---------- The PC Box (game style): each region up to 500, 30 to a Box page ---------- */
 .pc-storage {
   display: grid;
   gap: 10px;
@@ -166,17 +166,6 @@
   transform: translateY(-2px) scale(1.06);
 }
 
-.pc-storage__party-mark {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 11px;
-  height: 11px;
-  border: 1.5px solid #3b0a10;
-  border-radius: 50%;
-  background: linear-gradient(#e3350d 0 45%, #3b0a10 45% 55%, #fff 55%);
-}
-
 .pc-storage__mon.is-selected {
   background: #ffd23f;
   box-shadow: 0 0 0 2.5px #3b0a10;
@@ -198,75 +187,6 @@
   color: #ffb400;
   font-size: 11px;
   text-shadow: 0 0 2px #fff;
-}
-
-/* your party */
-.pc-storage__party {
-  display: grid;
-  gap: 6px;
-  padding: 8px 10px 10px;
-  border: 3px solid #3b0a10;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #e3350d, #b8260a);
-  box-shadow: 0 4px 0 #3b0a10;
-}
-
-.pc-storage__party-title {
-  color: #fff;
-  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 16px;
-  text-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
-}
-
-.pc-storage__party-title small {
-  margin-left: 4px;
-  font-family: 'Inter Variable', system-ui, sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  opacity: 0.85;
-}
-
-.pc-storage__party ul {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pc-storage__slot {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 2px #3b0a10;
-}
-
-.pc-storage__slot.is-empty {
-  background: rgb(255 255 255 / 0.35);
-  box-shadow: inset 0 0 0 2px rgb(59 10 16 / 0.4);
-}
-
-.pc-storage__partner-mark {
-  position: absolute;
-  top: -3px;
-  right: -2px;
-  color: #e3350d;
-  font-size: 13px;
-  text-shadow:
-    0 0 0 #fff,
-    1px 1px 0 #fff,
-    -1px -1px 0 #fff,
-    1px -1px 0 #fff,
-    -1px 1px 0 #fff;
-}
-
-/* a fuller Box scrolls inside its frame (6 × 5 at a time) */
-.pc-storage__grid.is-long {
-  max-height: calc((min(100vw, 560px) - 64px) / 6 * 5 + 20px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 2px;
 }
 
 .pc-storage__name .region-icon {
@@ -315,20 +235,6 @@
   opacity: 0.55;
 }
 
-/* your party: just to see */
-.pc-storage__slot {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.pc-storage__slot img {
-  width: 118%;
-  height: 118%;
-  object-fit: contain;
-  image-rendering: pixelated;
-}
-
 /* the PC's text box */
 .pc-storage__line {
   margin: 0;
@@ -370,4 +276,16 @@
   .pc-storage__summary .caught-card {
     animation: none;
   }
+}
+
+/* in your party: a little Poké Ball mark on it in its Box */
+.pc-storage__party-mark {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #3b0a10;
+  border-radius: 50%;
+  background: linear-gradient(#e3350d 0 45%, #3b0a10 45% 55%, #fff 55%);
 }

@@ -254,7 +254,7 @@ export default function DexList() {
         {result.status === 'ready' && (
           <div className="gen-filter" role="group" aria-label="Filter by region">
             <button type="button" className="gen-chip" aria-pressed={gen === null} onClick={() => chooseGen(null)}>
-              <RegionIcon region="all" size={48} />
+              <RegionIcon region="all" size={44} />
               <span className="gen-chip__name">All</span>
               <span className="gen-chip__region">{result.items.length}</span>
             </button>
@@ -267,7 +267,7 @@ export default function DexList() {
                 onClick={() => chooseGen(g.id)}
                 title={`Generation ${g.label}${g.region ? ` · ${g.region}` : ''}`}
               >
-                <RegionIcon region={g.region?.toLowerCase()} size={48} />
+                <RegionIcon region={g.region?.toLowerCase()} size={44} />
                 <span className="gen-chip__name">{g.region ?? `Gen ${g.label}`}</span>
                 <span className="gen-chip__region">{genCounts[g.id] ?? 0}</span>
               </button>

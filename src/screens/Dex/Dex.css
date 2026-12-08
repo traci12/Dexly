@@ -199,16 +199,13 @@
 }
 
 .gen-filter {
-  display: flex;
-  gap: 4px;
-  margin: 0 -16px;
-  padding: 4px 16px 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.gen-filter::-webkit-scrollbar {
-  display: none;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px 2px;
+  padding: 12px 4px;
+  border-radius: 20px;
+  background: var(--white);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.06), 0 6px 16px rgb(0 0 0 / 0.06);
 }
 
 /* a region: its own Pokédex device on a round badge, its name and how many Pokémon it has */
@@ -217,7 +214,7 @@
   display: grid;
   justify-items: center;
   gap: 1px;
-  width: 66px;
+  min-width: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -228,7 +225,7 @@
 .gen-chip__name {
   margin-top: 5px;
   font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
-  font-size: 13.5px;
+  font-size: clamp(11.5px, 3.4vw, 13.5px);
   white-space: nowrap;
 }
 

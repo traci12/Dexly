@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import RegionIcon from '../../components/RegionIcon.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
 import useBox from '../../hooks/useBox.js'
-import usePartner from '../../hooks/usePartner.js'
 import useTeam from '../../hooks/useTeam.js'
 import { ITEMS, itemSprite } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
@@ -13,18 +12,18 @@ import { ballOf, partnerName, switchPartner } from '../../lib/partner.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { ribbonsOf } from '../../lib/ribbons.js'
 import { sfxClick, sfxFlash, sfxTab } from '../../lib/sfx.js'
-import { memberOwned, TEAM_MAX } from '../../lib/team.js'
 import BoxPortrait from './BoxPortrait.jsx'
 import './PCBox.css'
 
-// The PC Box, like the games': one Box per region (by the Pokémon's own region — its Pokédex number,
-// or its regional form), up to 500 each, with your party under it (just to see — My Team changes
-// it). Tap a Pokémon to see it as before (the forms it can turn into as silhouettes, everything it
-// holds in a row under it) and make it your partner. The region badges are each region's own
-// Pokédex device.
+// The PC Box, like the games': each region (by the Pokémon's own region — its Pokédex number, or
+// its regional form) holds up to 500, 30 to a Box page — ◀ ▶ turn the pages (Box 1–17), the region
+// badges under the title switch regions (each region's own Pokédex device). Tap a Pokémon to see it
+// as before (the forms it can turn into as silhouettes, everything it holds in a row under it) and
+// make it your partner.
 
 const BOX_CAPACITY = 500
-const MIN_CELLS = 30 // (an emptier Box still shows 6 × 5)
+const PAGE_SIZE = 30 // (a Box page: 6 × 5)
+const PAGES = Math.ceil(BOX_CAPACITY / PAGE_SIZE) // (17 — the last one 20 spaces, to 500)
 
 // [region id, name, first and last national Pokédex number]
 const REGIONS = [
@@ -51,11 +50,11 @@ const sprite = (p) => `${SPRITES}/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.pn
 
 export default function PCBox() {
   const box = useBox()
-  const partner = usePartner()
   const team = useTeam()
   const [dexStats, setDexStats] = useState(savedDexStats)
   const [selected, setSelected] = useState(null) // a uid
-  const [at, setAt] = useState(null) // the Box you're looking at (a region id)
+  const [at, setAt] = useState(null) // the region you're looking at (a region id)
+  const [page, setPage] = useState(0) // its Box page (0 – 16)
   const summaryRef = useRef(null)
 
   useEffect(() => {
@@ -93,10 +92,10 @@ export default function PCBox() {
         boxes.findIndex((b) => b.mons.length),
       )
   const current = boxes[index]
-  const cells = Math.min(BOX_CAPACITY, Math.max(MIN_CELLS, Math.ceil(current.mons.length / 6) * 6))
+  const first = page * PAGE_SIZE
+  const cells = Math.min(PAGE_SIZE, BOX_CAPACITY - first)
 
   const inParty = new Set(team.map((m) => m.uid).filter(Boolean))
-  const party = team.map((m) => ({ key: m.key, p: memberOwned(m) })).filter((m) => m.p)
   const chosen = selected ? box.find((p) => p.uid === selected) : null
 
   // the picked Pokémon's card comes into view
@@ -107,9 +106,16 @@ export default function PCBox() {
   const openBox = (region) => {
     sfxTab()
     setAt(region)
+    setPage(0)
     setSelected(null)
   }
-  const go = (step) => openBox(boxes[(index + step + boxes.length) % boxes.length].region)
+  // ◀ ▶: the region's next 30 spaces (round from Box 17 back to Box 1)
+  const go = (step) => {
+    sfxTab()
+    setAt(current.region)
+    setPage((page + step + PAGES) % PAGES)
+    setSelected(null)
+  }
 
   const pick = (p) => {
     sfxClick()
@@ -134,20 +140,37 @@ export default function PCBox() {
         PC Box <span>{box.length}</span>
       </h2>
 
+      <div className="pc-storage__regions" role="group" aria-label="Regions">
+        {boxes.map((b) => (
+          <button
+            key={b.region}
+            type="button"
+            className={`pc-storage__region${b.region === current.region ? ' is-on' : ''}${b.mons.length ? '' : ' is-none'}`}
+            onClick={() => openBox(b.region)}
+            aria-pressed={b.region === current.region}
+            data-sfx="off"
+          >
+            <RegionIcon region={b.region} size={50} />
+            <span>{b.name}</span>
+            <small>{b.mons.length}</small>
+          </button>
+        ))}
+      </div>
+
       <div className={`pc-storage__frame is-${current.region}`}>
         <div className="pc-storage__bar">
           <button
             type="button"
             className="pc-storage__arrow"
             onClick={() => go(-1)}
-            aria-label="Previous Box"
+            aria-label="Previous Box page"
             data-sfx="off"
           >
             ◀
           </button>
           <span className="pc-storage__name">
             <RegionIcon region={current.region} size={30} />
-            {current.name}
+            {current.name} {page + 1}
             <small>
               {current.mons.length}/{BOX_CAPACITY}
             </small>
@@ -156,15 +179,15 @@ export default function PCBox() {
             type="button"
             className="pc-storage__arrow"
             onClick={() => go(1)}
-            aria-label="Next Box"
+            aria-label="Next Box page"
             data-sfx="off"
           >
             ▶
           </button>
         </div>
-        <ul className={`pc-storage__grid${cells > MIN_CELLS ? ' is-long' : ''}`} aria-label={`${current.name} Box`}>
+        <ul className="pc-storage__grid" aria-label={`${current.name} Box ${page + 1} (${first + 1}–${first + cells})`}>
           {Array.from({ length: cells }, (_, i) => {
-            const p = current.mons[i]
+            const p = current.mons[first + i]
             if (!p) return <li key={`empty-${i}`} className="pc-storage__cell is-empty" aria-hidden="true" />
             const out = inParty.has(p.uid)
             return (
@@ -241,49 +264,6 @@ export default function PCBox() {
             : 'Your Box is empty. Catch wild Pokémon in the Adventure — as many as you like — and they’ll wait for you here.'}
         </p>
       )}
-
-      <div className="pc-storage__regions" role="group" aria-label="Boxes">
-        {boxes.map((b) => (
-          <button
-            key={b.region}
-            type="button"
-            className={`pc-storage__region${b.region === current.region ? ' is-on' : ''}${b.mons.length ? '' : ' is-none'}`}
-            onClick={() => openBox(b.region)}
-            aria-pressed={b.region === current.region}
-            data-sfx="off"
-          >
-            <RegionIcon region={b.region} size={50} />
-            <span>{b.name}</span>
-            <small>{b.mons.length}</small>
-          </button>
-        ))}
-      </div>
-
-      <div className="pc-storage__party" aria-label="Your party">
-        <span className="pc-storage__party-title">
-          Party{' '}
-          <small>
-            {party.length}/{TEAM_MAX} · change it in Team
-          </small>
-        </span>
-        <ul>
-          {Array.from({ length: TEAM_MAX }, (_, i) => {
-            const slot = party[i]
-            if (!slot) return <li key={`none-${i}`} className="pc-storage__slot is-empty" aria-hidden="true" />
-            const isPartner = partner?.uid === slot.p.uid
-            return (
-              <li key={slot.key} className="pc-storage__slot" title={`${partnerName(slot.p)}, Lv. ${slot.p.level}`}>
-                <img src={sprite(slot.p)} alt={partnerName(slot.p)} width="48" height="48" />
-                {isPartner && (
-                  <span className="pc-storage__partner-mark" title="Your partner" aria-hidden="true">
-                    ♥
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </div>
     </section>
   )
 }
