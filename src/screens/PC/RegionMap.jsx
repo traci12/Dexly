@@ -528,7 +528,7 @@ export default function RegionMap({
             disabled={disabled || resting}
             data-sfx="off"
           >
-            {step === 0 ? 'Enter!' : 'Next!'}
+            {step === 0 && !progress.gate ? 'Enter!' : 'Next!'}
           </button>
         )}
       </>

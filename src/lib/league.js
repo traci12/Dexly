@@ -162,6 +162,8 @@ export const LEAGUES = {
       L('Kahili', 'f', 'flying', null, [227, 169, 741, 630, 733]),
     ],
     champion: L('Kukui', 'm', 'normal', null, [745, 38, 628, 462, 143, 727]),
+    // a surprise on the way in: Kahuna Nanu blocks the path before the Elite Four (part of the run)
+    gatekeeper: L('Nanu', 'm', 'dark', null, [302, 553, 53], 'Kahuna'),
   },
   galar: {
     gyms: [
@@ -251,6 +253,7 @@ export const leagueSteps = (region) => ELITE_COUNT + championsOf(region).length
 export const leaderOf = (region, kind, index, starter = null) => {
   const league = leagueOf(region)
   if (!league) return null
+  if (kind === 'gate') return league.gatekeeper ?? null
   return kind === 'champion'
     ? championsOf(region)[index]
     : kind === 'elite'
@@ -315,16 +318,19 @@ export const championships = (league) => Object.keys(LEAGUES).filter((region) =>
 
 export const earnBadge = (region, index) =>
   update(region, (r) => ({ badges: { ...r.badges, [index]: r.badges[index] ?? today() } }))
+/** You got past the League's gatekeeper (Alola: Nanu) — on to the Elite Four, no healing. */
+export const passGate = (region, team = null) => update(region, () => ({ gate: true, team }))
 /** On to the next League battle — with your team as it stands now (`team`: teamCondition; no healing). */
 export const advanceElite = (region, team = null) =>
   update(region, (r) => ({ elite: Math.min(leagueSteps(region) - 1, r.elite + 1), team }))
 /** Lost in the League: start over from the first of the Elite Four (healed). */
-export const resetElite = (region) => update(region, () => ({ elite: 0, team: null }))
+export const resetElite = (region) => update(region, () => ({ elite: 0, team: null, gate: false }))
 /** You beat the Champion: you're the Champion, your team enters the Hall of Fame. */
 export const crownChampion = (region, team) =>
   update(region, (r) => ({
     elite: 0,
     team: null,
+    gate: false,
     champion: r.champion ?? today(),
     hall: [...r.hall, { date: today(), team }].slice(-10),
   }))
@@ -338,7 +344,13 @@ export function makeLeader({ region, kind, index = 0, items, dexStats, starter =
   const leader = leaderOf(region, kind, index, starter)
   if (!leader) return null
   const top =
-    kind === 'champion' ? CHAMPION_LEVEL + index * 3 : kind === 'elite' ? ELITE_LEVELS[index] : GYM_LEVELS[index]
+    kind === 'champion'
+      ? CHAMPION_LEVEL + index * 3
+      : kind === 'elite'
+        ? ELITE_LEVELS[index]
+        : kind === 'gate'
+          ? ELITE_LEVELS[0] - 2 // (the gatekeeper: just under the Elite Four)
+          : GYM_LEVELS[index]
   const tough = kind === 'gym' ? 2 : 3
   const names = new Map(items.map((item) => [item.id, item.name]))
   const team = leader.team.map((speciesId, i, all) => {
@@ -372,5 +384,10 @@ export function makeLeader({ region, kind, index = 0, items, dexStats, starter =
 
 /** Poké Dollars for beating a Gym Leader, the Elite Four, the Champion. */
 export const leaguePrize = (trainer) =>
-  (trainer.league.kind === 'champion' ? 100_000 : trainer.league.kind === 'elite' ? 40_000 : 20_000) +
-  trainer.team.reduce((sum, m) => sum + m.level * 300, 0)
+  (trainer.league.kind === 'champion'
+    ? 100_000
+    : trainer.league.kind === 'elite'
+      ? 40_000
+      : trainer.league.kind === 'gate'
+        ? 30_000
+        : 20_000) + trainer.team.reduce((sum, m) => sum + m.level * 300, 0)

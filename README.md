@@ -229,7 +229,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   League challenge starts over. No one is both a Gym Leader and in their region's Elite Four:
   Alola's has Molayne instead of Acerola (a Trial Captain), Galar's Champion Cup Avery instead of
   Nessa, Paldea's Crispin instead of Larry. Leaders can have their own title (Alola: Trial Captains,
-  and **Kahuna** Hapu). **No healing in the League** (`teamCondition` / `carryOver` in
+  and **Kahuna** Hapu). **Alola's gatekeeper:** tap Enter! at the Alola League and Kahuna **Nanu**
+  blocks the path — a surprise battle before the Elite Four (Sableye, Krookodile, Alolan Persian,
+  just under their level, to the Elite Four's music); it's part of the run (no healing after,
+  lose and you start over), and once he steps aside it's on to Hala. **No healing in the League** (`teamCondition` / `carryOver` in
   `lib/battle.js`): your team's HP, who fainted and status conditions carry from one League battle
   to the next (saved with your progress, so you can stop between battles); the challenge screen
   shows each member's HP; it all heals when you lose or become Champion. **Hoenn's surprise:**
@@ -257,7 +260,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Drayden, Chili, Cress, and Champion Iris) and Kalos's (pixel sprites: Viola, Grant, Korrina,
   Ramos, Clemont, Valerie, Olympia, Wulfric — and the Elite Four Malva, Siebold, Wikstrom,
   Drasna) and Alola's (Lana, Kiawe, Mallow, Sophocles, Acerola, Mina, Hapu; the Elite Four Hala,
-  Olivia, Molayne, Kahili; Champion Kukui; Nanu too, unused; no Ilima yet) — on the region
+  Olivia, Molayne, Kahili; Champion Kukui; Kahuna Nanu; no Ilima yet) — on the region
   map, the challenge screen and the field; the others use an Ace Trainer sprite for now (a
   leader's picture is used in every region they appear in).
 - **Rotom's "Wait!"** (`components/LeaveNotice.jsx`, `setLeaveGuard` in `hooks/useHashRoute.js`):

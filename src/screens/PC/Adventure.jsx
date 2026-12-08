@@ -25,6 +25,7 @@ import {
   leaguePrize,
   leaderOf,
   makeLeader,
+  passGate,
   progressOf,
   resetElite,
   useLeague,
@@ -802,7 +803,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setNearby((list) => list.filter((other) => other.key !== t.key))
     setPhase('trainer')
     // a Gym Leader, the Elite Four, the Champion: their own battle theme from here
-    if (t.league) setLeagueMusic(t.league.region, t.league.kind)
+    if (t.league) setLeagueMusic(t.league.region, t.league.kind === 'gate' ? 'elite' : t.league.kind)
     sfxEncounter('pseudo')
     buzzPhone([50, 40, 50])
     say(
@@ -820,6 +821,15 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // Take on a Gym Leader, one of the Elite Four or the Champion of the region you're in
   const challenge = (kind, index) => {
     if (resting || !dexStats || !items) return
+    // a surprise on the way into the League (Alola: Kahuna Nanu), before the first of the Elite Four
+    if (kind === 'elite' && index === 0 && leagueOf(region)?.gatekeeper && !progressOf(league, region).gate) {
+      const gate = makeLeader({ region, kind: 'gate', items, dexStats })
+      if (gate)
+        return meetTrainer(
+          gate,
+          `Bzzt?! Someone's blocking the way to the League… It's ${gate.name}! "Heh. Thought you'd just walk in? Show me you're ready." ${gate.team.length} Pokémon — no healing after this! Zzt!`,
+        )
+    }
     const t = makeLeader({ region, kind, index, items, dexStats, starter: starterType() })
     if (t) meetTrainer(t)
   }
@@ -999,6 +1009,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // A Gym Leader, the Elite Four or the Champion beaten: a Badge, the next League battle, the crown
   const leagueWin = (t, final) => {
     const { region: where, kind, index, type, badge } = t.league
+    if (kind === 'gate') {
+      passGate(where, final ? teamCondition(final) : null)
+      return ` "…Fine. Go on — the Elite Four's waitin'." Next up: ${leaderOf(where, 'elite', 0).name}! (No healing.)`
+    }
     if (kind === 'gym') {
       earnBadge(where, index)
       bumpStat('gymWins')
