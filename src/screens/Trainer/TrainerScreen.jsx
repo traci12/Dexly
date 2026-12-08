@@ -170,6 +170,10 @@ export default function TrainerScreen() {
               <small>Pokédex</small>
               <b>{count(dex.caught.length)}</b>
             </span>
+            <span className="trainer-card__row" title="Catch every Pokémon for the Shiny Charm: shinies 3× as often">
+              <small>Shiny Charm</small>
+              <b>{bag.items['shiny-charm'] ? '✨ Yes' : `${count(dex.caught.filter((id) => id <= 1025).length)}/1,025`}</b>
+            </span>
             <span className="trainer-card__row">
               <small>Since</small>
               <b>{day(partner?.chosenOn && partner.chosenOn < stats.since ? partner.chosenOn : stats.since)}</b>

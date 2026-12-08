@@ -160,6 +160,16 @@ export const ITEMS = {
     icon: zygardeCell,
     about: 'Found by your partner in Kalos. Use them at the Reassembly Unit in Alola to change your Zygarde: 50 for its 50% Forme, 100 for Power Construct.',
   },
+  // complete the Pokédex (all 1,025 caught): Rotom gives you the Shiny Charm — shiny Pokémon three
+  // times as often in the Adventure (SHINY_CHARM_BOOST in screens/PC/Adventure.jsx)
+  'shiny-charm': {
+    name: 'Shiny Charm',
+    price: 0,
+    kind: 'key',
+    event: true,
+    notSold: true,
+    about: 'A shiny charm that makes shiny Pokémon appear three times as often. Rotom’s reward for completing the Pokédex.',
+  },
   'ability-capsule': {
     name: 'Ability Capsule',
     price: 10000,

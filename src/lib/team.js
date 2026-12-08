@@ -64,6 +64,12 @@ export function removeFromTeam(key) {
   save(team.filter((m) => m.key !== key))
 }
 
+/** Released Pokémon (by uid) leave the team too. */
+export function dropFromTeam(uids) {
+  const gone = new Set(uids)
+  if (team.some((m) => gone.has(m.uid))) save(team.filter((m) => !gone.has(m.uid)))
+}
+
 export function subscribeTeam(listener) {
   listeners.add(listener)
   return () => listeners.delete(listener)

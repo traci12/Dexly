@@ -480,6 +480,20 @@ search by name or number and filter by generation. Each Pokémon's page has:
   faded until earned) and the Leader Dex. Alola's 8 trials give **crystals**: Ilima's star, Lana's
   moon, Kiawe's sun, Sophocles's heart-lock, Acerola's Mimikyu grin and Hapu's scale crystals (from
   your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
+- **Managing the PC Box** (`screens/PC/PCBox.jsx`): **Sort** by Dex number, level, recently caught
+  or name, and **Show** everyone, shiny ones, the ones in your team, the ones holding items, or one
+  type. Tap a Pokémon's ✎ to give it a **nickname** (up to 12 letters; empty for its species name;
+  a special one's name is fixed — `renameOwned`). **Release** one from its card, or tap **Select**,
+  tick several and release them together; you're asked first (and warned if any are shiny, a
+  Mystery Gift or in your team). Released Pokémon are gone for good — **nothing in return** — and
+  leave your team too (`releaseOwned`, `dropFromTeam`).
+- **Your team learns moves** (`teamLearns` in `screens/PC/Adventure.jsx`): when Trainer battle EXP
+  levels up your team, each Pokémon learns the moves it reaches at its new levels — straight into
+  a free slot, or, with 4 already, you choose what to forget (the same "forget a move?" panel, now
+  for any of your team).
+- **The Shiny Charm** (`shiny-charm`, a key item): catch all 1,025 Pokémon and Rotom gives it to
+  you — shiny Pokémon three times as often in the Adventure. The Trainer card shows your progress
+  toward it.
 - **Team EXP from Trainer battles** (`teamExp` in `screens/PC/Adventure.jsx`, `gainExpOwned` in
   `lib/partner.js`): win **any** Trainer battle — a Trainer you meet with the DexNav, a Gym Leader,
   one of the Elite Four, a Champion, a legendary's trial, Arceus (and any Trainer battle added

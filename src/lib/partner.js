@@ -413,6 +413,21 @@ export function switchPartner(index) {
   return state
 }
 
+/** Release Pokémon from the Box (by uid) — gone for good, nothing in return. Returns how many. */
+export function releaseOwned(uids) {
+  const gone = new Set(uids)
+  const before = box.length
+  saveBox(box.filter((p) => !gone.has(p.uid)))
+  return before - box.length
+}
+
+/** Nickname one of your Box Pokémon (empty: its species name again; a special one's name is fixed). */
+export function renameOwned(uid, nickname) {
+  const p = box.find((b) => b.uid === uid)
+  if (!p || p.special) return
+  saveBox(box.map((b) => (b.uid === uid ? { ...b, nickname: nickname?.trim() || null } : b)))
+}
+
 export const clearChange = () => state?.lastChange && save({ ...state, lastChange: null })
 
 // ---------- Mood ----------

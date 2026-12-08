@@ -58,7 +58,7 @@ import { HallOfFameScene } from '../../components/HallOfFame.jsx'
 import { makeTrainer, trainerPrize } from '../../lib/trainers.js'
 import { memberOwned } from '../../lib/team.js'
 import useTeam from '../../hooks/useTeam.js'
-import { battlePrize, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
+import { battlePrize, countOf, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
 import { ableIn, battleExp, carryOver, createBattle, effectiveness, enterBattle, hpPct, maxZMove, PLUS_BOOST, resolveTurn, teamCondition, teraShift, zCrystalOf } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
@@ -81,6 +81,7 @@ import {
   finishRest,
   gainExp,
   gainExpOwned,
+  findOwned,
   getPartner,
   isResting,
   MOODS,
@@ -91,6 +92,7 @@ import {
   addCaught,
   awardRibbon,
   setPartnerMoves,
+  updateOwned,
   startRest,
   starterType,
 } from '../../lib/partner.js'
@@ -161,6 +163,9 @@ const front = (id, shiny = false) => battleSprite(id, { shiny })
 const back = (id, shiny = false) => battleSprite(id, { shiny, back: true })
 // how rare shiny wild Pokémon are
 const SHINY_ODDS = 1 / 256
+// the Shiny Charm (complete the Pokédex): shiny Pokémon three times as often
+const DEX_TOTAL = 1025
+const SHINY_CHARM_BOOST = 3
 
 // The DexNav chain: every wild Pokémon you defeat or catch in a row (in one region, with one
 // partner) adds to it; running away, losing, or changing region or partner breaks it. A longer chain makes shiny Pokémon (up to ×5 at 40), hidden abilities and
@@ -680,6 +685,21 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setBattleMusic(region)
   }, [region])
   useEffect(() => () => setBattleMusic(null), [])
+  // the Pokédex complete — every species caught: Rotom gives you the Shiny Charm (once)
+  const dexDone = dexProgress.caught.filter((id) => id >= 1 && id <= DEX_TOTAL).length >= DEX_TOTAL
+  useEffect(() => {
+    if (!dexDone || countOf('shiny-charm') || readPref('shinyCharmGiven', false)) return
+    writePref('shinyCharmGiven', true)
+    receive({ items: { 'shiny-charm': 1 } }, 'Rotom', 'gift')
+    later(() => {
+      sfxShiny()
+      buzzPhone([60, 40, 60, 40, 300])
+      say(
+        `Bzzt?! You've caught every one of the ${DEX_TOTAL.toLocaleString('en-US')} Pokémon — your Pokédex is COMPLETE! Rotom is so proud… here, take the SHINY CHARM! Shiny Pokémon will show up three times as often now. KZZZT!`,
+      )
+    }, 1500)
+  }, [dexDone]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // A trial whose news comes when you arrive (Sinnoh's Hall of Origin once you've caught Arceus;
   // Hisui's Giratina once you've caught Arceus, Dialga and Palkia): Rotom tells you, once
   const arrivalNews = trialsIn(region).find(
@@ -901,7 +921,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       }
       // now and then it's shiny; it has one of its regular abilities — or, now and then (more
       // often the longer the DexNav chain), its hidden ability or an egg move
-      const shiny = roll() < SHINY_ODDS * chainShiny(chain.count)
+      const shiny = roll() < SHINY_ODDS * chainShiny(chain.count) * (countOf('shiny-charm') ? SHINY_CHARM_BOOST : 1)
       const abilities = abilityList(dexStats, found.item.id, found.form)
       const hidden = Boolean(abilities?.[2]) && roll() < chainHidden(chain.count)
       const abilitySlot = hidden ? 3 : wildAbilitySlot(abilities, roll)
@@ -1418,6 +1438,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     const members = battled(final).filter(standing)
     if (!members.length) return ''
     const notes = []
+    const grown = [] // who levelled up: { uid, from, to } — they may learn moves next
     let shared = 0
     for (const p of members) {
       const egg = heldIds(p).some((id) => ITEMS[id]?.effect === 'lucky-egg')
@@ -1432,14 +1453,55 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         })
         if (gained.evolved) notes.push(`${who} grew to Lv. ${gained.level} and evolved into ${gained.evolved.to}!`)
         else if (gained.levelsGained) notes.push(`${who} grew to Lv. ${gained.level}!`)
+        if (gained.levelsGained) grown.push({ uid: p.uid, from: p.level, to: gained.level })
       } else {
         const gained = gainExpOwned(p.uid, amount)
         if (gained.levelsGained) notes.push(`${who} grew to Lv. ${gained.level}!`)
+        if (gained.levelsGained) grown.push({ uid: p.uid, from: p.level, to: gained.level })
       }
     }
     sfxExp(0.9)
     if (notes.length) later(sfxLevelUp, 900)
+    // then the moves they reach at their new levels (after the win's message has been read)
+    if (grown.length) later(() => teamLearns(grown), 6500)
     return ` Your team gained ${shared} EXP${members.length > 1 ? ' each' : ''}!${notes.length ? ` ${notes.join(' ')}` : ''}`
+  }
+
+  // Your team's new moves after a Trainer battle's level-ups (lib/moves.js learnOnLevelUp): with a
+  // free slot they learn it; with 4 moves already you choose what to forget (askToLearn), one by one
+  const teamLearns = async (grown) => {
+    const learnedLines = []
+    const waiting = []
+    for (const { uid, from, to } of grown) {
+      const p = findOwned(uid)
+      if (!p) continue
+      const shape = p.form ?? p.id
+      const isPartner = uid === getPartner()?.uid
+      // what it knows now: its own moves, or (none saved yet) the ones it battles with at its old level
+      const knownMoves = p.moves?.length
+        ? await within(loadMoves(p.moves).catch(() => null), 5000)
+        : isPartner
+          ? myMoves
+          : await within(movesAt(shape, from).catch(() => null), 5000)
+      const known = (knownMoves ?? []).map((m) => m.id)
+      const result = await within(learnOnLevelUp(shape, known, from, to).catch(() => null), 6000)
+      if (!result || (!result.learned.length && !result.waiting.length)) continue
+      const who = partnerName(p)
+      if (result.learned.length) {
+        if (isPartner) setPartnerMoves(result.moves)
+        else updateOwned(uid, { moves: result.moves })
+        learnedLines.push(...result.learned.map((m) => `${who} learned ${m.name}!`))
+      }
+      if (result.waiting.length) {
+        const nowKnown = await within(loadMoves(result.moves).catch(() => null), 5000)
+        waiting.push(...result.waiting.map((move) => ({ move, uid, who, known: nowKnown ?? [] })))
+      }
+    }
+    if (learnedLines.length) {
+      sfxLearn()
+      say(`${learnedLines.join(' ')} Bzzt!`)
+    }
+    if (waiting.length) later(() => askToLearn(waiting), learnedLines.length ? 2600 : 0)
   }
 
   // A trial's legendary beaten: it calms down — catch it (any ball)
@@ -2234,21 +2296,31 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   }
 
   // A new move with all 4 slots full: ask which to forget.
+  // (a queue entry: a move for your partner — after a wild battle — or { move, uid, who, known }
+  // for any of your team — after a Trainer battle)
+  const learnEntry = (entry) =>
+    entry?.move
+      ? { ...entry, isPartner: entry.uid === getPartner()?.uid }
+      : { move: entry, uid: getPartner()?.uid, who: partnerName(getPartner()), known: null, isPartner: true }
   const askToLearn = (queue) => {
     if (!queue.length) return setLearning(null)
     setLearning(queue)
     later(() => document.querySelector('.learn')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100)
     sfxLearn()
-    const who = partnerName(getPartner())
-    say(`${who} wants to learn ${queue[0].name}! But ${who} already knows 4 moves. Pick a move to forget — or keep them all. Zzt?`)
+    const { move, who } = learnEntry(queue[0])
+    say(`${who} wants to learn ${move.name}! But ${who} already knows 4 moves. Pick a move to forget — or keep them all. Zzt?`)
   }
   const forget = (forgottenId) => {
-    const [incoming, ...rest] = learning
-    const who = partnerName(getPartner())
+    const [entry, ...rest] = learning
+    const { move: incoming, uid, who, known, isPartner } = learnEntry(entry)
     if (forgottenId) {
-      const old = myMoves?.find((m) => m.id === forgottenId)
-      const ids = (getPartner().moves ?? myMoves.map((m) => m.id)).map((id) => (id === forgottenId ? incoming.id : id))
-      setPartnerMoves(ids)
+      const knownMoves = isPartner ? (known ?? myMoves ?? []) : (known ?? [])
+      const old = knownMoves.find((m) => m.id === forgottenId)
+      const saved = isPartner ? getPartner().moves : findOwned(uid)?.moves
+      const current = saved?.length ? saved : knownMoves.map((m) => m.id)
+      const ids = current.map((id) => (id === forgottenId ? incoming.id : id))
+      if (isPartner) setPartnerMoves(ids)
+      else updateOwned(uid, { moves: ids })
       sfxLearn()
       setNewMoves([incoming])
       say(`1, 2 and… poof! ${who} forgot ${old?.name ?? 'a move'}… and learned ${incoming.name}! Bzzt!`)
@@ -2579,12 +2651,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       )}
 
       {learning ? (
-        <div className="learn" role="group" aria-label={`Learn ${learning[0].name}`}>
-          <span className="learn__title">New move</span>
-          <MoveCard move={learning[0]} isNew />
+        <div className="learn" role="group" aria-label={`Learn ${learnEntry(learning[0]).move.name}`}>
+          <span className="learn__title">{learnEntry(learning[0]).who} · New move</span>
+          <MoveCard move={learnEntry(learning[0]).move} isNew />
           <span className="learn__title">Forget one of these?</span>
           <div className="learn__known">
-            {(myMoves ?? []).map((m) => (
+            {(learnEntry(learning[0]).known ?? myMoves ?? []).map((m) => (
               <button key={m.id} type="button" className="learn__forget" onClick={() => forget(m.id)}>
                 <MoveCard move={m} />
                 <span className="learn__x">Forget</span>
@@ -2592,7 +2664,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             ))}
           </div>
           <button type="button" className="adventure__run learn__skip" onClick={() => forget(null)}>
-            Don’t learn {learning[0].name}
+            Don’t learn {learnEntry(learning[0]).move.name}
           </button>
         </div>
       ) : phase === 'battle' ? (

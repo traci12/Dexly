@@ -9,11 +9,13 @@ import { abilityName, abilityOf } from '../../lib/abilities.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
-import { ballOf, genderOf, partnerName, switchPartner } from '../../lib/partner.js'
+import { ballOf, genderOf, partnerName, releaseOwned, renameOwned, switchPartner } from '../../lib/partner.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { ribbonsOf } from '../../lib/ribbons.js'
-import { sfxClick, sfxFlash, sfxTab } from '../../lib/sfx.js'
-import { typeStyle } from '../../lib/types.js'
+import { sfxClick, sfxFlash, sfxRun, sfxTab } from '../../lib/sfx.js'
+import { TYPE_COLORS, typeStyle } from '../../lib/types.js'
+import { dropFromTeam } from '../../lib/team.js'
+import { heldIds } from '../../lib/held.js'
 import BoxPortrait, { HeldIcons } from './BoxPortrait.jsx'
 import './PCBox.css'
 
@@ -48,6 +50,21 @@ function homeRegion(p, dexStats) {
   return REGIONS.find(([, , first, last]) => p.id >= first && p.id <= last)?.[0] ?? 'paldea'
 }
 
+// how a Box can be sorted, and what it can show
+const SORTS = [
+  ['dex', 'Dex No.'],
+  ['level', 'Level'],
+  ['recent', 'Recently caught'],
+  ['name', 'Name'],
+]
+const SORTERS = {
+  dex: (a, b) => a.id - b.id || (a.form ?? 0) - (b.form ?? 0) || (a.caughtOn ?? '').localeCompare(b.caughtOn ?? ''),
+  level: (a, b) => b.level - a.level || a.id - b.id,
+  recent: (a, b) => (b.caughtOn ?? '').localeCompare(a.caughtOn ?? '') || b.id - a.id,
+  name: (a, b) => partnerName(a).localeCompare(partnerName(b)) || a.id - b.id,
+}
+const NAME_MAX = 12
+
 const sprite = (p) => `${SPRITES}/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.png`
 
 export default function PCBox() {
@@ -57,6 +74,13 @@ export default function PCBox() {
   const [selected, setSelected] = useState(null) // a uid
   const [at, setAt] = useState(null) // the region you're looking at (a region id)
   const [page, setPage] = useState(0) // its Box page (0 – 16)
+  const [sort, setSort] = useState('dex')
+  const [show, setShow] = useState('all') // all | shiny | team | held | a type
+  const [selecting, setSelecting] = useState(false) // choosing several to release
+  const [picks, setPicks] = useState(() => new Set()) // the uids chosen
+  const [confirm, setConfirm] = useState(null) // 'one' | 'many' — "Release…?"
+  const [renaming, setRenaming] = useState(null) // the name being typed
+  const [line, setLine] = useState(null)
   const summaryRef = useRef(null)
 
   useEffect(() => {
@@ -70,21 +94,29 @@ export default function PCBox() {
     }
   }, [dexStats])
 
-  // each region's Box: its Pokémon by Pokédex number (up to 510)
+  // what's shown: everyone, shiny ones, the ones in your team, the ones holding items, or one type
+  const shows = (p) =>
+    show === 'all'
+      ? true
+      : show === 'shiny'
+        ? Boolean(p.shiny)
+        : show === 'team'
+          ? team.some((m) => m.uid === p.uid)
+          : show === 'held'
+            ? heldIds(p).length > 0
+            : (dexStats?.types?.[p.form ?? p.id] ?? dexStats?.types?.[p.id] ?? []).includes(show)
+  // each region's Box: its Pokémon (up to 510), sorted as you chose
   const boxes = useMemo(
     () =>
       REGIONS.map(([region, name]) => ({
         region,
         name,
         mons: box
-          .filter((p) => homeRegion(p, dexStats) === region)
-          .sort(
-            (a, b) =>
-              a.id - b.id || (a.form ?? 0) - (b.form ?? 0) || (a.caughtOn ?? '').localeCompare(b.caughtOn ?? ''),
-          )
+          .filter((p) => homeRegion(p, dexStats) === region && shows(p))
+          .sort(SORTERS[sort])
           .slice(0, BOX_CAPACITY),
       })),
-    [box, dexStats],
+    [box, dexStats, sort, show, team], // eslint-disable-line react-hooks/exhaustive-deps
   )
   // (start on the first Box with something in it)
   const index = at
@@ -113,6 +145,7 @@ export default function PCBox() {
     setAt(region)
     setPage(0)
     setSelected(null)
+    setConfirm(null)
   }
   // ◀ ▶: the region's next 30 spaces (round from Box 17 back to Box 1)
   const go = (step) => {
@@ -124,10 +157,51 @@ export default function PCBox() {
 
   const pick = (p) => {
     sfxClick()
+    setConfirm(null)
+    setRenaming(null)
+    if (selecting) {
+      const next = new Set(picks)
+      if (next.has(p.uid)) next.delete(p.uid)
+      else next.add(p.uid)
+      return setPicks(next)
+    }
     if (p.uid === selected) return setSelected(null)
     setSelected(p.uid)
     playPokemonCry(p)
   }
+  const startSelecting = () => {
+    sfxClick()
+    setSelecting(!selecting)
+    setPicks(new Set())
+    setSelected(null)
+    setConfirm(null)
+  }
+  // Release: gone for good — nothing in return; they leave your team too
+  const release = (uids) => {
+    const names = box.filter((p) => uids.includes(p.uid)).map(partnerName)
+    const n = releaseOwned(uids)
+    if (!n) return
+    dropFromTeam(uids)
+    sfxRun()
+    buzzPhone(30)
+    setConfirm(null)
+    setSelected(null)
+    setPicks(new Set())
+    setSelecting(false)
+    setLine(n === 1 ? `${names[0]} was released. Bye-bye, ${names[0]}!` : `${n} Pokémon were released. Bye-bye!`)
+  }
+  const saveName = () => {
+    renameOwned(chosen.uid, renaming)
+    sfxClick()
+    setRenaming(null)
+  }
+  // the ones you're about to release that are special: shiny, a gift, in your team
+  const warnings = (list) =>
+    [
+      list.some((p) => p.shiny) && 'shiny',
+      list.some((p) => p.gift) && 'Mystery Gift',
+      list.some((p) => inParty.has(p.uid)) && 'in your team',
+    ].filter(Boolean)
   const makePartner = (p) => {
     const i = box.findIndex((x) => x.uid === p.uid)
     const next = i >= 0 ? switchPartner(i) : null
@@ -162,7 +236,83 @@ export default function PCBox() {
         ))}
       </div>
 
-      <div className={`pc-storage__frame is-${current.region}`}>
+      <div className="pc-storage__tools">
+        <label>
+          <span>Sort</span>
+          <select value={sort} onChange={(event) => setSort(event.target.value)}>
+            {SORTS.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Show</span>
+          <select
+            value={show}
+            onChange={(event) => {
+              setShow(event.target.value)
+              setPage(0)
+              setSelected(null)
+            }}
+          >
+            <option value="all">All</option>
+            <option value="shiny">Shiny ✨</option>
+            <option value="team">In your team</option>
+            <option value="held">Holding items</option>
+            <optgroup label="Type">
+              {Object.keys(TYPE_COLORS).map((t) => (
+                <option key={t} value={t}>
+                  {t[0].toUpperCase() + t.slice(1)}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        </label>
+        <button
+          type="button"
+          className={`pc-storage__select${selecting ? ' is-on' : ''}`}
+          onClick={startSelecting}
+          data-sfx="off"
+        >
+          {selecting ? 'Done' : 'Select'}
+        </button>
+      </div>
+
+      {selecting && (
+        <div className="pc-storage__picking">
+          {confirm === 'many' ? (
+            <>
+              <span>
+                Release {picks.size} Pokémon? They’ll be gone for good
+                {(() => {
+                  const w = warnings(box.filter((p) => picks.has(p.uid)))
+                  return w.length ? ` — some are ${w.join(', ')}` : ''
+                })()}
+                .
+              </span>
+              <span className="pc-storage__confirm">
+                <button type="button" className="is-danger" onClick={() => release([...picks])}>
+                  Release
+                </button>
+                <button type="button" onClick={() => setConfirm(null)}>
+                  Keep
+                </button>
+              </span>
+            </>
+          ) : (
+            <>
+              <span>{picks.size ? `${picks.size} selected` : 'Tap Pokémon to select them'}</span>
+              <button type="button" className="is-danger" onClick={() => setConfirm('many')} disabled={!picks.size}>
+                Release{picks.size ? ` ${picks.size}` : ''}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className={`pc-storage__frame is-${current.region}${selecting ? ' is-selecting' : ''}`}>
         <div className="pc-storage__bar">
           <button
             type="button"
@@ -199,10 +349,10 @@ export default function PCBox() {
               <li key={p.uid} className="pc-storage__cell">
                 <button
                   type="button"
-                  className={`pc-storage__mon${selected === p.uid ? ' is-selected' : ''}`}
+                  className={`pc-storage__mon${selected === p.uid ? ' is-selected' : ''}${picks.has(p.uid) ? ' is-picked' : ''}`}
                   onClick={() => pick(p)}
                   aria-label={`${partnerName(p)}, Lv. ${p.level}${out ? ', in your party' : ''}`}
-                  aria-pressed={selected === p.uid}
+                  aria-pressed={selecting ? picks.has(p.uid) : selected === p.uid}
                   data-sfx="off"
                 >
                   <img src={sprite(p)} alt="" width="56" height="56" loading="lazy" />
@@ -212,6 +362,11 @@ export default function PCBox() {
                     </span>
                   )}
                   {out && <span className="pc-storage__party-mark" title="In your party" aria-hidden="true" />}
+                  {selecting && (
+                    <span className="pc-storage__check" aria-hidden="true">
+                      {picks.has(p.uid) ? '✓' : ''}
+                    </span>
+                  )}
                 </button>
               </li>
             )
@@ -226,14 +381,45 @@ export default function PCBox() {
               <BoxPortrait p={chosen} showHeld={false} />
             </div>
             <div className="pc-storage__info">
-              <b className="pc-storage__title">
-                {partnerName(chosen)}
-                {gender && (
-                  <span className={`pc-storage__gender is-${gender}`} title={gender === 'female' ? 'Female' : 'Male'}>
-                    {gender === 'female' ? '♀' : '♂'}
-                  </span>
-                )}
-              </b>
+              {renaming !== null ? (
+                <form
+                  className="pc-storage__rename"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    saveName()
+                  }}
+                >
+                  <input
+                    value={renaming}
+                    onChange={(event) => setRenaming(event.target.value.slice(0, NAME_MAX))}
+                    maxLength={NAME_MAX}
+                    placeholder={chosen.species}
+                    aria-label="Nickname"
+                    autoFocus
+                  />
+                  <button type="submit">OK</button>
+                </form>
+              ) : (
+                <b className="pc-storage__title">
+                  {partnerName(chosen)}
+                  {!chosen.special && (
+                    <button
+                      type="button"
+                      className="pc-storage__pencil"
+                      onClick={() => setRenaming(chosen.nickname ?? '')}
+                      aria-label={`Give ${partnerName(chosen)} a nickname`}
+                      title="Nickname"
+                    >
+                      ✎
+                    </button>
+                  )}
+                  {gender && (
+                    <span className={`pc-storage__gender is-${gender}`} title={gender === 'female' ? 'Female' : 'Male'}>
+                      {gender === 'female' ? '♀' : '♂'}
+                    </span>
+                  )}
+                </b>
+              )}
               <span className="pc-storage__level">
                 Lv. {chosen.level}
                 {inParty.has(chosen.uid) && ' · in your party'}
@@ -246,9 +432,31 @@ export default function PCBox() {
                   ))}
                 </span>
               )}
-              <button type="button" onClick={() => makePartner(chosen)}>
-                Make partner
-              </button>
+              {confirm === 'one' ? (
+                <div className="pc-storage__confirm-one">
+                  <span>
+                    Release {partnerName(chosen)}? It’ll be gone for good
+                    {warnings([chosen]).length ? ` — it's ${warnings([chosen]).join(', ')}` : ''}.
+                  </span>
+                  <span className="pc-storage__confirm">
+                    <button type="button" className="is-danger" onClick={() => release([chosen.uid])}>
+                      Release
+                    </button>
+                    <button type="button" onClick={() => setConfirm(null)}>
+                      Keep
+                    </button>
+                  </span>
+                </div>
+              ) : (
+                <span className="pc-storage__actions">
+                  <button type="button" onClick={() => makePartner(chosen)}>
+                    Make partner
+                  </button>
+                  <button type="button" className="pc-storage__release" onClick={() => setConfirm('one')}>
+                    Release
+                  </button>
+                </span>
+              )}
             </div>
             <dl className="pc-storage__facts">
               <div>
@@ -297,9 +505,10 @@ export default function PCBox() {
         </div>
       ) : (
         <p className="pc-storage__line">
-          {box.length
-            ? 'Tap a Pokémon to see it — and make it your partner.'
-            : 'Your Box is empty. Catch wild Pokémon in the Adventure — as many as you like — and they’ll wait for you here.'}
+          {line ??
+            (box.length
+              ? 'Tap a Pokémon to see it — make it your partner, give it a nickname or release it.'
+              : 'Your Box is empty. Catch wild Pokémon in the Adventure — as many as you like — and they’ll wait for you here.')}
         </p>
       )}
     </section>
