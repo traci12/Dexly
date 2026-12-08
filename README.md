@@ -480,6 +480,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
   faded until earned) and the Leader Dex. Alola's 8 trials give **crystals**: Ilima's star, Lana's
   moon, Kiawe's sun, Sophocles's heart-lock, Acerola's Mimikyu grin and Hapu's scale crystals (from
   your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
+- **No way out of the Pokémon League** (`enterLeague` / `leagueRunOf` in `lib/league.js`): once your
+  first Elite Four battle (or the League's gatekeeper) starts, you're in — every battle follows the
+  last straight away (no Leave, no maps, no running), the other tabs are greyed out and Rotom stops
+  you if you try them (no "Proceed"), and closing and reopening the app lands you back in the
+  League, at your next battle. It ends when you beat the Champion (or win your title defense) — or
+  lose.
 - **Every kind of Poké Ball** (`lib/balls.js`): the Poké Mart sells them all but the Master Ball (and
   the Strange and Cherish Balls) — Premier, Safari, Sport, Net, Dive, Lure, Nest, Repeat, Timer,
   Quick, Dusk, Fast, Level, Heavy, Love, Moon, Dream, Friend, Luxury and Heal Balls, and the **Beast

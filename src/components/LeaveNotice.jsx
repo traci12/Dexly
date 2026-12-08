@@ -3,8 +3,9 @@ import { SPRITES } from '../lib/pokeapi.js'
 import './LeaveNotice.css'
 
 // Rotom stops you leaving the Adventure in the middle of things: going to another screen ends
-// the battle (and what's happening there is lost). Stay — or Proceed anyway.
-export default function LeaveNotice({ text, onStay, onProceed }) {
+// the battle (and what's happening there is lost). Stay — or Proceed anyway. `locked` (the
+// Pokémon League): there's no proceeding — only Stay.
+export default function LeaveNotice({ text, onStay, onProceed, locked = false }) {
   const rotom = useTypewriter(text, { voice: true })
   return (
     <div className="leave-notice" role="alertdialog" aria-modal="true" aria-labelledby="leave-notice-title">
@@ -23,9 +24,11 @@ export default function LeaveNotice({ text, onStay, onProceed }) {
           {rotom.shown}
         </p>
         <div className="leave-notice__actions">
-          <button type="button" className="leave-notice__proceed" onClick={onProceed}>
-            Proceed
-          </button>
+          {!locked && (
+            <button type="button" className="leave-notice__proceed" onClick={onProceed}>
+              Proceed
+            </button>
+          )}
           <button type="button" className="leave-notice__stay" onClick={onStay} autoFocus>
             Stay
           </button>

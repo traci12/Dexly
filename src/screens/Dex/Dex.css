@@ -2105,3 +2105,9 @@
   color: var(--muted);
   box-shadow: inset 0 0 0 1.5px var(--surface-strong);
 }
+
+/* in the middle of the Pokémon League: only the Adventure tab */
+.tab-bar.is-locked .tab-bar__item:not(.is-active) {
+  opacity: 0.35;
+  filter: grayscale(1);
+}

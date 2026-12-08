@@ -18,6 +18,9 @@ import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { championRibbon } from '../../lib/ribbons.js'
 import {
   advanceElite,
+  enterLeague,
+  leagueRunOf,
+  leagueStep,
   championsOf,
   crownChampion,
   earnBadge,
@@ -571,8 +574,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const [abilityFx, setAbilityFx] = useState(null) // an ability's pop-up: { on, name, key }
   const [dexNav, setDexNav] = useState(null) // scanning: { key, critters, target, path } (DexNavScan)
   // the world map: pick a region to travel to (open when you arrive in the Adventure)
-  const [mapOpen, setMapOpen] = useState(true)
-  const [regionOpen, setRegionOpen] = useState(false) // the region's own map (its Gyms and the League)
+  const [mapShown, setMapOpen] = useState(true)
+  const [regionShown, setRegionOpen] = useState(false) // the region's own map (its Gyms and the League)
   const [chainState, setChainState] = useState(() => readPref('dexnavChain', NO_CHAIN))
   const [plusFx, setPlusFx] = useState(null) // a Plus Move's burst (a key)
   const [styleFx, setStyleFx] = useState(null) // the style banner and aura this turn: { style, key }
@@ -757,7 +760,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   // In the middle of things — a battle, a wild Pokémon or a Trainer in sight, an evolution, new
   // moves to learn: going to another screen would lose it, so Rotom asks first (LeaveNotice)
-  const holding = Boolean(fight) || ['battle', 'evolving', 'found', 'trainer'].includes(phase) || Boolean(learning)
+  // in the middle of the Pokémon League: locked in until you beat the Champion or lose
+  const runRegion = leagueRunOf(league)
+  // (no maps while you're in the League)
+  const mapOpen = mapShown && !runRegion
+  const regionOpen = regionShown && !runRegion
+  const holding = Boolean(fight) || ['battle', 'evolving', 'found', 'trainer'].includes(phase) || Boolean(learning) || Boolean(runRegion)
   useEffect(() => {
     if (!holding) return undefined
     setLeaveGuard({ hash: '#/adventure', onBlock: (target) => setLeaving(target) })
@@ -770,7 +778,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   }, [holding])
   const leaveText = !leaving
     ? ''
-    : fight || phase === 'battle'
+    : runRegion
+      ? `Bzzt! You're in the Pokémon League, ${trainerName}! There's no leaving now — battle on until you beat the Champion… or lose. Zzt!`
+      : fight || phase === 'battle'
       ? `Bzzt! ${trainerName}, you’re in the middle of a battle! If you go to another screen now, the battle ends and this Adventure’s progress is lost. Zzt!`
       : phase === 'trainer'
         ? `Bzzt! ${trainer?.name ?? 'A Trainer'} is waiting to battle you! If you go to another screen now, they’ll be gone. Zzt!`
@@ -1301,6 +1311,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const trainerBattle = async () => {
     if (phase !== 'trainer' || !trainer) return
     const t = trainer
+    // the first Elite Four battle (or its gatekeeper): you're in the League now — no way out
+    if (t.league && t.league.kind !== 'gym' && !runRegion) enterLeague(t.league.region)
     setPhase('battle')
     setActing(true)
     setPartyOpen(false)
@@ -1562,6 +1574,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     recordLeaderWin(t.league)
     if (kind === 'gate') {
       passGate(where, final ? teamCondition(final) : null)
+      later(() => setPhase((p) => (p === 'won' ? 'idle' : p)), 7000)
       return ` Next up: ${leaderOf(where, 'elite', 0).name}! (No healing.)`
     }
     // a Gym rematch: no Badge (you have it) — just the win and the bigger prize
@@ -1584,6 +1597,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     }
     if (kind === 'elite') {
       advanceElite(where, final ? teamCondition(final) : null)
+      later(() => setPhase((p) => (p === 'won' ? 'idle' : p)), 7000)
       bumpStat('eliteWins')
       if (rematch) bumpStat('rematchWins')
       const next = index + 1 < 4 ? leaderOf(where, 'elite', index + 1) : leaderOf(where, 'champion', 0)
@@ -2322,6 +2336,23 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   }
 
   // A new move with all 4 slots full: ask which to forget.
+  // In the League: straight on to its next battle — after a win, and when you come back (the app
+  // reopens here) — the next of the Elite Four, or the Champion. No maps, no walking away.
+  useEffect(() => {
+    if (!runRegion) return undefined
+    if (region !== runRegion) {
+      setRegion(runRegion)
+      writePref('adventureRegion', runRegion)
+      return undefined
+    }
+    if (trainer || fight || phase !== 'idle' || resting || !dexStats || !items || learning) return undefined
+    const timer = setTimeout(() => {
+      const { kind, index } = leagueStep(progressOf(league, runRegion).elite)
+      challenge(kind, index)
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [runRegion, region, trainer, fight, phase, resting, dexStats, items, learning]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // (a queue entry: a move for your partner — after a wild battle — or { move, uid, who, known }
   // for any of your team — after a Trainer battle)
   const learnEntry = (entry) =>
@@ -2398,7 +2429,14 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       {/* The field: wild Pokémon top-right, your partner (from behind) bottom-left */}
       <div className={`field is-${phase}${(mapOpen || regionOpen) && !busy ? ' is-hidden' : ''}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}${zEffect?.type === 'pikashunium' ? ' is-thundering' : ''}${moveFx?.quake ? ' is-rumbling' : ''}`}>
         {!busy && phase !== 'found' && phase !== 'trainer' && (
-          <button type="button" className="field__map" onClick={openRegion} data-sfx="off" aria-label={`Open the ${regionName} map`}>
+          <button
+            type="button"
+            className="field__map"
+            onClick={openRegion}
+            data-sfx="off"
+            aria-label={`Open the ${regionName} map`}
+            hidden={Boolean(runRegion)}
+          >
             🗺 Map
           </button>
         )}
@@ -3075,19 +3113,21 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 <button type="button" className="adventure__go" onClick={trainerBattle} data-sfx="off" disabled={!ready}>
                   Battle!
                 </button>
-                <button
-                  type="button"
-                  className="adventure__run"
-                  onClick={() => {
-                    if (trainer.league || trainer.origin || trainer.trial) setBattleMusic(region)
-                    setTrainer(null)
-                    setPhase('idle')
-                    sfxRun()
-                    say('You walked away. Bzzt!')
-                  }}
-                >
-                  Leave
-                </button>
+                {!runRegion && (
+                  <button
+                    type="button"
+                    className="adventure__run"
+                    onClick={() => {
+                      if (trainer.league || trainer.origin || trainer.trial) setBattleMusic(region)
+                      setTrainer(null)
+                      setPhase('idle')
+                      sfxRun()
+                      say('You walked away. Bzzt!')
+                    }}
+                  >
+                    Leave
+                  </button>
+                )}
               </div>
             </div>
           ) : phase === 'noble' && wild?.calmed && onlyBallFor(wild) ? (
@@ -3186,6 +3226,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       {!ready && <p className="adventure__wait">Loading Pokémon data…</p>}
       {leaving && (
         <LeaveNotice
+          locked={Boolean(runRegion)}
           text={leaveText}
           onStay={() => setLeaving(null)}
           onProceed={() => {

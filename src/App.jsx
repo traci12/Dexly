@@ -1,5 +1,8 @@
 import PhoneShell from './components/PhoneShell.jsx'
-import { useHashRoute } from './hooks/useHashRoute.js'
+import { useEffect } from 'react'
+
+import { replaceRoute, useHashRoute } from './hooks/useHashRoute.js'
+import { leagueRunOf, useLeague } from './lib/league.js'
 import usePartnerFinds from './hooks/usePartnerFinds.js'
 import DexDetail from './screens/Dex/DexDetail.jsx'
 import DexList from './screens/Dex/DexList.jsx'
@@ -14,8 +17,15 @@ import Welcome from './screens/Welcome/Welcome.jsx'
 import TrainerScreen from './screens/Trainer/TrainerScreen.jsx'
 
 export default function App() {
-  const { screen, id, form } = useHashRoute()
+  const { screen: route, id, form } = useHashRoute()
   usePartnerFinds()
+  // in the middle of the Pokémon League: the Adventure is the only screen (even after reopening
+  // the app) until you beat the Champion or lose
+  const inLeague = Boolean(leagueRunOf(useLeague()))
+  const screen = inLeague ? 'adventure' : route
+  useEffect(() => {
+    if (inLeague && route !== 'adventure') replaceRoute('/adventure')
+  }, [inLeague, route])
 
   let page
   if (screen === 'dex' && id) page = <DexDetail key={`${id}/${form ?? ''}`} id={id} initialForm={form} />

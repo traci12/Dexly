@@ -346,7 +346,14 @@ export const passGate = (region, team = null) => update(region, () => ({ gate: t
 export const advanceElite = (region, team = null) =>
   update(region, (r) => ({ elite: Math.min(leagueSteps(region) - 1, r.elite + 1), team }))
 /** Lost in the League: start over from the first of the Elite Four (healed). */
-export const resetElite = (region) => update(region, () => ({ elite: 0, team: null, gate: false }))
+export const resetElite = (region) => update(region, () => ({ elite: 0, team: null, gate: false, inLeague: false }))
+/**
+ * You walked into the Pokémon League (the first Elite Four battle — or its gatekeeper): from here
+ * there's no leaving — no other screen, no walking away — until you beat the Champion or lose.
+ */
+export const enterLeague = (region) => update(region, () => ({ inLeague: true }))
+/** The region whose Pokémon League you're in the middle of, or null. */
+export const leagueRunOf = (league) => Object.keys(league ?? {}).find((region) => league[region]?.inLeague) ?? null
 /**
  * You beat the Champion: you're the Champion, your team enters the Hall of Fame (`beat`: the
  * Champions you beat on the way, by name). Every win is an entry — the last 10 are kept.
@@ -356,6 +363,7 @@ export const crownChampion = (region, team, beat = [], defense = false) =>
     elite: 0,
     team: null,
     gate: false,
+    inLeague: false,
     champion: r.champion ?? today(),
     titleHeld: true,
     defenses: (r.defenses ?? 0) + (defense ? 1 : 0),
@@ -373,7 +381,7 @@ export const holdsTitle = (league, region) => {
 }
 /** A former Champion took your title back: the run is over, and next run you're the challenger. */
 export const loseTitle = (region) =>
-  update(region, () => ({ titleHeld: false, elite: 0, team: null, gate: false, rematchGyms: 0 }))
+  update(region, () => ({ titleHeld: false, elite: 0, team: null, gate: false, rematchGyms: 0, inLeague: false }))
 
 // ---------- Rematches: once you're a region's Champion, its Gym Leaders (in any order), Elite Four
 // and Champions battle you again — fully evolved, six Pokémon each, at Lv. 70 and up
