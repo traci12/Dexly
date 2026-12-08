@@ -477,7 +477,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   PokéAPI's badge images): every Gym Leader's own badge — Kanto's Boulder Badge to Paldea's Ice Badge
   (Unova: Black & White's; Galar: Sword's) — on the
   region map's Gym pins, the badge you win after a Gym battle, the Trainer tab's badge case (grey and
-  faded until earned) and the Leader Dex. Alola's trials still give Z-Crystals (drawn crystals).
+  faded until earned) and the Leader Dex. Alola's 8 trials give **crystals**: Ilima's star, Lana's
+  moon, Kiawe's sun, Sophocles's heart-lock, Acerola's Mimikyu grin and Hapu's scale crystals (from
+  your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
 - **App version on the phone's chin** (under the DEXLY wordmark, `PhoneShell.jsx`): `v1.0.N` —
   package.json's major.minor and N, the number of commits (`appVersion` in `vite.config.js`;
   the deploy workflow checks out the whole history for it), so every push is a new version.

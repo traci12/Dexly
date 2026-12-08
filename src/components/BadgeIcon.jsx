@@ -4,9 +4,9 @@ import { TYPE_COLORS } from '../lib/moveFx.js'
 import './BadgeIcon.css'
 
 // A Gym Badge. With `region` (and its Gym's `index`), the real badge's art — Kanto's Boulder Badge to
-// Paldea's Ice Badge (src/assets/badges/<region>-<index>.png, from PokéAPI's badge images); not
-// earned yet: grey and faded. Without art (Alola's trials give Z-Crystals): a drawn metal badge in
-// its Gym's type colors, each of the 8 a different shape, or a crystal.
+// Paldea's Ice Badge (src/assets/badges/<region>-<index>.png, from PokéAPI's badge images; Alola's 8
+// trials: crystals); not earned yet: grey and faded. Without art: a drawn metal badge in its Gym's
+// type colors, each of the 8 a different shape, or a crystal.
 const ART = Object.fromEntries(
   Object.entries(import.meta.glob('../assets/badges/*.png', { eager: true, import: 'default' })).map(([path, url]) => [
     path.split('/').pop().replace('.png', ''),
@@ -29,7 +29,7 @@ const SHAPES = [
 const CRYSTAL = 'M50 2 L80 30 L70 92 L30 92 L20 30 Z'
 
 export default function BadgeIcon({ type = 'normal', index = 0, earned = true, crystal = false, size = 40, title, region = null }) {
-  const art = crystal ? null : badgeArt(region, index)
+  const art = badgeArt(region, index) // (Alola's trial crystals have art too)
   if (art)
     return (
       <img
