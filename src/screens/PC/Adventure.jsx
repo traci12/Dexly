@@ -383,7 +383,21 @@ function StyleIcon({ style }) {
 }
 
 // Tera Shift (Terapagos's ability): its Terastal Form when a battle starts. { id, name, stats } or null.
+// Held items that change a Pokémon's form as a battle starts: [species, form, form name, how it's said]
+const FORM_ITEMS = {
+  'adamant-crystal': [483, 10245, 'Origin Forme', 'Dialga’s Adamant Crystal shines! Dialga changed into its Origin Forme!'],
+  'lustrous-globe': [484, 10246, 'Origin Forme', 'Palkia’s Lustrous Globe shines! Palkia changed into its Origin Forme!'],
+  gracidea: [492, 10006, 'Sky Forme', 'The Gracidea blooms! Shaymin changed into its Sky Forme!'],
+}
 function shiftOf(partner, dexStats) {
+  // a form-changing held item (Dialga's Adamant Crystal, Palkia's Lustrous Globe, Shaymin's Gracidea)
+  for (const id of heldIds(partner)) {
+    const change = FORM_ITEMS[id]
+    if (!change || change[0] !== partner.id || partner.form) continue
+    const [, form, name, text] = change
+    const stats = dexStats?.stats[form]
+    if (stats) return { id: form, name, stats, types: dexStats.types[form] ?? null, text, item: id }
+  }
   if (partner.id !== TERAPAGOS || abilityOf(dexStats, partner)?.name !== 'tera-shift') return null
   const stats = dexStats?.stats[TERAPAGOS_TERASTAL]
   return stats ? { id: TERAPAGOS_TERASTAL, name: 'Terastal Form', stats } : null
@@ -658,6 +672,18 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setBattleMusic(region)
   }, [region])
   useEffect(() => () => setBattleMusic(null), [])
+  // Sinnoh, once you've caught Arceus: Rotom tells you about the Hall of Origin uncovered there (once)
+  useEffect(() => {
+    if (region !== 'sinnoh' || nobles.origin !== 'caught' || nobles.dialga || readPref('sinnohHallNews', false)) return
+    writePref('sinnohHallNews', true)
+    const timer = setTimeout(() => {
+      buzzPhone([60, 40, 60, 40, 300])
+      sfxEncounter('legendary')
+      say(TRIALS.dialga.announce)
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [region, nobles.origin, nobles.dialga])
+
   // Alola, once Zygarde has joined you: Rotom tells you about the Reassembly Unit (once)
   useEffect(() => {
     if (region !== 'alola' || nobles.zygarde !== 'caught' || readPref('reassemblyNews', false)) return
@@ -1025,6 +1051,20 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     )
   }
 
+  // Sinnoh's Hall of Origin, after Dialga and Palkia: Shaymin comes out of hiding and joins you
+  // (holding its Gracidea), and Rotom finds the items Dialga and Palkia dropped
+  const shayminJoins = () => {
+    addCaught({ id: 492, species: 'Shaymin', level: 70, moves: [], held: ['gracidea'], ball: 'poke-ball', reward: true })
+    receive({ items: { 'adamant-crystal': 1, 'lustrous-globe': 1 } }, 'Rotom', 'gift')
+    bumpStat('catches')
+    sfxShiny()
+    buzzPhone([60, 40, 60, 40, 300])
+    later(() => playPokemonCry({ id: 492 }), 600)
+    say(
+      `Bzzt?! A little Pokémon peeks out from behind the pillars… it's SHAYMIN! It's been hiding from Dialga and Palkia — and it wants to come with you! It hopped into a Poké Ball, holding a Gracidea: in battle, it'll change into its Sky Forme! …And Bzzt! Rotom found what Dialga and Palkia dropped: the ADAMANT CRYSTAL and the LUSTROUS GLOBE — give them to Dialga and Palkia to hold, and they'll change into their Origin Formes in battle! KZZZT!`,
+    )
+  }
+
   // A legendary trial (Johto, once you're Champion: Ho-Oh, Lugia — lib/trials.js): its guardians, then it
   const meetTrial = (id) => {
     const trial = TRIALS[id]
@@ -1110,6 +1150,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         say(`Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
         // a trial that opens with this catch (Kalos: Xerneas after Yveltal, Lumiose after both)
         const next = TRIALS[noble.noble] ? trialsAfter(noble.noble, nobles) : []
+        if (TRIALS[noble.noble]?.then === 'shaymin') later(shayminJoins, 4500)
         if (next.length)
           later(() => {
             buzzPhone([60, 40, 60, 40, 300])
@@ -1745,6 +1786,18 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             cry(event.formId, wild?.speciesId ?? event.formId, { volume: 1.2 })
           }, 600)
           later(() => setStatFx(null), 1500)
+          break
+        }
+        if (event.fx === 'form') {
+          // a held item's form change: a flash, and it's in its new form
+          sfxShiny()
+          buzzPhone([40, 40, 120])
+          later(() => {
+            setMegaLook(event.formId)
+            setStatFx({ on: 'partner', up: true })
+            cry(event.formId, fighting().speciesId, { volume: 1.2 })
+          }, 500)
+          later(() => setStatFx(null), 1400)
           break
         }
         setTeraFx({ key: roll(), type: 'stellar' })

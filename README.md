@@ -362,6 +362,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   place in Alola — the **Reassembly Unit** (⬢ on the Alola map): **50 Cells** change your Zygarde to
   its **50% Forme**, **100 Cells** give it **Power Construct** — the ability that lets Zygarde Mega
   Evolve with the Zygardite (`megaFits` in `lib/held.js`).
+- **Sinnoh's Hall of Origin** (`dialga` / `palkia` in `lib/trials.js`): once you've caught Arceus in
+  Hisui, Rotom brings news the next time you're in Sinnoh — an excavation atop **Mount Coronet** has
+  uncovered a second Hall of Origin. Inside, **Dialga** in its **Origin Forme** (Lv. 80, twice the HP)
+  comes first; beat it and any ball catches it, 100%. Then the space twists and **Palkia** appears in
+  its Origin Forme, same deal. Once Palkia is caught, **Shaymin** comes out from behind the pillars
+  and joins you holding a **Gracidea**, and Rotom hands you the **Adamant Crystal** and **Lustrous
+  Globe** the two dropped. These form items (`FORM_ITEMS` in `screens/PC/Adventure.jsx`) change the
+  holder at the start of each battle: Dialga and Palkia into their Origin Formes, Shaymin into its
+  Sky Forme (Grass/Flying). It's one visit only; the map pin is gone once all three are yours.
 - **Roaming legendaries** (`lib/roamers.js`): once you've caught Lugia, its guardians Articuno,
   Zapdos and Moltres roam **Kanto**; once you've caught Ho-Oh, Raikou, Entei and Suicune roam
   **Johto**. Each scan there has an 8% chance the DexNav picks one up (✦ Roaming legendary), a little

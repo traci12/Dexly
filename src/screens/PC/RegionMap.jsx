@@ -450,7 +450,12 @@ export default function RegionMap({
   // …and once all five are calmed: the Hall of Origin, atop Mount Coronet (lib/origin.js)
   const hall = region === 'hisui' && originOpen(nobles)
   // a Champion's legendary trials (Johto: Ho-Oh's Bell Tower, Lugia's Whirl Islands — lib/trials.js)
-  const trials = data ? trialsIn(region).filter((id) => trialOpen(id, league, nobles)) : []
+  const trials = data
+    ? trialsIn(region)
+        .filter((id) => trialOpen(id, league, nobles))
+        // (one place, several battles in turn — Sinnoh's Hall of Origin: the latest one's pin)
+        .filter((id, _, open) => !open.some((o) => o !== id && TRIALS[o].at === TRIALS[id].at && TRIALS[o].after?.includes(id)))
+    : []
   // Alola, once Zygarde has joined you: the Reassembly Unit (Zygarde Cells → its Forme, its ability)
   const reassembly = region === 'alola' && nobles.zygarde === 'caught'
   const [picked, setPicked] = useState(
@@ -594,7 +599,7 @@ export default function RegionMap({
       <>
         <img
           className={`map-card__noble${status ? '' : ' is-silhouette'}`}
-          src={trial.art ?? `${SPRITES}/${trial.species}.png`}
+          src={trial.art ?? `${SPRITES}/${trial.form ?? trial.species}.png`}
           alt=""
           width="58"
           height="58"

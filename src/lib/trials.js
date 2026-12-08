@@ -11,7 +11,53 @@ import { formatName, SPRITES } from './pokeapi.js'
 
 const G = (species, name, types, moveSet) => ({ species, name, types, moveSet })
 
+const SINNOH_HALL = [176, 70] // (atop Mount Coronet)
+
 export const TRIALS = {
+  // Sinnoh, once you've caught Arceus in Hisui's Hall of Origin: an excavation atop Mount Coronet has
+  // uncovered what looks like the Hall of Origin. Dialga waits there in its Origin Forme…
+  dialga: {
+    region: 'sinnoh',
+    place: 'Hall of Origin',
+    at: SINNOH_HALL,
+    after: ['origin'],
+    anyTime: true, // (no need to be Sinnoh's Champion)
+    species: 483,
+    form: 10245,
+    name: 'Dialga',
+    title: 'The Temporal Pokémon',
+    types: ['steel', 'dragon'],
+    moveSet: ['roar-of-time', 'flash-cannon', 'earth-power', 'aura-sphere'],
+    level: 80,
+    guardLevel: 80,
+    guardians: [],
+    intro: 'Time itself bends in the ancient hall… DIALGA, in its Origin Forme, roars — and the clocks stop!',
+    announce:
+      "Bzzt?! News from Sinnoh! An excavation atop Mount Coronet has uncovered something… it looks just like the Hall of Origin from Hisui! Rotom's sensors say something is sleeping inside. It's on your Sinnoh map! KZZT!",
+  },
+  // …then Palkia, in its Origin Forme…
+  palkia: {
+    region: 'sinnoh',
+    place: 'Hall of Origin',
+    at: SINNOH_HALL,
+    after: ['dialga'],
+    anyTime: true,
+    species: 484,
+    form: 10246,
+    name: 'Palkia',
+    title: 'The Spatial Pokémon',
+    types: ['water', 'dragon'],
+    moveSet: ['spacial-rend', 'hydro-pump', 'earth-power', 'thunderbolt'],
+    level: 80,
+    guardLevel: 80,
+    guardians: [],
+    intro: 'Space tears open in the ancient hall… PALKIA, in its Origin Forme, steps through the rift!',
+    announce:
+      "Bzzt?! The space inside the Hall of Origin is twisting — PALKIA has appeared in its Origin Forme! Go back to the Hall of Origin! KZZT!",
+    // …and when it's caught, Shaymin comes out of hiding and joins you (with its Gracidea), and
+    // Rotom finds the Adamant Crystal and the Lustrous Globe that Dialga and Palkia dropped
+    then: 'shaymin',
+  },
   // Kalos, once you're its Champion: Team Flare captured the Pokémon of life and destruction — and
   // the destruction Pokémon broke free. First Yveltal, wreaking havoc at the Geosenge ruins…
   yveltal: {
@@ -161,7 +207,7 @@ export const trialsOpen = (league, region) => Boolean(progressOf(league, region)
 /** This trial is open: you're its region's Champion — and you've caught the ones before it. */
 export const trialOpen = (id, league, nobles) =>
   Boolean(TRIALS[id]) &&
-  trialsOpen(league, TRIALS[id].region) &&
+  (TRIALS[id].anyTime || trialsOpen(league, TRIALS[id].region)) &&
   (TRIALS[id].after ?? []).every((before) => nobles[before] === 'caught')
 /** The trials that open once `caught` (a trial's id) is caught — with `nobles` before that catch. */
 export const trialsAfter = (caught, nobles) =>

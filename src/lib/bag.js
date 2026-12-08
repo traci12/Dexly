@@ -102,6 +102,32 @@ export const ITEMS = {
     about:
       'Event item (Mystery Gift only). Held: a Pokémon with a Gigantamax form can Gigantamax once per battle (the Gigantamax button), for 3 moves.',
   },
+  // form-changing held items — Rotom's gifts from Sinnoh's Hall of Origin (lib/trials.js): in battle,
+  // the Pokémon holding its own changes form as the battle starts (FORM_ITEMS in screens/PC/Adventure.jsx)
+  'adamant-crystal': {
+    name: 'Adamant Crystal',
+    price: 0,
+    kind: 'held',
+    event: true,
+    effect: 'form',
+    about: 'Held by Dialga: it changes into its Origin Forme as a battle starts.',
+  },
+  'lustrous-globe': {
+    name: 'Lustrous Globe',
+    price: 0,
+    kind: 'held',
+    event: true,
+    effect: 'form',
+    about: 'Held by Palkia: it changes into its Origin Forme as a battle starts.',
+  },
+  gracidea: {
+    name: 'Gracidea',
+    price: 0,
+    kind: 'held',
+    event: true,
+    effect: 'form',
+    about: 'Held by Shaymin: it changes into its Sky Forme (Grass/Flying) as a battle starts.',
+  },
   'zygarde-cell': {
     name: 'Zygarde Cell',
     price: 0,

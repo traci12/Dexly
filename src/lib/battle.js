@@ -207,6 +207,8 @@ function shiftIn(f, by, foe) {
   if (!f.shift || f.shifted) return null
   const stats = f.shift.stats
   f.shifted = true
+  // (a held item's form change can change its types too: Shaymin's Sky Forme is Grass/Flying)
+  if (f.shift.types) f.types = f.shift.types
   f.stats = {
     attack: statAt(stats[1], f.level),
     defense: statAt(stats[2], f.level),
@@ -218,14 +220,14 @@ function shiftIn(f, by, foe) {
     by,
     kind: 'shift',
     formId: f.shift.id,
-    ability: 'tera-shift',
-    abilityOn: by,
+    // (Tera Shift is an ability; a held item's form change isn't)
+    ...(f.shift.item ? { fx: 'form' } : { ability: 'tera-shift', abilityOn: by }),
     m: 1,
     crit: false,
     hpPartner: hpPct(by === 'partner' ? f : foe),
     hpWild: hpPct(by === 'partner' ? foe : f),
     faint: null,
-    text: `${f.name}’s Tera Shift! ${f.name} transformed into its ${f.shift.name}!`,
+    text: f.shift.text ?? `${f.name}’s Tera Shift! ${f.name} transformed into its ${f.shift.name}!`,
   }
 }
 
