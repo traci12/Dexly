@@ -12,7 +12,7 @@ import './PokeMart.css'
 // The Poké Mart: spend the Poké Dollars you win in battles. Its shelves, like the Bag's pockets —
 // Poké Balls, Medicine, Evolution, Held items, Mega Stones, Z-Crystals, Tera Shards, Other — as
 // tabs (each with its own colour and how many items it has), or search them all. Tap an item to
-// open it (a shelf of 10 or more scrolls inside itself): what it does (and, for a held item, what it would do for your partner), how many you
+// open it (a shelf shows 5 items at a time and scrolls for the rest): what it does (and, for a held item, what it would do for your partner), how many you
 // have, and a quantity to buy (− / + / Max, up to 99 or what you can afford), with the total.
 
 // [id, name, the item kinds on it, its colour] (the same colours as the Bag's pockets)
@@ -157,7 +157,7 @@ export default function PokeMart() {
           <span>{shown.length}</span>
         </h2>
         {!shown.length && <p className="mart-shelf__empty">Nothing on the shelves by that name. Zzt.</p>}
-        <ul className={`mart-shelf__list${shown.length >= 10 ? ' is-scroll' : ''}`}>
+        <ul className={`mart-shelf__list${shown.length > 5 ? ' is-scroll' : ''}`}>
           {shown.map((id) => {
             const item = ITEMS[id]
             const have = bag.items[id] ?? 0

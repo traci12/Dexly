@@ -131,9 +131,9 @@
   list-style: none;
 }
 
-/* 10 or more: the shelf scrolls inside itself (about 9 rows showing) */
+/* more than 5: the shelf shows 5 and scrolls inside itself for the rest */
 .mart-shelf__list.is-scroll {
-  max-height: calc(9 * 51px);
+  max-height: calc(5 * 51px + 1px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }

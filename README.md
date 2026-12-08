@@ -486,7 +486,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   shelf. Tap an item to open it: what it does (a held item: what it would do for your partner,
   when that says more), how many are in your Bag, and **how many to buy** (− / + / Max — up to 99,
   or what you can afford) with the total on the Buy button; it says how much more you need when
-  you're short. A shelf of 10 or more items scrolls inside itself.
+  you're short. A shelf shows 5 items at a time and scrolls inside itself for the rest.
 - **App version on the phone's chin** (under the DEXLY wordmark, `PhoneShell.jsx`): `v1.0.N` —
   package.json's major.minor and N, the number of commits (`appVersion` in `vite.config.js`;
   the deploy workflow checks out the whole history for it), so every push is a new version.
