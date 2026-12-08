@@ -1,4 +1,4 @@
-/* The Adventure's Gym & League panel (LeaguePanel.jsx) */
+/* Gym & League bits: the type tag, the League's steps and crown, a Badge won (.badge-get) */
 .league {
   display: grid;
   gap: 10px;

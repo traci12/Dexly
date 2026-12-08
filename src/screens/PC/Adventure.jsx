@@ -12,7 +12,8 @@ import DexNavScan from './DexNavScan.jsx'
 import WorldMap from './WorldMap.jsx'
 import TrainerSprite from '../../components/TrainerSprite.jsx'
 import BadgeIcon from '../../components/BadgeIcon.jsx'
-import LeaguePanel from '../../components/LeaguePanel.jsx'
+import '../../components/League.css'
+import RegionMap from './RegionMap.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { championRibbon } from '../../lib/ribbons.js'
 import {
@@ -437,6 +438,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const [dexNav, setDexNav] = useState(null) // scanning: { key, critters, target, path } (DexNavScan)
   // the world map: pick a region to travel to (open when you arrive in the Adventure)
   const [mapOpen, setMapOpen] = useState(true)
+  const [regionOpen, setRegionOpen] = useState(false) // the region's own map (its Gyms and the League)
   const [chainState, setChainState] = useState(() => readPref('dexnavChain', NO_CHAIN))
   const [plusFx, setPlusFx] = useState(null) // a Plus Move's burst (a key)
   const [styleFx, setStyleFx] = useState(null) // the style banner and aura this turn: { style, key }
@@ -639,12 +641,29 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     later(() => {
       chooseRegion(id)
       setMapOpen(false)
-      say(`Welcome to ${name}! Scan the surroundings for wild Pokémon! Zzt!`)
+      setRegionOpen(true)
+      say(
+        leagueOf(id)
+          ? `Welcome to ${name}! Pick a Gym on the map — or scan for wild Pokémon! Zzt!`
+          : `Welcome to ${name}! Scan the surroundings for wild Pokémon! Zzt!`,
+      )
     }, delay)
+  }
+  // the region's own map: its Gyms, the League, and Scan
+  const openRegion = () => {
+    if (busy || phase === 'found') return
+    sfxTab()
+    setRegionOpen(true)
+    setPhase('idle')
+    setWild(null)
+    setTrainer(null)
+    setNearby([])
+    say(`Bzzt! The ${regionName} map! Pick a Gym — or scan for wild Pokémon! Zzt!`)
   }
   const openMap = () => {
     if (busy || phase === 'found') return
     sfxTab()
+    setRegionOpen(false)
     setMapOpen(true)
     setPhase('idle')
     setWild(null)
@@ -1597,11 +1616,32 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       {mapOpen && !busy && (
         <WorldMap regions={REGIONS} current={region} partner={partner} time={daytime} disabled={busy} onTravel={travel} />
       )}
+      {regionOpen && !mapOpen && !busy && (
+        <RegionMap
+          key={region}
+          region={region}
+          regionName={regionName}
+          league={league}
+          partner={partner}
+          time={daytime}
+          resting={resting}
+          disabled={!ready || !items}
+          onChallenge={(kind, index) => {
+            setRegionOpen(false)
+            challenge(kind, index)
+          }}
+          onScan={() => {
+            setRegionOpen(false)
+            scan()
+          }}
+          onWorldMap={openMap}
+        />
+      )}
 
       {/* The field: wild Pokémon top-right, your partner (from behind) bottom-left */}
-      <div className={`field is-${phase}${mapOpen && !busy ? ' is-hidden' : ''}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}${zEffect?.type === 'pikashunium' ? ' is-thundering' : ''}${moveFx?.quake ? ' is-rumbling' : ''}`}>
+      <div className={`field is-${phase}${(mapOpen || regionOpen) && !busy ? ' is-hidden' : ''}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}${zEffect?.type === 'pikashunium' ? ' is-thundering' : ''}${moveFx?.quake ? ' is-rumbling' : ''}`}>
         {!busy && phase !== 'found' && (
-          <button type="button" className="field__map" onClick={openMap} data-sfx="off" aria-label="Open the world map">
+          <button type="button" className="field__map" onClick={openRegion} data-sfx="off" aria-label={`Open the ${regionName} map`}>
             🗺 Map
           </button>
         )}
@@ -2149,7 +2189,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             </button>
           </div>
         </div>
-      ) : mapOpen && !busy ? null : (
+      ) : (mapOpen || regionOpen) && !busy ? null : (
         <div className="adventure__actions">
           {phase === 'found' && wild && (
             <div className="dexnav-info" aria-label="DexNav">
@@ -2260,9 +2300,6 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             </button>
           )}
         </div>
-      )}
-      {ready && !mapOpen && !busy && ['idle', 'nothing', 'won', 'lost'].includes(phase) && (
-        <LeaguePanel region={region} league={league} disabled={resting || !items} onChallenge={challenge} />
       )}
       {!ready && <p className="adventure__wait">Loading Pokémon data…</p>}
       {leaving && (

@@ -210,9 +210,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Trainers (a Revive ends it early).
 - **Gyms and the Pokémon League** (`lib/league.js`, `components/LeaguePanel.jsx`, badges
   `components/BadgeIcon.jsx`): every region but Hisui has **8 Gyms** (Kanto: Brock → Giovanni …
-  Paldea: Katy → Grusha; Alola: 8 Island Trials whose "Badges" are Z-Crystals), shown under the
-  field when you're not battling: your Badge case, the next Gym Leader (in order) with their
-  type and Badge, and **Challenge!** — a Trainer battle with your team against their signature
+  Paldea: Katy → Grusha; Alola: 8 Island Trials whose "Badges" are Z-Crystals), on the
+  **region map** (`RegionMap.jsx`): travel to a region from the World Map (or tap 🗺 Map on the
+  field) and its own map opens, drawn in its style — Kanto's Indigo Plateau and Cinnabar Island,
+  Johto's autumn hills, Bell Tower and Lake of Rage, Hoenn's islands, volcano and Ever Grande,
+  Sinnoh's Mt. Coronet ridge and snowy north, Unova's city bay, river and drawbridge, Kalos's
+  star-shaped Lumiose and snowy Snowbelle, Alola's four islands and Mount Lanakila, Galar's long
+  island up to Wyndon, Paldea's Great Crater, Hisui's wild areas (no Gyms) — with the Gyms in
+  their towns along a dotted route in order (their Badge on the pin, grey until won, the next one
+  glowing), the Pokémon League at the end, and your partner where you are. Tap a Gym: its
+  leader, type and Badge — **Challenge!** the next one; tap the League to enter; **🔍 Scan for
+  Pokémon** goes to the field and starts the DexNav; **🌍 World Map** goes back. A Gym battle
+  is a Trainer battle with your team against their signature
   Pokémon (levels climb Gym by Gym, Lv. 12 → 56; they may hold Mega Stones, Z-Crystals, Tera
   Shards…). Win for a big prize and the Badge (it spins onto the field). With all 8, **Enter!** the
   **Pokémon League**: the **Elite Four** one after another (Galar: the Champion Cup), then the
