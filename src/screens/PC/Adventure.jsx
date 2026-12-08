@@ -265,6 +265,23 @@ function PartyBalls({ party }) {
   )
 }
 
+// A Pokémon's types under its name in battle (Stellar: the Stellar Tera type's rainbow)
+function TypeChips({ types }) {
+  return (
+    <span className="field__types">
+      {types.map((t) => (
+        <span
+          key={t}
+          className={`dex-card__type${t === 'stellar' ? ' is-stellar' : ''}`}
+          style={t === 'stellar' ? undefined : typeStyle(t)}
+        >
+          {t}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function StatusBadge({ status }) {
   return (
     <span className={`status-badge is-${status}`} title={status === 'tox' ? 'Badly poisoned' : undefined}>
@@ -738,9 +755,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     // radar pings while scanning
     for (let i = 0; i < 4; i++) later(sfxRadar, i * 600)
     // what's out there is decided now, so the DexNav's magnifying glass can lock onto it
-    const found = scanForPokemon({ region, partner, items, dexStats, chart, time: daytime })
+    // pseudo-legendaries only turn up once you've become this region's Champion (Hisui: once all
+    // five Nobles are calmed)
+    const pseudoOpen = region === 'hisui' ? originOpen(nobles) : Boolean(progressOf(league, region).champion)
+    const found = scanForPokemon({ region, partner, items, dexStats, chart, time: daytime, pseudoOpen })
     const spot = () => ({ x: 12 + Math.round(roll() * 76), y: 24 + Math.round(roll() * 60) })
-    const pool = encounterPool(region, partner, items, dexStats, daytime).filter((item) => item.id !== found?.item.id)
+    const pool = encounterPool(region, partner, items, dexStats, daytime, pseudoOpen).filter((item) => item.id !== found?.item.id)
     const critters = Array.from({ length: Math.min(4, pool.length) }, () => {
       const item = pool[Math.floor(roll() * pool.length)]
       return { id: regionalFormOf(dexStats, item.id, region) ?? item.id, ...spot() }
@@ -918,14 +938,13 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   // The Hall of Origin: a frenzied Arceus, in every one of its forms (lib/origin.js)
   const meetArceus = () => {
-    if (!originOpen(nobles)) return
+    // (one time only: once Arceus is caught, the Hall is quiet)
+    if (!originOpen(nobles) || nobles.origin) return
     const t = makeArceusTrial(dexStats)
     buzzPhone([120, 80, 120, 80, 400])
     meetTrainer(
       t,
-      nobles.origin === 'caught'
-        ? `Bzzt… The Hall of Origin. Arceus is waiting for you again — all ${t.team.length} of its forms, Lv. ${t.team[0].level}. Ready? KZZT!`
-        : `Bzzt…?! The Hall of Origin… A blinding light — it's ARCEUS, in a frenzy! It will fight as every one of its forms, one after another — ${t.team.length} in all, Lv. ${t.team[0].level}, no healing — and its original form last, twice as tough. Bring your strongest team! KZZZT!`,
+      `Bzzt…?! The Hall of Origin… A blinding light — it's ARCEUS, in a frenzy! It will fight as every one of its forms, one after another — ${t.team.length} in all, Lv. ${t.team[0].level}, no healing — and its original form last, twice as tough. Bring your strongest team! KZZZT!`,
     )
   }
 
@@ -1023,7 +1042,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       mastery: has('seed-of-mastery') && (isSpecial || masteryFits(dexStats, p)),
       shift: shiftOf(p, dexStats),
       ability: abilityOf(dexStats, p)?.name ?? null,
-      display: { id: plate ? arceusLook(plate) : shape, speciesId: p.id, uid: p.uid, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny), ball: ballOf(p) },
+      display: { id: plate ? arceusLook(plate) : shape, types: plate ? [plate] : types, speciesId: p.id, uid: p.uid, name: partnerName(p), level: p.level, shiny: Boolean(p.shiny), ball: ballOf(p) },
     }
   }
 
@@ -1194,7 +1213,6 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   // Arceus beaten in the Hall of Origin: it calms down in its original form — catch it (any ball)
   const originWin = () => {
-    if (nobles.origin === 'caught') return ' Arceus bows its head to you once more.'
     calmNoble('origin')
     return ` Arceus has returned to its original form… it's calm now, and it's looking at you. Tap "Catch Arceus!" — any ball will do!`
   }
@@ -1902,6 +1920,11 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   const expNeed = expToNext(partner.level)
   const struggling = Boolean(fight) && fight.me.moves.every((m) => m.ppLeft === 0)
+  // the types shown under each name, as they change in battle: Terastallized → its Tera type; Mega
+  // Evolved (or another form) → that form's types; Arceus with a Plate → its Plate's type
+  const formTypes = (id) => (id ? (dexStats?.types[id] ?? null) : null)
+  const myTypes = teraOn ? [teraOn] : (formTypes(megaLook) ?? shown?.types ?? partnerTypes)
+  const foeTypes = wildTera ? [wildTera] : (formTypes(wildLook) ?? wild?.types ?? [])
   const showWild = wild && phase !== 'idle' && phase !== 'scanning' && phase !== 'nothing' && phase !== 'evolving'
 
   return (
@@ -2101,13 +2124,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               </span>
               <span className="field__lv">Lv. {wild.level}</span>
               {fight?.trainer && <PartyBalls party={fight.foeParty} />}
-              <span className="field__types">
-                {wild.types.map((t) => (
-                  <span key={t} className="dex-card__type" style={typeStyle(t)}>
-                    {t}
-                  </span>
-                ))}
-              </span>
+              <TypeChips types={foeTypes} />
               <HpBar value={hp.wild} />
             </div>
             <img
@@ -2170,6 +2187,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           </span>
           <span className="field__lv">Lv. {shown?.level ?? partner.level}</span>
           {fight?.trainer && <PartyBalls party={fight.myParty} />}
+          <TypeChips types={myTypes} />
           <HpBar value={hp.partner} />
           <span className="exp-bar" aria-label={`EXP ${partner.exp} of ${expNeed}`}>
             <b>EXP</b>

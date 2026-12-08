@@ -727,3 +727,10 @@
     scale: 1.12;
   }
 }
+
+/* the Stellar Tera type's chip */
+.dex-card__type.is-stellar {
+  background: conic-gradient(from 30deg, #ff6b6b, #ffd43b, #69db7c, #4dabf7, #b197fc, #ff6b6b);
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}

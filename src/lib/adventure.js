@@ -87,8 +87,11 @@ export function activeTime(id, types = [], facts = null) {
 const regionalSpecies = (dexStats, regionId) =>
   new Set(Object.values(dexStats.forms ?? {}).filter(([, r]) => r === regionId).map(([species]) => species))
 
-/** The Pokémon that can appear in `region` for this partner (by the rules above), at `time`. */
-export function encounterPool(regionId, partner, items, dexStats, time = null) {
+/**
+ * The Pokémon that can appear in `region` for this partner (by the rules above), at `time`.
+ * Pseudo-legendaries only once you're that region's Champion (`pseudoOpen`).
+ */
+export function encounterPool(regionId, partner, items, dexStats, time = null, pseudoOpen = true) {
   const region = regionById(regionId)
   const regional = regionalSpecies(dexStats, regionId)
   // (a caught partner's stage comes from the species data; starters' from partner.js)
@@ -106,6 +109,7 @@ export function encounterPool(regionId, partner, items, dexStats, time = null) {
     // the wild — and no Noble Pokémon (Hisui's challenge: lib/nobles.js)
     if (!inRegion || facts[2] || facts[3] || facts[1] > stage || !dexStats.types[item.id]) return false
     if (nobleBlocked(regionId, item.id)) return false
+    if (!pseudoOpen && PSEUDO.has(item.id)) return false
     if (!time) return true
     const form = regional.has(item.id) ? regionalFormOf(dexStats, item.id, regionId) : null
     const when = activeTime(item.id, dexStats.types[form ?? item.id], facts)
@@ -126,9 +130,9 @@ function hasTypeAdvantage(chart, attackerTypes = [], defenderTypes = []) {
  * level ±2 — but always 1–2 levels lower when its type is strong against your partner's (so a
  * bad matchup is still a fair fight). `chart` is the type chart (teamAnalysis.js).
  */
-export function scanForPokemon({ region, partner, items, dexStats, chart = null, time = null, random = Math.random }) {
+export function scanForPokemon({ region, partner, items, dexStats, chart = null, time = null, pseudoOpen = true, random = Math.random }) {
   if (random() < NOTHING_CHANCE) return null
-  const pool = encounterPool(region, partner, items, dexStats, time)
+  const pool = encounterPool(region, partner, items, dexStats, time, pseudoOpen)
   if (pool.length === 0) return null
   const weights = pool.map((item) => RARITY_WEIGHT[rarityOf(item.id, dexStats.species[item.id])])
   let roll = random() * sum(weights)

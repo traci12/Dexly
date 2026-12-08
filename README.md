@@ -167,7 +167,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   **day or night** by your device's clock: Ghost and Dark types (so Alolan Rattata too), Zubat,
   Oddish, Venonat, Hoothoot, Spinarak, Lunatone, Kricketune, Morelull only come out at night (☾ by
   the name), Caterpie, Weedle, Ledyba, Sunkern, Solrock, Yungoos only by day (☀) — pseudo-legendary
-  Pokémon any time, and very rare (×0.03). **No legendaries in the wild:** legendary, sub-legendary
+  Pokémon any time, and very rare (×0.03) — but only once you've become that region's Champion
+  (Hisui: once all five Nobles are calmed); until then the Dratini, Larvitar, Gible… lines don't
+  turn up. **No legendaries in the wild:** legendary, sub-legendary
   (the birds, beasts, Regis, Lake guardians, Tapus…) and mythical Pokémon can't be found by
   scanning, nor can the Noble Pokémon (see Hisui's Nobles). Battle it for EXP, or run. Species facts come from PokéAPI's `pokemon_species` table
   (`lib/adventure.js`, `screens/PC/Adventure.jsx`). Each region (Kanto … Paldea, plus Hisui —
@@ -311,13 +313,17 @@ search by name or number and filter by generation. Each Pokémon's page has:
   the HP, with Swords Dance — the one you can catch. Lose and you can try again; beat it and it's calm:
   any ball catches it, 100%. Then Rotom gives you all **17 Plates** (held items, one at a time — only
   Arceus can use them): holding one, Arceus takes that Plate's type in battle, with its look (the
-  Fire Arceus sprite…) and its Judgment's type. Once caught, you can still enter the Hall to battle
-  it again.
+  Fire Arceus sprite…) and its Judgment's type. It's one time only: once Arceus is caught, the Hall
+  of Origin is quiet.
 - **TMs** (`lib/tms.js`, `screens/PC/TmCase.jsx`): the first time you beat a Gym Leader (or Trial
   Captain), you get their TM with the Badge — 74 in all, one per leader (Brock's Rock Tomb, Misty's
   Water Pulse… Grusha's Icicle Crash). TMs never run out: the **TM Case** on your partner's PC page
   shows which ones it can learn (by TM, tutor or level-up in any game, from PokéAPI); teach one, and
   with 4 moves already, pick one to forget. Your TMs follow from your Badges, so earlier Badges count.
+- **Types in battle**: every Pokémon's types show under its name in the battle boxes — yours (partner
+  or team) and the wild Pokémon's or Trainer's, Gym Leader's, Elite Four's, Champion's — and they
+  change with it: a Mega Evolution's new types, a Terastallized Pokémon's Tera type (Stellar in a
+  rainbow), Arceus's Plate type; Gigantamaxing keeps its types.
 - **Leader Dex** (`lib/leaderDex.js`, `components/LeaderDex.jsx`, Trainer tab): every Gym Leader,
   Elite Four member and Champion, region by region — a shadow until you beat them. Tap one for their
   card: title, type, Badge, what they say, when you first beat them, wins, rematch wins and their TM.

@@ -577,21 +577,23 @@ export default function RegionMap({
           <span>✦ Arceus · The Original One</span>
           <small>
             {status === 'caught'
-              ? '✓ Caught — it waits here to battle you again (all its forms)'
+              ? '✓ Arceus was caught — the Hall of Origin is quiet now'
               : status === 'calmed'
                 ? 'Calm — waiting for you: any ball catches it!'
                 : 'Frenzied · Lv. 100 · all 18 forms in a row, no healing — its original form last, twice as tough'}
           </small>
         </div>
-        <button
-          type="button"
-          className={`map-card__go${status === 'calmed' ? '' : ' is-rematch'}`}
-          onClick={() => onChallenge(status === 'calmed' ? 'catch-noble' : 'origin', 'origin')}
-          disabled={disabled || (resting && status !== 'calmed')}
-          data-sfx="off"
-        >
-          {status === 'calmed' ? 'Catch!' : status === 'caught' ? 'Enter again' : 'Enter!'}
-        </button>
+        {status !== 'caught' && (
+          <button
+            type="button"
+            className={`map-card__go${status === 'calmed' ? '' : ' is-rematch'}`}
+            onClick={() => onChallenge(status === 'calmed' ? 'catch-noble' : 'origin', 'origin')}
+            disabled={disabled || (resting && status !== 'calmed')}
+            data-sfx="off"
+          >
+            {status === 'calmed' ? 'Catch!' : 'Enter!'}
+          </button>
+        )}
       </>
     )
   } else if (region === 'hisui' && typeof picked === 'number' && NOBLES[picked]) {
