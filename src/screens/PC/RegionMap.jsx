@@ -20,7 +20,7 @@ import {
 import { TYPE_COLORS } from '../../lib/moveFx.js'
 import { nextNoble, NOBLES, useNobles } from '../../lib/nobles.js'
 import { originOpen } from '../../lib/origin.js'
-import { TRIALS, trialOpen, trialsIn } from '../../lib/trials.js'
+import { TRIALS, trialHeard, trialOpen, trialsIn, useHeardTrials } from '../../lib/trials.js'
 import useBag from '../../hooks/useBag.js'
 import useBox from '../../hooks/useBox.js'
 import usePartner from '../../hooks/usePartner.js'
@@ -446,13 +446,14 @@ export default function RegionMap({
   const open = data ? leagueOpen(league, region) : false
   // Hisui: its Noble Pokémon, one in each wild area, in order (lib/nobles.js)
   const nobles = useNobles()
+  const heard = useHeardTrials() // (a trial's place shows once Rotom has introduced it)
   const noble = region === 'hisui' ? nextNoble(nobles) : null
   // …and once all five are calmed: the Hall of Origin, atop Mount Coronet (lib/origin.js)
   const hall = region === 'hisui' && originOpen(nobles)
   // a Champion's legendary trials (Johto: Ho-Oh's Bell Tower, Lugia's Whirl Islands — lib/trials.js)
   const trials = data || region === 'hisui'
     ? trialsIn(region)
-        .filter((id) => trialOpen(id, league, nobles))
+        .filter((id) => trialOpen(id, league, nobles) && trialHeard(id, heard, nobles))
         // (one place, several battles in turn — Sinnoh's Hall of Origin: the latest one's pin)
         .filter((id, _, open) => !open.some((o) => o !== id && TRIALS[o].at === TRIALS[id].at && TRIALS[o].after?.includes(id)))
     : []
@@ -461,6 +462,14 @@ export default function RegionMap({
   const [picked, setPicked] = useState(
     () => gym ?? (data ? 'league' : (noble ?? (hall && nobles.origin !== 'caught' ? 'origin' : 'start'))),
   )
+  // a legendary's place Rotom has just introduced: it's picked, so you see what it is
+  const shown = trials.join()
+  const [shownBefore, setShownBefore] = useState(shown)
+  if (shown !== shownBefore) {
+    setShownBefore(shown)
+    const added = trials.find((id) => !shownBefore.split(',').includes(id))
+    if (added) setPicked(added)
+  }
   // where you stand: the last Gym you won (or the start town)
   const lastWon = data ? [...Array(GYM_COUNT).keys()].filter((i) => progress.badges[i]).pop() : undefined
   const here = lastWon === undefined ? map.start : map.gyms[lastWon]

@@ -480,6 +480,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   faded until earned) and the Leader Dex. Alola's 8 trials give **crystals**: Ilima's star, Lana's
   moon, Kiawe's sun, Sophocles's heart-lock, Acerola's Mimikyu grin and Hapu's scale crystals (from
   your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
+- **Rotom introduces every legendary place first** (`useHeardTrials` / `hearTrials` / `trialHeard` in
+  `lib/trials.js`): a legendary's place (Kanto's Rocket Hideout, Johto's Bell Tower…) shows on your region
+  map only once Rotom has told you about it. The news comes when you're free — after the Hall of Fame
+  closes, or the next time you're in that region if it opened while you were away (or before the place
+  existed) — and the map picks the new place so you see what's there.
 - **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
   says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
   again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).

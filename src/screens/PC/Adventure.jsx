@@ -53,7 +53,19 @@ import {
   withJudgment,
 } from '../../lib/origin.js'
 import { isRoamKey, makeRoamer, ROAM_CHANCE, ROAM_HP, ROAMERS, roamersIn } from '../../lib/roamers.js'
-import { makeTrial, makeTrialWild, TRIAL_FINAL_HP, TRIAL_PRIZE, TRIALS, trialOpen, trialsAfter, trialsIn } from '../../lib/trials.js'
+import {
+  hearTrials,
+  makeTrial,
+  makeTrialWild,
+  TRIAL_FINAL_HP,
+  TRIAL_PRIZE,
+  TRIALS,
+  trialHeard,
+  trialOpen,
+  trialsAfter,
+  trialsIn,
+  useHeardTrials,
+} from '../../lib/trials.js'
 import { recordLeaderWin } from '../../lib/leaderDex.js'
 import { leaderLine } from '../../lib/leaderQuotes.js'
 import VersusScene from '../../components/VersusScene.jsx'
@@ -707,21 +719,6 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     }, 1500)
   }, [dexDone]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A trial whose news comes when you arrive (Sinnoh's Hall of Origin once you've caught Arceus;
-  // Hisui's Giratina once you've caught Arceus, Dialga and Palkia): Rotom tells you, once
-  const arrivalNews = trialsIn(region).find(
-    (id) => TRIALS[id].onArrival && trialOpen(id, league, nobles) && !nobles[id] && !readPref(TRIALS[id].onArrival, false),
-  )
-  useEffect(() => {
-    if (!arrivalNews) return
-    writePref(TRIALS[arrivalNews].onArrival, true)
-    // (later: once the pref is written, arrivalNews clears — the news still comes)
-    later(() => {
-      buzzPhone([60, 40, 60, 40, 300])
-      sfxEncounter('legendary')
-      say(TRIALS[arrivalNews].announce)
-    }, 1200)
-  }, [arrivalNews]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Alola, once Zygarde has joined you: Rotom tells you about the Reassembly Unit (once)
   useEffect(() => {
@@ -800,6 +797,32 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const partnerTypes = plateType ? [plateType] : (dexStats?.types[look] ?? dexStats?.types[partner.id] ?? ['normal'])
   const partnerStats = dexStats?.stats[look] ?? dexStats?.stats[partner.id] ?? [45, 49, 49, 65, 65, 45]
   const busy = phase === 'scanning' || phase === 'battle' || phase === 'evolving' || Boolean(learning)
+
+  // A legendary's place opened up here that Rotom hasn't told you about yet (you just became the
+  // Champion — Kanto: the Rocket Hideout; you've caught what it waits on — Sinnoh's Hall of Origin;
+  // or it opened while you were away): Rotom introduces it first, once you're free (no battle, no
+  // Hall of Fame), and only then does it show on your map
+  const heardTrials = useHeardTrials()
+  const news = trialsIn(region).filter((id) => trialOpen(id, league, nobles) && !trialHeard(id, heardTrials, nobles))
+  const newsKey = news.join()
+  const newsWaits = busy || Boolean(trainer) || Boolean(hallFx) || Boolean(runRegion) || ['found', 'trainer', 'noble'].includes(phase)
+  useEffect(() => {
+    if (!newsKey || newsWaits) return undefined
+    const timer = setTimeout(() => {
+      const places = newsKey.split(',').map((id) => TRIALS[id])
+      hearTrials(newsKey.split(','))
+      buzzPhone([60, 40, 60, 40, 300])
+      sfxEncounter('legendary')
+      say(
+        places.length === 1 && places[0].announce
+          ? places[0].announce
+          : `Bzzt?! Rotom's picking up something powerful… ${places.length} new locations have been spotted: ${places.map((p) => `the ${p.place} (${p.name})`).join(' and ')}! They're on your ${regionById(places[0].region).name} map now — take them on in any order. KZZZT!`,
+      )
+      // (the map's card for it can push Rotom's line down: bring it into view)
+      setTimeout(() => document.querySelector('.adventure__line')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150)
+    }, phase === 'idle' ? 1200 : 2600)
+    return () => clearTimeout(timer)
+  }, [newsKey, newsWaits]) // eslint-disable-line react-hooks/exhaustive-deps
   const mods = battleMods(partner)
   const mood = MOODS[mods.mood] ?? MOODS.content
 
@@ -1234,6 +1257,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         )
         // a trial that opens with this catch (Kalos: Xerneas after Yveltal, Lumiose after both)
         const next = TRIALS[noble.noble] ? trialsAfter(noble.noble, nobles) : []
+        hearTrials(next) // (its news is coming, right after this)
         if (TRIALS[noble.noble]?.then === 'shaymin') later(shayminJoins, 4500)
         if (next.length)
           later(() => {
@@ -1657,20 +1681,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     if (given) bumpStat('ribbons', given)
     // the Hall of Fame scene, once the win's sunk in
     later(() => setHallFx({ region: where, team, beat, defense: defended, ribbon: given ? ribbon : null }), 1800)
-    // the first time: new places open up (Johto: the Bell Tower and the Whirl Islands)
-    const places = trialsIn(where)
-      .filter((id) => !TRIALS[id].after) // (the ones that open later are announced then)
-      .map((id) => TRIALS[id])
-    if (first && places.length)
-      later(() => {
-        buzzPhone([60, 40, 60, 40, 300])
-        sfxEncounter('legendary')
-        say(
-          places.length === 1 && places[0].announce
-            ? places[0].announce
-            : `Bzzt?! Rotom's picking up something powerful… ${places.length} new locations have been spotted: ${places.map((p) => `the ${p.place} (${p.name})`).join(' and ')}! They're on your ${regionById(where).name} map now — take them on in any order. KZZZT!`,
-        )
-      }, 9000)
+    // the first time: new places open up (Kanto: the Rocket Hideout; Johto: the Bell Tower and the
+    // Whirl Islands) — Rotom introduces them once the Hall of Fame is closed (`news`, above)
     return first
       ? ` You're the Champion! Your team enters the Hall of Fame${ribbon ? ` and gets the ${ribbon.name}` : ''}! Next run, the Gyms and Elite Four again — then the former Champion comes to challenge YOU! Zzt!`
       : defended

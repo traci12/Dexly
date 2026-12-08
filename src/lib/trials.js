@@ -1,6 +1,9 @@
+import { useSyncExternalStore } from 'react'
+
 import armoredMewtwo from '../assets/legends/mewtwo-armored.png'
 import { progressOf } from './league.js'
 import { formatName, SPRITES } from './pokeapi.js'
+import { readPref, writePref } from './prefs.js'
 
 // Legendary trials: places that appear on a region's map once you've become its Champion, each with
 // a legendary Pokémon waiting — and its guardians first. One battle, no healing: the guardians one
@@ -346,6 +349,28 @@ export const trialOpen = (id, league, nobles) =>
   Boolean(TRIALS[id]) &&
   (TRIALS[id].anyTime || trialsOpen(league, TRIALS[id].region)) &&
   (TRIALS[id].after ?? []).every((before) => nobles[before] === 'caught')
+// ---------- the trials Rotom has told you about ({ [id]: true }) ----------
+// A trial's place shows on your map only once Rotom has introduced it (its news: when it opens, or
+// the next time you're in its region — e.g. if you were away, or became Champion before it existed).
+let heard = readPref('trialNews', {})
+const heardListeners = new Set()
+const subscribeHeard = (listener) => {
+  heardListeners.add(listener)
+  return () => heardListeners.delete(listener)
+}
+/** The trials Rotom has told you about (re-renders when it changes). */
+export const useHeardTrials = () => useSyncExternalStore(subscribeHeard, () => heard)
+/** Rotom has told you about these trials. */
+export function hearTrials(ids) {
+  if (!ids.length || ids.every((id) => heard[id])) return
+  heard = { ...heard, ...Object.fromEntries(ids.map((id) => [id, true])) }
+  writePref('trialNews', heard)
+  heardListeners.forEach((listener) => listener())
+}
+/** Has Rotom told you about trial `id`? (Already battled it, or heard its news before this was kept: yes.) */
+export const trialHeard = (id, heardNow, nobles) =>
+  Boolean(heardNow[id] || nobles[id] || (TRIALS[id]?.onArrival && readPref(TRIALS[id].onArrival, false)))
+
 /** The trials that open once `caught` (a trial's id) is caught — with `nobles` before that catch. */
 export const trialsAfter = (caught, nobles) =>
   Object.entries(TRIALS)
