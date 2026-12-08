@@ -1,5 +1,6 @@
 import usePartner from '../hooks/usePartner.js'
 import { leagueRunOf, useLeague } from '../lib/league.js'
+import { useLegendToCatch } from '../lib/legendCatch.js'
 import { canPetToday } from '../lib/partner.js'
 import Icon from './Icon.jsx'
 
@@ -12,8 +13,9 @@ export default function AppTabBar({ active }) {
   const partner = usePartner()
   // A dot on PC when there's something to do there: choose a partner, or today's visit.
   const pcDot = !partner || canPetToday(partner)
-  // (in the middle of the Pokémon League: the other tabs are locked)
-  const locked = Boolean(leagueRunOf(useLeague()))
+  // (in the middle of the Pokémon League — or with a legendary to catch: the other tabs are locked)
+  const legend = useLegendToCatch()
+  const locked = Boolean(leagueRunOf(useLeague())) || Boolean(legend)
   return (
     <nav className={`tab-bar${locked ? ' is-locked' : ''}`} aria-label="Dexly">
       <a

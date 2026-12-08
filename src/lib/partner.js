@@ -310,7 +310,7 @@ export const ownsSpecies = (id, form = null) => same(state, id, form) || box.som
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
 export function addCaught(
-  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null, ball = null, affection = 0 },
+  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null, ball = null, affection = 0, ribbons = null },
   now = new Date(),
 ) {
   // (as many of each species as you like)
@@ -341,6 +341,7 @@ export function addCaught(
       ...(ability ? { ability } : {}), // a special ability (Battle Bond)
       ...(special ? { special } : {}), // a one-of-a-kind Pokémon (Experimentchu: lib/held.js)
       ball: ball ?? (gift ? 'cherish-ball' : 'poke-ball'), // the Poké Ball it was caught in (gifts: a Cherish Ball)
+      ...(ribbons ? { ribbons } : {}), // (a legendary's mark: lib/ribbons.js MARKS)
     },
   ])
   return true

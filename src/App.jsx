@@ -2,6 +2,7 @@ import PhoneShell from './components/PhoneShell.jsx'
 import { useEffect } from 'react'
 
 import { replaceRoute, useHashRoute } from './hooks/useHashRoute.js'
+import { useLegendToCatch } from './lib/legendCatch.js'
 import { leagueRunOf, useLeague } from './lib/league.js'
 import usePartnerFinds from './hooks/usePartnerFinds.js'
 import DexDetail from './screens/Dex/DexDetail.jsx'
@@ -21,7 +22,9 @@ export default function App() {
   usePartnerFinds()
   // in the middle of the Pokémon League: the Adventure is the only screen (even after reopening
   // the app) until you beat the Champion or lose
-  const inLeague = Boolean(leagueRunOf(useLeague()))
+  // — or a legendary you've beaten is waiting to be caught: until you catch it
+  const legend = useLegendToCatch()
+  const inLeague = Boolean(leagueRunOf(useLeague())) || Boolean(legend)
   const screen = inLeague ? 'adventure' : route
   useEffect(() => {
     if (inLeague && route !== 'adventure') replaceRoute('/adventure')

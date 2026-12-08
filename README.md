@@ -491,6 +491,23 @@ search by name or number and filter by generation. Each Pokémon's page has:
   joining you — comes as Rotom over a red panel with the legendary (a glowing silhouette until you've met
   it), the news typed out in Rotom's dialogue box, and **Show me on the map!** (the region map, with that
   place picked) or **Got it!**.
+- **Legendary encounters in Rotom's pop-up**: challenging a legendary (a trial's, Arceus in the Hall of
+  Origin) or running into a roaming legendary — Rotom's intro comes in its pop-up, the legendary in color,
+  with **Let's go!**.
+- **Catch it — no way out** (`lib/legendCatch.js`): once you've beaten a legendary (a trial's, Arceus, a
+  roaming one) it's calm and waiting, and you must catch it: like the Pokémon League, the other tabs are
+  greyed out, Rotom won't let you leave (no "Proceed"), there's no Scan, no maps and no "Later" — and
+  reopening the app takes you straight back to it, on the field, ready for your ball. Once it's caught,
+  Rotom's pop-up congratulates you and **teleports you back to the World Map** (a flash of light); what the
+  catch opened up (the next legendary, Shaymin…) follows in the pop-up queue.
+- **Legendary Marks** (`MARKS` in `lib/ribbons.js`, drawn by `RibbonIcon`): every legendary you catch
+  carries its own mark, shown with its ribbons — Mewtwo the **Team Rocket Mark**, Arceus the **Mark of a
+  God**, Ho-Oh the Rainbow Wing Mark, Lugia the Guardian of the Seas Mark, Eternatus the Darkest Day Mark,
+  Zacian the Hero's Sword Mark, Zamazenta the Hero's Shield Mark, Giratina the Renegade Mark, Dialga the
+  Mark of Time, Palkia the Mark of Space, Yveltal the Mark of Destruction, Xerneas the Mark of Life,
+  Zygarde the Order Mark, Shaymin the Gratitude Mark, and the roaming birds and beasts their own (Frozen,
+  Thunder and Flame Wing; Thunderclap, Volcano and Aurora). The Trainer card's **Ribbons & Marks** lists
+  them, with a Legendary Marks count.
 - **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
   says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
   again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).

@@ -316,3 +316,9 @@
     animation: none;
   }
 }
+
+.rotom-news__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

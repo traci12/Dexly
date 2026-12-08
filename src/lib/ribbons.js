@@ -22,7 +22,36 @@ export const RIBBONS = [
   champion('paldea', 'Paldea', ['#c92a2a', '#b197fc', '#f3f0ff']),
 ]
 
-export const ribbonById = (id) => RIBBONS.find((r) => r.id === id) ?? null
+// Marks: a legendary or mythical Pokémon you caught carries its own one-of-a-kind mark (`for`: the
+// trial's id in lib/trials.js, 'origin' for Arceus, 'roam-<id>' for a roaming legendary, 'shaymin').
+// colors: [background, ring, symbol]; `symbol`: what's drawn in the middle.
+const mark = (key, id, name, symbol, colors, story) => ({ id: `mark-${id}`, kind: 'mark', for: key, name, symbol, colors, story })
+export const MARKS = [
+  mark('mewtwo', 'rocket', 'Team Rocket Mark', 'R', ['#1d1b20', '#e3350d', '#e3350d'], 'Born in Team Rocket’s lab — and freed from it.'),
+  mark('origin', 'god', 'Mark of a God', '☸', ['#fff6c2', '#c9a227', '#c9a227'], 'The Original One, who shaped the universe.'),
+  mark('hooh', 'rainbow', 'Rainbow Wing Mark', '🌈', ['#fff4e6', '#f76707', '#f76707'], 'Guardian of the skies, atop the Bell Tower.'),
+  mark('lugia', 'tide', 'Guardian of the Seas Mark', '🌊', ['#e7f5ff', '#1c7ed6', '#1c7ed6'], 'It calmed the storms of the Whirl Islands.'),
+  mark('eternatus', 'darkest-day', 'Darkest Day Mark', '🌑', ['#2b0a3d', '#e64980', '#e64980'], 'It brought the Darkest Day to Galar.'),
+  mark('zacian', 'sword', 'Hero’s Sword Mark', '⚔️', ['#e7f5ff', '#1971c2', '#1971c2'], 'The hero of Galar who wields the sword.'),
+  mark('zamazenta', 'shield', 'Hero’s Shield Mark', '🛡️', ['#fff0f6', '#c2255c', '#c2255c'], 'The hero of Galar who bears the shield.'),
+  mark('giratina', 'renegade', 'Renegade Mark', '🌀', ['#1d1b20', '#c9a227', '#c92a2a'], 'Banished to the Distortion World for its violence.'),
+  mark('dialga', 'time', 'Mark of Time', '⏳', ['#edf2ff', '#3b5bdb', '#3b5bdb'], 'Time began to move when it was born.'),
+  mark('palkia', 'space', 'Mark of Space', '🌌', ['#fff0f6', '#ae3ec9', '#ae3ec9'], 'It lives in a gap in the spatial dimension.'),
+  mark('yveltal', 'destruction', 'Mark of Destruction', '💀', ['#2a0a0e', '#e03131', '#e03131'], 'The Destruction Pokémon, who takes life itself.'),
+  mark('xerneas', 'life', 'Mark of Life', '🌳', ['#ebfbee', '#2f9e44', '#2f9e44'], 'The Life Pokémon, who healed Kalos.'),
+  mark('zygarde', 'order', 'Order Mark', '⬢', ['#1d1b20', '#40c057', '#40c057'], 'The guardian of the ecosystem’s order.'),
+  mark('shaymin', 'gratitude', 'Gratitude Mark', '🌸', ['#fff0f6', '#51cf66', '#f783ac'], 'It came out of hiding to thank you.'),
+  mark('roam-144', 'frost', 'Frozen Wing Mark', '❄️', ['#e3fafc', '#15aabf', '#15aabf'], 'The legendary bird of ice.'),
+  mark('roam-145', 'thunder', 'Thunder Wing Mark', '⚡', ['#fff9db', '#f59f00', '#f59f00'], 'The legendary bird of lightning.'),
+  mark('roam-146', 'flame', 'Flame Wing Mark', '🔥', ['#fff4e6', '#e8590c', '#e8590c'], 'The legendary bird of fire.'),
+  mark('roam-243', 'thunderclap', 'Thunderclap Mark', '🌩️', ['#fff9db', '#e67700', '#e67700'], 'It fell with the lightning that struck the Brass Tower.'),
+  mark('roam-244', 'volcano', 'Volcano Mark', '🌋', ['#fff5f5', '#c92a2a', '#c92a2a'], 'It was born of the fire that burned the Brass Tower.'),
+  mark('roam-245', 'aurora', 'Aurora Mark', '💧', ['#e7f5ff', '#1098ad', '#7048e8'], 'It came with the rain that put out the Brass Tower’s fire.'),
+]
+/** The mark a legendary caught from `key` (a trial's id, 'origin', 'roam-<id>', 'shaymin') carries — or null. */
+export const markFor = (key) => MARKS.find((m) => m.for === key) ?? null
+
+export const ribbonById = (id) => RIBBONS.find((r) => r.id === id) ?? MARKS.find((m) => m.id === id) ?? null
 export const championRibbon = (region) => RIBBONS.find((r) => r.region === region) ?? null
-/** A Pokémon's ribbons (the ones that exist), in the order above. */
-export const ribbonsOf = (p) => RIBBONS.filter((r) => p?.ribbons?.includes(r.id))
+/** A Pokémon's ribbons and marks (the ones that exist), in the order above. */
+export const ribbonsOf = (p) => [...RIBBONS, ...MARKS].filter((r) => p?.ribbons?.includes(r.id))

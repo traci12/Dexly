@@ -6,7 +6,7 @@ import BadgeIcon from '../../components/BadgeIcon.jsx'
 import { HallOfFameCase } from '../../components/HallOfFame.jsx'
 import LeaderDex from '../../components/LeaderDex.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
-import { RIBBONS } from '../../lib/ribbons.js'
+import { MARKS, RIBBONS } from '../../lib/ribbons.js'
 import RotomPick from '../../components/RotomPick.jsx'
 import TrainerNameDialog from '../../components/TrainerNameDialog.jsx'
 import useBag from '../../hooks/useBag.js'
@@ -105,9 +105,13 @@ export default function TrainerScreen() {
     },
   ]
   // ribbons on the Pokémon you own: how many of each
-  const ribbonCounts = RIBBONS.map((r) => ({ ...r, count: owned.filter((p) => p.ribbons?.includes(r.id)).length }))
+  // (and the legendaries' own marks)
+  const ribbonCounts = [...RIBBONS, ...MARKS].map((r) => ({ ...r, count: owned.filter((p) => p.ribbons?.includes(r.id)).length }))
   const ribbonTotal = ribbonCounts.reduce((sum, r) => sum + r.count, 0)
-  leagueStats.push({ label: 'Champion Ribbons', value: count(ribbonTotal), icon: '🎀', hint: 'On the Pokémon you own' })
+  const championTotal = ribbonCounts.filter((r) => r.kind !== 'mark').reduce((sum, r) => sum + r.count, 0)
+  const markTotal = ribbonTotal - championTotal
+  leagueStats.push({ label: 'Champion Ribbons', value: count(championTotal), icon: '🎀', hint: 'On the Pokémon you own' })
+  leagueStats.push({ label: 'Legendary Marks', value: count(markTotal), icon: '✦', hint: 'Each legendary you catch carries its own' })
   const collection = [
     { label: 'Pokémon caught', value: count(stats.catches), icon: '🎯' },
     { label: 'Pokémon owned', value: count(owned.length), icon: '📦' },
@@ -237,7 +241,7 @@ export default function TrainerScreen() {
           </ul>
         </section>
         <section className="ribbon-case" aria-label="Ribbons">
-          <h2 className="trainer-stats__title">Ribbons</h2>
+          <h2 className="trainer-stats__title">Ribbons &amp; Marks</h2>
           {ribbonTotal ? (
             <ul className="ribbon-case__list">
               {ribbonCounts
@@ -248,7 +252,7 @@ export default function TrainerScreen() {
                     <span>
                       <b>{r.name}</b>
                       <small>
-                        On {r.count} Pokémon
+                        {r.kind === 'mark' ? r.story : `On ${r.count} Pokémon`}
                       </small>
                     </span>
                   </li>
@@ -256,7 +260,8 @@ export default function TrainerScreen() {
             </ul>
           ) : (
             <p className="ribbon-case__empty">
-              Beat a region’s Elite Four and Champion: every Pokémon on your team gets that region’s Champion Ribbon.
+              Beat a region’s Elite Four and Champion: every Pokémon on your team gets that region’s Champion Ribbon. Catch a
+              legendary: it carries its own mark.
             </p>
           )}
         </section>

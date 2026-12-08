@@ -1,12 +1,14 @@
 import useTypewriter from '../hooks/useTypewriter.js'
+import RibbonIcon from './RibbonIcon.jsx'
 import { SPRITES } from '../lib/pokeapi.js'
 import './RotomPick.css'
 
 /**
  * Rotom's legendary news, in the same pop-up as "Ask Rotom": Rotom over the panel, the legendary
  * (a silhouette until you've met it) on red, and the news typed out in Rotom's dialogue box.
- * `news`: { tag, title, sub, art: [{ src, fallback }], silhouette, text, go } — `go`: the button
- * that takes you there (e.g. "Show me on the map!"), or none. Tap outside / ✕ / "Got it!" closes.
+ * `news`: { tag, title, sub, art: [{ src, fallback }], silhouette, text, go, ok } — `go`: the button
+ * that takes you there (e.g. "Show me on the map!"), or none; `ok`: the closing button's label
+ * ("Got it!"). Tap outside / ✕ / that button closes.
  */
 export default function RotomNews({ news, onGo, onClose }) {
   const { shown, done, skip } = useTypewriter(news.text)
@@ -48,7 +50,12 @@ export default function RotomNews({ news, onGo, onClose }) {
           <span className="rotom-pick__info">
             <span className="rotom-pick__num rotom-news__tag">📡 {news.tag}</span>
             <span className="rotom-pick__name rotom-news__title">{news.title}</span>
-            {news.sub && <span className="rotom-news__sub">{news.sub}</span>}
+            {news.sub && (
+              <span className="rotom-news__sub">
+                {news.mark && <RibbonIcon id={news.mark} size={26} />}
+                <span>{news.sub}</span>
+              </span>
+            )}
           </span>
         </div>
 
@@ -65,7 +72,7 @@ export default function RotomNews({ news, onGo, onClose }) {
                 </button>
               )}
               <button type="button" className={news.go ? 'rotom-pick__again' : 'rotom-pick__go'} onClick={onClose}>
-                Got it!
+                {news.ok ?? 'Got it!'}
               </button>
             </div>
           )}

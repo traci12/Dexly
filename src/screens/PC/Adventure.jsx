@@ -15,7 +15,8 @@ import BadgeIcon from '../../components/BadgeIcon.jsx'
 import '../../components/League.css'
 import RegionMap from './RegionMap.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
-import { championRibbon } from '../../lib/ribbons.js'
+import { championRibbon, markFor } from '../../lib/ribbons.js'
+import { legendRegion, legendToCatch } from '../../lib/legendCatch.js'
 import {
   advanceElite,
   enterLeague,
@@ -112,7 +113,7 @@ import {
   startRest,
   starterType,
 } from '../../lib/partner.js'
-import { artworkUrl, SPRITES, battleSprite } from '../../lib/pokeapi.js'
+import { artworkUrl, formatName, SPRITES, battleSprite } from '../../lib/pokeapi.js'
 import RotomNews from '../../components/RotomNews.jsx'
 import { readPref, writePref } from '../../lib/prefs.js'
 import {
@@ -567,6 +568,15 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       : nobles.origin === 'calmed'
         ? 'origin'
         : NOBLES.findIndex((_, i) => nobles[i] === 'calmed')
+  // a calmed legendary's (or Noble's) name, by its key
+  const calmName = (key) =>
+    key === 'origin'
+      ? 'Arceus'
+      : TRIALS[key]
+        ? TRIALS[key].name
+        : isRoamKey(key)
+          ? formatName(items?.find((i) => i.id === Number(key.slice(5)))?.name ?? 'the legendary')
+          : (NOBLES[key]?.name ?? 'It')
   const [armorFx, setArmorFx] = useState(null) // Armored Mewtwo's armor shattering (a key)
   const [hallFx, setHallFx] = useState(null) // you're the Champion: the Hall of Fame scene { region, team, ribbon, beat }
   const [nearby, setNearby] = useState([])
@@ -592,7 +602,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // the world map: pick a region to travel to (open when you arrive in the Adventure)
   const [mapShown, setMapOpen] = useState(true)
   // Rotom's legendary news, in its pop-up (like Ask Rotom): { text, tag, title, sub, art, silhouette, go, pick }
-  const [broadcast, setBroadcast] = useState(null)
+  // (a queue: one at a time — e.g. "caught!", then what that opened up)
+  const [broadcasts, setBroadcasts] = useState([])
+  const broadcast = broadcasts[0] ?? null
+  const [teleportFx, setTeleportFx] = useState(null) // Rotom teleporting you to the World Map (a key)
   const [mapFocus, setMapFocus] = useState(null) // (the place on the region map Rotom's news showed you)
   const [regionShown, setRegionOpen] = useState(false) // the region's own map (its Gyms and the League)
   const [chainState, setChainState] = useState(() => readPref('dexnavChain', NO_CHAIN))
@@ -672,15 +685,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const name = partnerName(partner)
   const regionName = regionById(region).name
   const say = (text, voice = true) => setLine({ text, voice })
-  // Rotom's legendary news: the Ask Rotom pop-up (its line says it too)
-  const newsFlash = ({ sound = true, ...news }) => {
-    if (sound) {
-      buzzPhone([60, 40, 60, 40, 300])
-      sfxEncounter('legendary')
-    }
-    say(news.text)
-    setBroadcast({ ...news, key: Date.now() })
-  }
+  // Rotom's legendary news: the Ask Rotom pop-up, queued (its sound, cry and line come when it shows)
+  // `sound`: 'legendary' | 'shiny' | false; `cry`: a Pokémon id; `then`: 'world' (teleport after)
+  const newsFlash = (news) =>
+    setBroadcasts((list) => [...list, { sound: 'legendary', ...news, key: `${Date.now()}-${list.length}-${Math.random()}` }])
   // …about legendary places opening up (lib/trials.js): one — its own news; several — all of them
   const trialNews = (ids) => {
     const places = ids.map((id) => TRIALS[id])
@@ -801,10 +809,14 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // moves to learn: going to another screen would lose it, so Rotom asks first (LeaveNotice)
   // in the middle of the Pokémon League: locked in until you beat the Champion or lose
   const runRegion = leagueRunOf(league)
-  // (no maps while you're in the League)
-  const mapOpen = mapShown && !runRegion
-  const regionOpen = regionShown && !runRegion
-  const holding = Boolean(fight) || ['battle', 'evolving', 'found', 'trainer'].includes(phase) || Boolean(learning) || Boolean(runRegion)
+  // a legendary you've beaten is waiting (lib/legendCatch.js): locked in until you catch it
+  const catchKey = legendToCatch(nobles)
+  const catchRegion = legendRegion(catchKey)
+  const lockRegion = runRegion ?? catchRegion
+  // (no maps while you're in the League — or till you've caught it)
+  const mapOpen = mapShown && !lockRegion
+  const regionOpen = regionShown && !lockRegion
+  const holding = Boolean(fight) || ['battle', 'evolving', 'found', 'trainer'].includes(phase) || Boolean(learning) || Boolean(lockRegion)
   useEffect(() => {
     if (!holding) return undefined
     setLeaveGuard({ hash: '#/adventure', onBlock: (target) => setLeaving(target) })
@@ -819,6 +831,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     ? ''
     : runRegion
       ? `Bzzt! You're in the Pokémon League, ${trainerName}! There's no leaving now — battle on until you beat the Champion… or lose. Zzt!`
+      : catchKey
+        ? `Bzzt! ${calmName(catchKey)} is waiting for you, ${trainerName}! You can't leave until it's caught — throw a ball! Zzt!`
       : fight || phase === 'battle'
       ? `Bzzt! ${trainerName}, you’re in the middle of a battle! If you go to another screen now, the battle ends and this Adventure’s progress is lost. Zzt!`
       : phase === 'trainer'
@@ -844,7 +858,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const heardTrials = useHeardTrials()
   const news = trialsIn(region).filter((id) => trialOpen(id, league, nobles) && !trialHeard(id, heardTrials, nobles))
   const newsKey = news.join()
-  const newsWaits = busy || Boolean(trainer) || Boolean(hallFx) || Boolean(runRegion) || ['found', 'trainer', 'noble'].includes(phase)
+  const newsWaits =
+    busy || Boolean(trainer) || Boolean(hallFx) || Boolean(lockRegion) || Boolean(broadcast) || ['found', 'trainer', 'noble'].includes(phase)
   useEffect(() => {
     if (!newsKey || newsWaits) return undefined
     const timer = setTimeout(() => {
@@ -1025,9 +1040,17 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       if (legendEncounter(found)) setLegendaryMusic()
       if (found.roaming) {
         buzzPhone([80, 60, 80, 60, 300])
-        say(
-          `KZZZT!! My radar is going wild! The roaming ${wildName}, Lv. ${found.level}! No ball will work until you beat it — battle it, and then any ball will catch it! Don't let it get away!`,
-        )
+        const text = `KZZZT!! My radar is going wild! The roaming ${wildName}, Lv. ${found.level}! No ball will work until you beat it — battle it, and then any ball will catch it! Don't let it get away!`
+        say(text)
+        newsFlash({
+          text,
+          tag: 'Roaming legendary',
+          title: wildName,
+          sub: `Lv. ${found.level} · roaming ${regionName}`,
+          art: [{ src: artworkUrl(found.item.id), fallback: `${SPRITES}/${found.item.id}.png` }],
+          ok: "Let's go!",
+          sound: false,
+        })
       } else if (found.rarity === 'legendary') {
         buzzPhone([80, 60, 80, 60, 160])
         say(`KZZZT! My radar is going wild! A legendary ${wildName}, Lv. ${found.level}, appeared!`)
@@ -1147,10 +1170,17 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     if (!originOpen(nobles) || nobles.origin) return
     const t = makeArceusTrial(dexStats)
     buzzPhone([120, 80, 120, 80, 400])
-    meetTrainer(
-      t,
-      `Bzzt…?! The Hall of Origin… A blinding light — it's ARCEUS, in a frenzy! It will fight as every one of its forms, one after another — ${t.team.length} in all, Lv. ${t.team[0].level}, no healing — and its original form last, twice as tough. Bring your strongest team! KZZZT!`,
-    )
+    const text = `Bzzt…?! The Hall of Origin… A blinding light — it's ARCEUS, in a frenzy! It will fight as every one of its forms, one after another — ${t.team.length} in all, Lv. ${t.team[0].level}, no healing — and its original form last, twice as tough. Bring your strongest team! KZZZT!`
+    meetTrainer(t, text)
+    newsFlash({
+      text,
+      tag: 'Legendary encounter',
+      title: 'Arceus',
+      sub: 'The Original One · Hall of Origin',
+      art: [{ src: artworkUrl(493), fallback: `${SPRITES}/493.png` }],
+      ok: "Let's go!",
+      sound: false,
+    })
   }
 
   // Sinnoh's Hall of Origin, after Dialga and Palkia: Shaymin comes out of hiding and joins you
@@ -1158,7 +1188,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // "Show me on the map!": the region map, with that place picked
   const showNewsPlace = () => {
     const pick = broadcast?.pick
-    setBroadcast(null)
+    setBroadcasts((list) => list.slice(1))
     if (!pick || busy || phase === 'found' || phase === 'trainer') return
     setMapFocus(pick)
     setMapOpen(false)
@@ -1168,20 +1198,44 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setNearby([])
   }
 
+  // the pop-up closed: the next one in the queue — and after "caught!", Rotom teleports you
+  const closeBroadcast = () => {
+    const done = broadcasts[0]
+    setBroadcasts((list) => list.slice(1))
+    if (done?.then === 'world') teleportToWorld()
+  }
+  // Rotom teleports you back to the World Map (a flash of light)
+  const teleportToWorld = () => {
+    sfxFly()
+    buzzPhone([30, 30, 30, 30, 120])
+    setTeleportFx(Date.now())
+    later(() => setTeleportFx(null), 900)
+    setBallFx(null)
+    setWild(null)
+    setTrainer(null)
+    setNearby([])
+    setRegionOpen(false)
+    setMapFocus(null)
+    setMapOpen(true)
+    setPhase('idle')
+    setBattleMusic(region)
+    say(`Bzzt! Rotom teleported you back to the World Map! Where to next, ${trainerName}? Zzt!`)
+  }
+
   const shayminJoins = () => {
-    addCaught({ id: 492, species: 'Shaymin', level: 70, moves: [], held: ['gracidea'], ball: 'poke-ball', reward: true })
+    const mark = markFor('shaymin') // (its Gratitude Mark)
+    addCaught({ id: 492, species: 'Shaymin', level: 70, moves: [], held: ['gracidea'], ball: 'poke-ball', reward: true, ribbons: mark ? [mark.id] : null })
     receive({ items: { 'adamant-crystal': 1, 'lustrous-globe': 1 } }, 'Rotom', 'gift')
     bumpStat('catches')
-    sfxShiny()
-    buzzPhone([60, 40, 60, 40, 300])
-    later(() => playPokemonCry({ id: 492 }), 600)
     newsFlash({
-      text: `Bzzt?! A little Pokémon peeks out from behind the pillars… it's SHAYMIN! It's been hiding from Dialga and Palkia — and it wants to come with you! It hopped into a Poké Ball, holding a Gracidea: in battle, it'll change into its Sky Forme! …And Bzzt! Rotom found what Dialga and Palkia dropped: the ADAMANT CRYSTAL and the LUSTROUS GLOBE — give them to Dialga and Palkia to hold, and they'll change into their Origin Formes in battle! KZZZT!`,
+      text: `Bzzt?! A little Pokémon peeks out from behind the pillars… it's SHAYMIN! It's been hiding from Dialga and Palkia — and it wants to come with you! It hopped into a Poké Ball, holding a Gracidea: in battle, it'll change into its Sky Forme! …And Bzzt! Rotom found what Dialga and Palkia dropped: the ADAMANT CRYSTAL and the LUSTROUS GLOBE — give them to Dialga and Palkia to hold, and they'll change into their Origin Formes in battle!${mark ? ` Shaymin carries the ${mark.name.toUpperCase()} — for being so brave. KZZZT!` : ' KZZZT!'}`,
       tag: 'A new friend',
       title: 'Shaymin joined you!',
-      sub: 'Holding a Gracidea · + Adamant Crystal & Lustrous Globe',
+      sub: `Holding a Gracidea${mark ? ` · ${mark.name}` : ''}`,
+      mark: mark?.id,
       art: [{ src: artworkUrl(492), fallback: `${SPRITES}/492.png` }],
-      sound: false,
+      sound: 'shiny',
+      cry: 492,
     })
   }
 
@@ -1191,12 +1245,20 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     if (!trial || !trialOpen(id, league, nobles) || nobles[id]) return
     const t = makeTrial(id, dexStats)
     buzzPhone([120, 80, 120, 80, 400])
-    meetTrainer(
-      t,
-      trial.shatter
-        ? `Bzzt?! ${trial.intro} Lv. ${trial.level}! Break its armor, then calm the Mewtwo inside — twice as tough — no healing! KZZZT!`
-        : `Bzzt?! ${trial.intro} ${t.team.length} Pokémon in a row — Lv. ${trial.guardLevel} guardians, then ${trial.name} at Lv. ${trial.level}, twice as tough — no healing! KZZZT!`,
-    )
+    const text = trial.shatter
+      ? `Bzzt?! ${trial.intro} Lv. ${trial.level}! Break its armor, then calm the Mewtwo inside — twice as tough — no healing! KZZZT!`
+      : `Bzzt?! ${trial.intro} ${t.team.length} Pokémon in a row — Lv. ${trial.guardLevel} guardians, then ${trial.name} at Lv. ${trial.level}, twice as tough — no healing! KZZZT!`
+    meetTrainer(t, text)
+    // …and Rotom tells you in its pop-up
+    newsFlash({
+      text,
+      tag: 'Legendary encounter',
+      title: trial.name,
+      sub: `${trial.title} · ${trial.place}`,
+      art: [{ src: trial.art ?? artworkUrl(trial.form ?? trial.species), fallback: `${SPRITES}/${trial.form ?? trial.species}.png` }],
+      ok: "Let's go!",
+      sound: false,
+    })
   }
 
   // A calmed Noble (or Arceus, or a trial's legendary) waits for you: throw any ball — it always works
@@ -1271,6 +1333,25 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       catchNoble(noble.noble)
       bumpStat('catches')
       const heldOnCatch = TRIALS[noble.noble]?.heldOnCatch
+      // a legendary's own mark (lib/ribbons.js MARKS): Mewtwo the Team Rocket Mark, Arceus the Mark of a God…
+      const mark = markFor(noble.noble)
+      // a legendary (not a Noble): Rotom's pop-up congratulates you — then teleports you to the World Map
+      const congrats = (text) =>
+        later(
+          () =>
+            newsFlash({
+              text: `${text.replace(/\s*K?Z+T!$/, '')}${mark ? ` And look — it carries the ${mark.name.toUpperCase()}!` : ''} Rotom will teleport you back to the World Map. KZZZT!`,
+              tag: 'Caught!',
+              title: `${noble.name} was caught!`,
+              sub: mark ? `${mark.name} · ${mark.story}` : null,
+              mark: mark?.id,
+              art: [{ src: artworkUrl(noble.form ?? noble.item.id), fallback: `${SPRITES}/${noble.form ?? noble.item.id}.png` }],
+              ok: 'Back to the World Map',
+              then: 'world',
+              sound: 'shiny',
+            }),
+          1400,
+        )
       addCaught({
         id: noble.item.id,
         form: noble.form,
@@ -1281,6 +1362,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         ball,
         reward: true,
         ...(heldOnCatch ? { held: heldOnCatch } : {}),
+        ribbons: mark ? [mark.id] : null,
       })
       setPhase('won')
       if (legendEncounter(noble)) later(() => setBattleMusic(region), 3500)
@@ -1288,28 +1370,26 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       if (noble.noble === 'origin') {
         // Arceus: and Rotom hands over all its Plates
         receive({ items: Object.fromEntries(PLATES.map(([id]) => [id, 1])) }, 'Rotom', 'gift')
-        later(sfxShiny, 1600)
-        say(
-          `Gotcha! ARCEUS was caught! It's been sent to your PC Box. …Bzzt! And Rotom found all ${PLATES.length} of its Plates! Give Arceus one to hold — in battle it takes that Plate's type. KZZZT!`,
-        )
+        const text = `Gotcha! ARCEUS was caught! It's been sent to your PC Box. …Bzzt! And Rotom found all ${PLATES.length} of its Plates! Give Arceus one to hold — in battle it takes that Plate's type. KZZZT!`
+        say(text)
+        congrats(text)
       } else if (TRIALS[noble.noble] || isRoamKey(noble.noble)) {
         const t = TRIALS[noble.noble]
         // (Eternatus: Rotom finds Max Soup at the den)
-        if (t?.giftOnCatch) {
-          receive({ items: t.giftOnCatch }, 'Rotom', 'gift')
-          later(sfxShiny, 1600)
-        }
-        say(
+        if (t?.giftOnCatch) receive({ items: t.giftOnCatch }, 'Rotom', 'gift')
+        const text =
           t?.caughtText ??
-            (heldOnCatch
-              ? `Gotcha! ${noble.name} was caught! It's been sent to your PC Box — holding the ${heldOnCatch.map((id) => ITEMS[id].name).join(' and ')}! With it, ${noble.name} changes into its ${t.formName ?? 'Origin Forme'} in battle. KZZZT!`
-              : `Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`),
-        )
-        // a trial that opens with this catch (Kalos: Xerneas after Yveltal, Lumiose after both)
+          (heldOnCatch
+            ? `Gotcha! ${noble.name} was caught! It's been sent to your PC Box — holding the ${heldOnCatch.map((id) => ITEMS[id].name).join(' and ')}! With it, ${noble.name} changes into its ${t.formName ?? 'Origin Forme'} in battle. KZZZT!`
+            : `Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
+        say(text)
+        congrats(text)
+        // a trial that opens with this catch (Kalos: Xerneas after Yveltal, Lumiose after both) —
+        // its news comes next (Rotom's pop-ups queue up: after "caught!")
         const next = TRIALS[noble.noble] ? trialsAfter(noble.noble, nobles) : []
-        hearTrials(next) // (its news is coming, right after this)
-        if (TRIALS[noble.noble]?.then === 'shaymin') later(shayminJoins, 4500)
-        if (next.length) later(() => trialNews(next.slice(0, 1)), t?.caughtText ? 9500 : 4500) // (a long catch message first: Eternatus's Max Soup)
+        hearTrials(next)
+        if (TRIALS[noble.noble]?.then === 'shaymin') later(shayminJoins, 1500)
+        if (next.length) later(() => trialNews(next.slice(0, 1)), 1600)
       }
       else say(`Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
     }, 3200)
@@ -1622,7 +1702,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     if (t.reward === 'zygarde') {
       // Zygarde can't be caught — its 10% Forme chooses to join you, with its Mega Stone
       catchNoble(id)
-      addCaught({ id: ZYGARDE, form: 10181, species: 'Zygarde', level: 50, moves: [], ability: 'aura-break', ball: 'poke-ball', reward: true })
+      addCaught({ id: ZYGARDE, form: 10181, species: 'Zygarde', level: 50, moves: [], ability: 'aura-break', ball: 'poke-ball', reward: true, ribbons: [markFor('zygarde')?.id].filter(Boolean) })
       receive({ items: { zygardite: 1 } }, 'Zygarde', 'gift')
       bumpStat('catches')
       later(sfxShiny, 1200)
@@ -2406,6 +2486,38 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     }, 2300)
   }
 
+  // Rotom's pop-up shows: its sound (and a Pokémon's cry), and Rotom's line says it too
+  const showingNews = broadcast && !hallFx ? broadcast.key : null
+  useEffect(() => {
+    if (!showingNews || !broadcast) return
+    if (broadcast.sound === 'legendary') {
+      buzzPhone([60, 40, 60, 40, 300])
+      sfxEncounter('legendary')
+    } else if (broadcast.sound === 'shiny') {
+      buzzPhone([60, 40, 60, 40, 300])
+      sfxShiny()
+    }
+    if (broadcast.cry) later(() => playPokemonCry({ id: broadcast.cry }), 500)
+    say(broadcast.text)
+  }, [showingNews]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A legendary you've beaten is waiting (even after reopening the app): you're taken to it — its
+  // region, then it's there on the field, ready for your ball
+  useEffect(() => {
+    if (!catchKey || runRegion) return undefined
+    // (the maps stay closed: when it's caught you're on the field, not dropped onto a map)
+    setMapOpen(false)
+    setRegionOpen(false)
+    if (region !== catchRegion) {
+      setRegion(catchRegion)
+      writePref('adventureRegion', catchRegion)
+      return undefined
+    }
+    if (phase !== 'idle' || fight || trainer || broadcast || resting || !dexStats || !items || learning) return undefined
+    const timer = setTimeout(() => meetCalmNoble(catchKey), 1200)
+    return () => clearTimeout(timer)
+  }, [catchKey, catchRegion, region, phase, fight, trainer, broadcast, resting, dexStats, items, learning]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // A new move with all 4 slots full: ask which to forget.
   // In the League: straight on to its next battle — after a win, and when you come back (the app
   // reopens here) — the next of the Elite Four, or the Champion. No maps, no walking away.
@@ -2472,9 +2584,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   return (
     <div className="adventure">
       {/* Rotom's legendary news (over everything, like Ask Rotom) */}
-      {broadcast && !hallFx && (
-        <RotomNews key={broadcast.key} news={broadcast} onGo={showNewsPlace} onClose={() => setBroadcast(null)} />
-      )}
+      {broadcast && !hallFx && <RotomNews key={broadcast.key} news={broadcast} onGo={showNewsPlace} onClose={closeBroadcast} />}
+      {teleportFx && <span key={teleportFx} className="teleport-flash" aria-hidden="true" />}
       {mapOpen && !busy && (
         <WorldMap regions={REGIONS} current={region} partner={partner} time={daytime} disabled={busy} onTravel={travel} />
       )}
@@ -2513,7 +2624,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             onClick={openRegion}
             data-sfx="off"
             aria-label={`Open the ${regionName} map`}
-            hidden={Boolean(runRegion)}
+            hidden={Boolean(lockRegion)}
           >
             🗺 Map
           </button>
@@ -3225,6 +3336,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 </span>
                 {bag.items[onlyBallFor(wild)] > 0 && <small>×{bag.items[onlyBallFor(wild)]}</small>}
               </button>
+              {wild.noble !== catchKey && (
               <button
                 type="button"
                 className="adventure__run"
@@ -3237,6 +3349,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               >
                 Later
               </button>
+              )}
             </div>
           ) : phase === 'noble' && wild?.calmed ? (
             <div className="noble-catch">
@@ -3258,6 +3371,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   </span>
                 </button>
               )}
+              {wild.noble !== catchKey && (
               <button
                 type="button"
                 className="adventure__run"
@@ -3270,6 +3384,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               >
                 Later
               </button>
+              )}
             </div>
           ) : phase === 'found' ? (
             <>
@@ -3306,6 +3421,16 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   : `♛ Catch ${makeNoble(calmedNoble, items, dexStats)?.name ?? NOBLES[calmedNoble].name}!`}
               </button>
             )}
+            {catchKey ? (
+              // a legendary you've beaten is waiting: no scanning — catch it
+              <div className="league-next is-catch" role="status">
+                <span className="league-next__ball" aria-hidden="true" />
+                <span>
+                  <b>{calmName(catchKey)} is waiting for you!</b>
+                  <small>You can’t leave or scan until it’s caught — throw a ball, it always works.</small>
+                </span>
+              </div>
+            ) : (
             <button type="button" className="adventure__go" onClick={scan} disabled={!ready || busy || resting} data-sfx="off">
               {resting
                 ? `Resting… ${clock(left)}`
@@ -3317,6 +3442,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                       ? 'Scan surroundings'
                       : 'Scan again'}
             </button>
+            )}
             </>
           )}
         </div>
@@ -3324,7 +3450,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       {!ready && <p className="adventure__wait">Loading Pokémon data…</p>}
       {leaving && (
         <LeaveNotice
-          locked={Boolean(runRegion)}
+          locked={Boolean(lockRegion)}
           text={leaveText}
           onStay={() => setLeaving(null)}
           onProceed={() => {

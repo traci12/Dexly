@@ -7,8 +7,9 @@ export default function RibbonIcon({ id, size = 28, title }) {
   const ribbon = ribbonById(id)
   const gid = `ribbon${useId().replace(/:/g, '')}`
   if (!ribbon) return null
-  const [tail, rosette, center] = ribbon.colors
   const label = title ?? ribbon.name
+  if (ribbon.kind === 'mark') return <MarkIcon mark={ribbon} size={size} label={label} />
+  const [tail, rosette, center] = ribbon.colors
   return (
     <svg
       className="ribbon-icon"
@@ -53,6 +54,34 @@ export default function RibbonIcon({ id, size = 28, title }) {
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
+    </svg>
+  )
+}
+
+// A legendary's mark: a round emblem with its symbol, in its colors
+function MarkIcon({ mark, size, label }) {
+  const [bg, ring, symbol] = mark.colors
+  const letter = /^[A-Z]$/.test(mark.symbol)
+  return (
+    <svg className="ribbon-icon is-mark" viewBox="0 0 64 64" width={size} height={size} role="img" aria-label={label}>
+      <title>{label}</title>
+      <circle cx="32" cy="32" r="29" fill={bg} stroke="#1d1b20" strokeWidth="3" />
+      <circle cx="32" cy="32" r="23.5" fill="none" stroke={ring} strokeWidth="4" />
+      <circle cx="32" cy="32" r="23.5" fill="none" stroke="#fff" strokeWidth="1.2" strokeDasharray="1.5 4" opacity="0.7" />
+      <text
+        x="32"
+        y="33"
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={letter ? 30 : 25}
+        fontFamily={letter ? "'Lilita One', system-ui, sans-serif" : 'system-ui, sans-serif'}
+        fill={symbol}
+        stroke={letter ? '#fff' : 'none'}
+        strokeWidth={letter ? 1.4 : 0}
+        paintOrder="stroke"
+      >
+        {mark.symbol}
+      </text>
     </svg>
   )
 }
