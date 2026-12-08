@@ -6,6 +6,7 @@ import useTypewriter from '../../hooks/useTypewriter.js'
 import { buy, formatMoney, HOLDABLE_KINDS, ITEMS, itemSprite, MART } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { heldNote } from '../../lib/heldNote.js'
+import { progressOf, useLeague } from '../../lib/league.js'
 import { sfxBuy, sfxClick, sfxGrumble, sfxTab } from '../../lib/sfx.js'
 import './PokeMart.css'
 
@@ -18,6 +19,7 @@ import './PokeMart.css'
 // [id, name, the item kinds on it, its colour] (the same colours as the Bag's pockets)
 const SHELVES = [
   ['balls', 'Poké Balls', ['ball'], '#e3350d'],
+  ['hisui', 'Hisui Balls', ['hisui-ball'], '#8a6a3a'],
   ['medicine', 'Medicine', ['heal', 'cure', 'revive'], '#3aa760'],
   ['evolution', 'Evolution', ['stone', 'evo', 'cable'], '#8a5cd6'],
   ['held', 'Held Items', ['held'], '#e08a00'],
@@ -49,15 +51,18 @@ export default function PokeMart() {
   // the last purchase (or one you couldn't afford): its row pops, coins fly, the wallet shows what you spent
   const [bought, setBought] = useState(null) // { id, count, cost, key, failed }
 
+  const league = useLeague()
+  // (the Beast Ball: once you're Alola's Champion)
+  const forSale = MART.filter((id) => !ITEMS[id].afterChampion || progressOf(league, ITEMS[id].afterChampion).champion)
   const shelves = SHELVES.map(([id, name, kinds, color]) => ({
     id,
     name,
     color,
-    items: MART.filter((i) => kinds.includes(ITEMS[i].kind)),
+    items: forSale.filter((i) => kinds.includes(ITEMS[i].kind)),
   })).filter((s) => s.items.length)
   const current = shelves.find((s) => s.id === shelf) ?? shelves[0]
   const q = query.trim().toLowerCase()
-  const shown = q ? MART.filter((id) => ITEMS[id].name.toLowerCase().includes(q)) : current.items
+  const shown = q ? forSale.filter((id) => ITEMS[id].name.toLowerCase().includes(q)) : current.items
   const colorOf = (id) => shelves.find((s) => s.items.includes(id))?.color ?? '#6b6b6b'
 
   // an opened item comes into view

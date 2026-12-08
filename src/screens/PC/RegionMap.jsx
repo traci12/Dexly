@@ -615,7 +615,9 @@ export default function RegionMap({
                 ? '✓ Zygarde 10% joined you — the city is calm now'
                 : `✓ ${trial.name} was caught — the ${trial.place} is quiet now`
               : status === 'calmed'
-                ? 'Calm — waiting for you: any ball catches it!'
+                ? trial.region === 'hisui'
+                  ? 'Calm — waiting for you: an Origin Ball catches it!'
+                  : 'Calm — waiting for you: any ball catches it!'
                 : trial.cardText
                   ? trial.cardText
                 : trial.shatter
@@ -660,7 +662,7 @@ export default function RegionMap({
             {status === 'caught'
               ? '✓ Arceus was caught — the Hall of Origin is quiet now'
               : status === 'calmed'
-                ? 'Calm — waiting for you: any ball catches it!'
+                ? 'Calm — waiting for you: an Origin Ball catches it!'
                 : 'Frenzied · Lv. 100 · all 18 forms in a row, no healing — its original form last, twice as tough'}
           </small>
         </div>
@@ -698,7 +700,7 @@ export default function RegionMap({
             {status === 'caught'
               ? '✓ Calmed and caught'
               : status === 'calmed'
-                ? 'Calmed — waiting for you: any ball catches it!'
+                ? 'Calmed — waiting for you: an Origin Ball catches it!'
                 : picked === noble
                   ? `Frenzied · Lv. ${n.level} · twice the HP — no ball works till it's calm`
                   : `Calm ${NOBLES[noble]?.name ?? 'the earlier Nobles'} first`}

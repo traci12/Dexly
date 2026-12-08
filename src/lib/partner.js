@@ -310,7 +310,7 @@ export const ownsSpecies = (id, form = null) => same(state, id, form) || box.som
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
 export function addCaught(
-  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null, ball = null },
+  { id, form = null, species, level, moves = [], gift = null, held = null, shiny = false, abilitySlot = null, ability = null, nickname = null, special = null, ball = null, affection = 0 },
   now = new Date(),
 ) {
   // (as many of each species as you like)
@@ -328,7 +328,7 @@ export function addCaught(
       caughtOn: today,
       level,
       exp: 0,
-      affection: 0,
+      affection, // (a Friend Ball or Luxury Ball: friendlier from the start)
       lastPet: null,
       streak: 0,
       penalties: 0,

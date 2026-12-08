@@ -28,7 +28,7 @@ import './BagScreen.css'
 
 // [id, name, the item kinds in it, the colour of its tab]
 const POCKETS = [
-  ['balls', 'Poké Balls', ['ball'], '#e3350d'],
+  ['balls', 'Poké Balls', ['ball', 'hisui-ball'], '#e3350d'],
   ['medicine', 'Medicine', ['heal', 'cure', 'revive'], '#3aa760'],
   ['evolution', 'Evolution Items', ['stone', 'evo', 'cable'], '#8a5cd6'],
   ['held', 'Held Items', ['held'], '#e08a00'],

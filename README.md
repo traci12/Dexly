@@ -480,6 +480,22 @@ search by name or number and filter by generation. Each Pokémon's page has:
   faded until earned) and the Leader Dex. Alola's 8 trials give **crystals**: Ilima's star, Lana's
   moon, Kiawe's sun, Sophocles's heart-lock, Acerola's Mimikyu grin and Hapu's scale crystals (from
   your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
+- **Every kind of Poké Ball** (`lib/balls.js`): the Poké Mart sells them all but the Master Ball (and
+  the Strange and Cherish Balls) — Premier, Safari, Sport, Net, Dive, Lure, Nest, Repeat, Timer,
+  Quick, Dusk, Fast, Level, Heavy, Love, Moon, Dream, Friend, Luxury and Heal Balls, and the **Beast
+  Ball** once you're Alola's Champion. Each catches as in the games (`ballBonus`): Net ×3.5 on Bug
+  and Water types, Quick ×5 on the first turn, Timer up to ×4 as the battle goes on, Dusk ×3 at
+  night, Repeat ×3.5 on a species you've caught, Level up to ×8, Nest up to ×4 on low levels, Fast
+  ×4 on fast Pokémon, Dream ×4 on a sleeping one, Moon ×4 on Moon Stone evolvers, Love ×8 on your
+  own species, Heavy ×2.5 on Rock / Steel / Ground types, Beast ×5 on Ultra Beasts (×0.1 on the
+  rest); Friend and Luxury Balls make the Pokémon friendlier from the start. The battle Bag shows
+  each ball's catch rate right now.
+- **Hisui's own balls** (a **Hisui Balls** shelf at the Mart): in Hisui only its own balls work —
+  Poké, Great and Ultra Balls (Hisui), the Feather, Wing and Jet Balls for Flying types, the Heavy
+  (Hisui), Leaden and Gigaton Balls for the rest — and they work nowhere else. Hisui's **Noble
+  Pokémon, Arceus and Giratina** can only be caught with an **Origin Ball** (100%; never sold —
+  Rotom has one for you). The legendaries caught "with any ball" elsewhere can't be caught with
+  Hisui's balls.
 - **Every team member's own gimmicks** (`gimmicks` in `lib/battle.js`): in a battle, **each** of your
   Pokémon can Mega Evolve, Gigantamax, use a Z-Move and Terastallize — once each, with what it
   holds — instead of one of each for the whole team. (Mega Evolution and Gigantamax still don't

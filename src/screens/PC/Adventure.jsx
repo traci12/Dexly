@@ -58,6 +58,7 @@ import { HallOfFameScene } from '../../components/HallOfFame.jsx'
 import { makeTrainer, trainerPrize } from '../../lib/trainers.js'
 import { memberOwned } from '../../lib/team.js'
 import useTeam from '../../hooks/useTeam.js'
+import { BALL_IDS, ballBonus, ballWorksIn, caughtAffection, ORIGIN_BALL } from '../../lib/balls.js'
 import { battlePrize, countOf, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
 import { ableIn, battleExp, carryOver, createBattle, effectiveness, enterBattle, hpPct, maxZMove, PLUS_BOOST, resolveTurn, teamCondition, teraShift, zCrystalOf } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
@@ -466,7 +467,8 @@ const within = (promise, ms) => Promise.race([promise, new Promise((resolve) => 
 // the medicine you can use in battle
 const HEALS = ['potion', 'super-potion', 'hyper-potion']
 const CURE_ITEMS = ['full-heal', 'antidote', 'paralyze-heal', 'awakening', 'burn-heal', 'ice-heal']
-const BALLS = ['master-ball', 'poke-ball', 'great-ball', 'ultra-ball']
+// (the balls that work here: Hisui's own in Hisui, every other ball everywhere else — lib/balls.js)
+const ballsFor = (region) => BALL_IDS.filter((id) => ballWorksIn(id, region))
 
 // a hint on each move button: how well it works on the wild Pokémon
 // (on every attacking move: Super effective / Effective / Not very effective / No effect)
@@ -1129,15 +1131,39 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setHp({ partner: 100, wild: 25 }) // (worn out from the battle — but not fainted)
     setPhase('noble')
     later(() => playPokemonCry({ id: noble.item.id, form: noble.form }), 300)
-    say(`${noble.name} has calmed down and is looking at you… Throw any ball — it wants to come with you! Zzt!`)
+    const only = onlyBallFor(noble)
+    say(
+      `${noble.name} has calmed down and is looking at you… ${only ? `Only ${only === ORIGIN_BALL ? 'an Origin Ball' : 'a Master Ball'} can hold it — Rotom has one!` : 'Throw any ball'} — it wants to come with you! Zzt!`,
+    )
   }
+  // the one ball a legendary can be caught with: Team Rocket's Mewtwo a Master Ball; Hisui's
+  // Noble Pokémon, Arceus and Giratina an Origin Ball — or null (any ball that works here)
+  const onlyBallFor = (w) =>
+    TRIALS[w?.noble]?.masterOnly
+      ? 'master-ball'
+      : region === 'hisui' && (typeof w?.noble === 'number' || w?.noble === 'origin' || TRIALS[w?.noble]?.region === 'hisui')
+        ? ORIGIN_BALL
+        : null
+  // what a ball's catch rate depends on, now (lib/balls.js ballBonus)
+  const ballCtx = () => ({
+    wild,
+    foe: fight?.foe,
+    turn: (fight?.turn ?? 0) + 1,
+    night: timeOfDay() === 'night',
+    myLevel: fight?.me?.level ?? partner.level,
+    mySpecies: fight?.me?.display?.speciesId ?? partner.id,
+    caughtBefore: Boolean(wild && dexProgress.caught.includes(wild.item.id)),
+    dexStats,
+  })
+
   const throwAtNoble = (ballId) => {
     if (phase !== 'noble' || !wild?.calmed) return
-    // (no balls at all? Rotom has a spare Poké Ball for this — or the Master Ball it gave you)
-    const masterOnly = TRIALS[wild.noble]?.masterOnly
-    if (masterOnly && ballId !== 'master-ball') return
-    if (ballId && !spendItem(ballId) && !masterOnly) return
-    const ball = ballId ?? 'poke-ball'
+    // (no balls at all? Rotom has a spare Poké Ball for this — or the Master Ball / Origin Ball
+    // that only it can be caught with)
+    const only = onlyBallFor(wild)
+    if (only && ballId !== only) return
+    if (ballId && !spendItem(ballId) && !only) return
+    const ball = ballId ?? (region === 'hisui' ? 'lapoke-ball' : 'poke-ball')
     const noble = wild
     setPhase('battle') // (busy while the ball flies)
     setBallFx({ id: ball, stage: 'ready', shake: 0 })
@@ -1521,13 +1547,13 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       receive({ items: { 'master-ball': 1 } }, 'Rotom', 'gift')
       return ` ${t.name} is exhausted… but Bzzt! A normal Poké Ball could never hold it. Here — Rotom gives you a MASTER BALL! Tap "Catch ${t.name}!" and throw it!`
     }
-    return ` ${t.name} has calmed down… it's looking at you. Tap "Catch ${t.name}!" — any ball will do!`
+    return ` ${t.name} has calmed down… it's looking at you. Tap "Catch ${t.name}!" — ${t.region === 'hisui' ? 'only an Origin Ball can hold it, and Rotom has one!' : 'any ball will do!'}`
   }
 
   // Arceus beaten in the Hall of Origin: it calms down in its original form — catch it (any ball)
   const originWin = () => {
     calmNoble('origin')
-    return ` Arceus has returned to its original form… it's calm now, and it's looking at you. Tap "Catch Arceus!" — any ball will do!`
+    return ` Arceus has returned to its original form… it's calm now, and it's looking at you. Tap "Catch Arceus!" — only an Origin Ball can hold it, and Rotom has one!`
   }
 
   // A Gym Leader, the Elite Four or the Champion beaten: a Badge, the next League battle, the crown
@@ -2109,7 +2135,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       if (!spendItem(action.ballId)) return
       setBallFx({ id: action.ballId, stage: 'ready', shake: 0 })
       lastBall.current = action.ballId
-      action = { ball: ITEMS[action.ballId] }
+      action = { ball: { ...ITEMS[action.ballId], bonus: ballBonus(action.ballId, ITEMS[action.ballId].bonus, ballCtx()) } }
     }
     if (action.move !== undefined) action = { ...action, mega: megaArmed, z: zArmed, gmax: gmaxArmed, tera: teraArmed, style: styleArmed }
     setMegaArmed(null)
@@ -2188,6 +2214,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         shiny: Boolean(wild.shiny),
         abilitySlot: wild.abilitySlot,
         ball: lastBall.current,
+        affection: caughtAffection(lastBall.current),
       })
       later(() => playPokemonCry({ id: wild.item.id, form: wild.form }), 1700)
       say(`Gotcha! ${wildName} was caught! It’s been sent to your PC Box. Bzzt-bzzt!`)
@@ -2217,7 +2244,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             )
           }, 7000)
         say(
-          `${name} calmed the Noble ${wildName}! You got ${formatMoney(prize)}! It's waiting for you — tap "Catch ${wildName}!" and throw any ball. KZZT!`,
+          `${name} calmed the Noble ${wildName}! You got ${formatMoney(prize)}! It's waiting for you — tap "Catch ${wildName}!" and throw an Origin Ball. KZZT!`,
         )
       } else say(`${name} defeated the wild ${wildName}! You got ${formatMoney(prize)}! Bzzt!`)
     } else {
@@ -2243,7 +2270,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         say(`${name} gained ${exp} EXP.${grew} Chansey will take care of it — rest for ${clock(seconds)}. Zzt.`)
       } else
         say(
-          `${name} gained ${exp} EXP.${grew}${wild.roaming ? ` ${wildName} is worn out — tap "Catch ${wildName}!" and throw any ball!` : wild.noble !== undefined ? ` The Noble ${wildName} is calm now — tap "Catch ${wildName}!" and throw any ball!` : ''}`,
+          `${name} gained ${exp} EXP.${grew}${wild.roaming ? ` ${wildName} is worn out — tap "Catch ${wildName}!" and throw any ball!` : wild.noble !== undefined ? ` The Noble ${wildName} is calm now — tap "Catch ${wildName}!" and throw an Origin Ball!` : ''}`,
         )
       if (gained.levelsGained) later(sfxLevelUp, 950)
 
@@ -2793,18 +2820,28 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                     : 'It’s in a frenzy — no ball will work! Beat it to calm it down. Zzt!'}
                 </p>
               ) : (
-                BALLS.filter((id) => bag.items[id]).map((id) => (
-                  <button key={id} type="button" className="bag-item" onClick={() => choose({ ballId: id })} disabled={acting || !fight}>
-                    <img src={itemSprite(id)} alt="" width="30" height="30" />
-                    <span>
-                      {ITEMS[id].name} <small>{ITEMS[id].master ? 'Always catches' : id === 'poke-ball' ? '' : `×${ITEMS[id].bonus} catch`}</small>
-                    </span>
-                    <small>×{bag.items[id]}</small>
-                  </button>
-                ))
+                ballsFor(region)
+                  .filter((id) => bag.items[id] && id !== ORIGIN_BALL)
+                  .map((id) => {
+                    const bonus = ballBonus(id, ITEMS[id].bonus, ballCtx())
+                    return (
+                      <button key={id} type="button" className="bag-item" onClick={() => choose({ ballId: id })} disabled={acting || !fight}>
+                        <img src={itemSprite(id)} alt="" width="30" height="30" />
+                        <span>
+                          {ITEMS[id].name}{' '}
+                          <small>{ITEMS[id].master ? 'Always catches' : bonus === 1 ? '' : `×${Math.round(bonus * 100) / 100} catch`}</small>
+                        </span>
+                        <small>×{bag.items[id]}</small>
+                      </button>
+                    )
+                  })
               )}
-              {!fight?.trainer && wild && wild.noble === undefined && !BALLS.some((id) => bag.items[id]) && (
-                <p className="battle-bag__empty">No Poké Balls! Get some at the Poké Mart. Zzt.</p>
+              {!fight?.trainer && wild && wild.noble === undefined && !ballsFor(region).some((id) => bag.items[id] && id !== ORIGIN_BALL) && (
+                <p className="battle-bag__empty">
+                  {region === 'hisui'
+                    ? 'No Hisui Poké Balls! Only Hisui’s own balls work here — get some at the Poké Mart. Zzt.'
+                    : 'No Poké Balls! Get some at the Poké Mart. Zzt.'}
+                </p>
               )}
             </div>
           )}
@@ -3053,15 +3090,15 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 </button>
               </div>
             </div>
-          ) : phase === 'noble' && wild?.calmed && TRIALS[wild.noble]?.masterOnly ? (
+          ) : phase === 'noble' && wild?.calmed && onlyBallFor(wild) ? (
             <div className="noble-catch">
-              <span className="battle-bag__title">Only a Master Ball can hold it</span>
-              <button type="button" className="bag-item" onClick={() => throwAtNoble('master-ball')} data-sfx="off">
-                <img src={itemSprite('master-ball')} alt="" width="30" height="30" />
+              <span className="battle-bag__title">Only {ITEMS[onlyBallFor(wild)].name === 'Origin Ball' ? 'an' : 'a'} {ITEMS[onlyBallFor(wild)].name} can hold it</span>
+              <button type="button" className="bag-item" onClick={() => throwAtNoble(onlyBallFor(wild))} data-sfx="off">
+                <img src={itemSprite(onlyBallFor(wild))} alt="" width="30" height="30" />
                 <span>
-                  Master Ball <small>{bag.items['master-ball'] ? 'Never fails' : 'Rotom has one for you'}</small>
+                  {ITEMS[onlyBallFor(wild)].name} <small>{bag.items[onlyBallFor(wild)] ? 'Never fails' : 'Rotom has one for you'}</small>
                 </span>
-                {bag.items['master-ball'] > 0 && <small>×{bag.items['master-ball']}</small>}
+                {bag.items[onlyBallFor(wild)] > 0 && <small>×{bag.items[onlyBallFor(wild)]}</small>}
               </button>
               <button
                 type="button"
@@ -3079,14 +3116,16 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           ) : phase === 'noble' && wild?.calmed ? (
             <div className="noble-catch">
               <span className="battle-bag__title">Throw any ball — it always works</span>
-              {BALLS.filter((id) => bag.items[id]).map((id) => (
+              {ballsFor(region)
+                .filter((id) => bag.items[id])
+                .map((id) => (
                 <button key={id} type="button" className="bag-item" onClick={() => throwAtNoble(id)} data-sfx="off">
                   <img src={itemSprite(id)} alt="" width="30" height="30" />
                   <span>{ITEMS[id].name}</span>
                   <small>×{bag.items[id]}</small>
                 </button>
               ))}
-              {!BALLS.some((id) => bag.items[id]) && (
+              {!ballsFor(region).some((id) => bag.items[id]) && (
                 <button type="button" className="bag-item" onClick={() => throwAtNoble(null)} data-sfx="off">
                   <img src={itemSprite('poke-ball')} alt="" width="30" height="30" />
                   <span>

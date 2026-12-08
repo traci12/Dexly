@@ -1,3 +1,4 @@
+import { BALL_ITEMS } from './balls.js'
 import { EVENT_Z_CRYSTALS, HELD_ITEMS, HELD_SLOTS, heldIds, heldLimit, MEGA_ITEMS, SIGNATURE_Z_CRYSTALS, slotReady, slotsOpen, Z_CRYSTALS } from './held.js'
 import { CURES } from './conditions.js'
 import { TERA_SHARDS } from './tera.js'
@@ -186,6 +187,8 @@ export const ITEMS = {
 // held items, Z-Crystals and Mega Stones (lib/held.js): Poké Mart only too
 // (and Arceus's 17 Plates: Rotom's reward for catching it in the Hall of Origin — lib/origin.js)
 Object.assign(ITEMS, HELD_ITEMS, Z_CRYSTALS, SIGNATURE_Z_CRYSTALS, EVENT_Z_CRYSTALS, MEGA_ITEMS, TERA_SHARDS, PLATE_ITEMS)
+// every other Poké Ball (lib/balls.js): sold at the Mart — Hisui's only work in Hisui
+Object.assign(ITEMS, BALL_ITEMS)
 export const EVOLUTION_KINDS = new Set(['stone', 'evo', 'cable'])
 export const HOLDABLE_KINDS = new Set(['held', 'zcrystal', 'mega', 'tera', 'plate'])
 // Every item, in Bag order; the Poké Mart sells all but event items (those come only from Mystery
