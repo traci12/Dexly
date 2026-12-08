@@ -258,7 +258,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Hoenn's (pixel sprites, enlarged 4× without blurring: Roxanne, Brawly, Wattson, Flannery,
   Norman, Winona, Tate & Liza side by side, Juan — and drawn art for its Elite Four Sidney,
   Phoebe, Glacia, Drake and both Champions, Steven and Wallace) and Sinnoh's (pixel sprites: Roark, Gardenia, Maylene, Crasher Wake, Fantina,
-  Byron, Candice, Volkner) and Unova's (Cilan, Lenora, Burgh, Elesa, Clay, Skyla, Brycen,
+  Byron, Candice, Volkner — and drawn art for its Elite Four Aaron, Bertha, Flint, Lucian
+  and Champion Cynthia) and Unova's (Cilan, Lenora, Burgh, Elesa, Clay, Skyla, Brycen,
   Drayden, Chili, Cress, and Champion Iris) and Kalos's (pixel sprites: Viola, Grant, Korrina,
   Ramos, Clemont, Valerie, Olympia, Wulfric — and the Elite Four Malva, Siebold, Wikstrom,
   Drasna) and Alola's (Ilima, Lana, Kiawe, Mallow, Sophocles, Acerola, Mina, Hapu; the Elite Four
