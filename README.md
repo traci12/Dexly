@@ -480,6 +480,13 @@ search by name or number and filter by generation. Each Pokémon's page has:
   faded until earned) and the Leader Dex. Alola's 8 trials give **crystals**: Ilima's star, Lana's
   moon, Kiawe's sun, Sophocles's heart-lock, Acerola's Mimikyu grin and Hapu's scale crystals (from
   your image), plus Mallow's (the star crystal in green) and Mina's (the heart-lock in pink).
+- **The Poké Mart** (`screens/PC/PokeMart.jsx`): its **shelves** match the Bag's pockets — Poké
+  Balls, Medicine, Evolution, Held Items, Mega Stones, Z-Crystals, Tera Shards, Other — as a row of
+  tabs (an item from each, its colour, how many it has); a **search** box looks through every
+  shelf. Tap an item to open it: what it does (a held item: what it would do for your partner,
+  when that says more), how many are in your Bag, and **how many to buy** (− / + / Max — up to 99,
+  or what you can afford) with the total on the Buy button; it says how much more you need when
+  you're short. A shelf of 10 or more items scrolls inside itself.
 - **App version on the phone's chin** (under the DEXLY wordmark, `PhoneShell.jsx`): `v1.0.N` —
   package.json's major.minor and N, the number of commits (`appVersion` in `vite.config.js`;
   the deploy workflow checks out the whole history for it), so every push is a new version.

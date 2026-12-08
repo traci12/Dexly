@@ -1,0 +1,310 @@
+/* ---------- The Poké Mart: search, shelf tabs, and items you open to buy ---------- */
+.mart-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 0 #3b0a10;
+}
+
+.mart-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink, #1d1d1d);
+  font: 600 15px/1.2 'Inter Variable', system-ui, sans-serif;
+}
+
+/* the shelves: a scrolling row of tabs, each with an item from it */
+.mart-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 2px 16px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mart-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mart-tab {
+  flex: none;
+  display: grid;
+  grid-template-columns: 28px auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  padding: 6px 12px 6px 8px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 16px;
+  background: #fff;
+  color: #3b0a10;
+  box-shadow: 0 3px 0 #3b0a10;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.mart-tab img {
+  grid-row: 1 / 3;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.mart-tab span {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.mart-tab small {
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.7;
+}
+
+.mart-tab.is-on {
+  background: var(--shelf);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.mart-tab.is-on span {
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+}
+
+/* a shelf: its coloured title, then its items */
+.mart-shelf {
+  overflow: hidden;
+  border: 2.5px solid #3b0a10;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 3px 0 #3b0a10;
+}
+
+.mart-shelf__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 7px 12px;
+  border-bottom: 2.5px solid #3b0a10;
+  background: var(--shelf);
+  color: #fff;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+}
+
+.mart-shelf__title span {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  color: #3b0a10;
+  font-size: 13px;
+  text-align: center;
+  text-shadow: none;
+}
+
+.mart-shelf__empty {
+  margin: 0;
+  padding: 16px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.mart-shelf__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 10 or more: the shelf scrolls inside itself (about 9 rows showing) */
+.mart-shelf__list.is-scroll {
+  max-height: calc(9 * 51px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mart-row + .mart-row {
+  border-top: 1px solid #f1e8e4;
+}
+
+.mart-row {
+  position: relative;
+}
+
+.mart-row.is-open {
+  background: #fff6e0;
+  box-shadow: inset 4px 0 0 var(--shelf);
+}
+
+.mart-row__head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 7px 12px;
+  border: 0;
+  background: none;
+  color: var(--ink, #1d1d1d);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mart-row__head .mart-item__icon {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.mart-row__name {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mart-row__name b {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.mart-row__name small {
+  color: #1f6b3a;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mart-row__price {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 16px;
+  color: #3b0a10;
+}
+
+.mart-row__price.is-short {
+  color: #b8260a;
+  opacity: 0.6;
+}
+
+.mart-row__body {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 12px 56px;
+}
+
+.mart-row__body p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.mart-row__body .mart-row__note {
+  color: var(--ink, #1d1d1d);
+}
+
+.mart-row__short {
+  color: #b8260a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* how many: − n + Max, then Buy · total */
+.mart-buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mart-qty {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.mart-qty button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffe9a8;
+  color: #3b0a10;
+  font: 400 18px/1 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.mart-qty .mart-qty__max {
+  width: auto;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.mart-qty button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mart-qty output {
+  min-width: 28px;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 17px;
+  text-align: center;
+  color: #3b0a10;
+}
+
+.mart-buy__go {
+  flex: 1 1 auto;
+  padding: 8px 14px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #3b0a10;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15px;
+  box-shadow: 0 3px 0 #3b0a10;
+  cursor: pointer;
+}
+
+.mart-buy__go:disabled {
+  background: #eee;
+  color: #8a7f7a;
+  box-shadow: 0 3px 0 #b9b0ab;
+  border-color: #b9b0ab;
+  cursor: default;
+}
+
+/* a purchase: the row flashes (the coin burst is .mart-item__fx) */
+.mart-row.is-bought .mart-row__head {
+  animation: mart-row-pop 520ms ease-out;
+}
+
+@keyframes mart-row-pop {
+  0% {
+    background: #fff3b0;
+  }
+  100% {
+    background: transparent;
+  }
+}
