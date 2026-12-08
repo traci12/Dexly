@@ -238,51 +238,6 @@ export default function PCBox() {
                 Lv. {chosen.level}
                 {inParty.has(chosen.uid) && ' · in your party'}
               </span>
-              <dl className="pc-storage__facts">
-                <div>
-                  <dt>Gender</dt>
-                  <dd>
-                    {gender === undefined
-                      ? '—'
-                      : gender === null
-                        ? 'Unknown'
-                        : gender === 'female'
-                          ? '♀ Female'
-                          : '♂ Male'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Ability</dt>
-                  <dd>{ability ? `${abilityName(ability.name)}${ability.hidden ? ' (hidden)' : ''}` : '—'}</dd>
-                </div>
-                <div>
-                  <dt>Type</dt>
-                  <dd className="pc-storage__types">
-                    {types.map((t) => (
-                      <span key={t} className="dex-card__type" style={typeStyle(t)}>
-                        {t}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Ball</dt>
-                  <dd>
-                    <img className="ball-icon" src={itemSprite(ballOf(chosen))} alt="" width="18" height="18" />
-                    {ITEMS[ballOf(chosen)]?.name ?? 'Cherish Ball'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Shiny</dt>
-                  <dd>{chosen.shiny ? '✨ Yes' : 'No'}</dd>
-                </div>
-                <div>
-                  <dt>Met</dt>
-                  <dd>
-                    {chosen.gift ? `🎁 ${chosen.gift}` : chosen.caughtOn ? `Caught ${chosen.caughtOn}` : 'Caught'}
-                  </dd>
-                </div>
-              </dl>
               {ribbonsOf(chosen).length > 0 && (
                 <span className="caught-card__ribbons">
                   {ribbonsOf(chosen).map((r) => (
@@ -294,6 +249,49 @@ export default function PCBox() {
                 Make partner
               </button>
             </div>
+            <dl className="pc-storage__facts">
+              <div>
+                <dt>Gender</dt>
+                <dd>
+                  {gender === undefined
+                    ? '—'
+                    : gender === null
+                      ? 'Unknown'
+                      : gender === 'female'
+                        ? '♀ Female'
+                        : '♂ Male'}
+                </dd>
+              </div>
+              <div>
+                <dt>Ability</dt>
+                <dd>{ability ? `${abilityName(ability.name)}${ability.hidden ? ' (hidden)' : ''}` : '—'}</dd>
+              </div>
+              <div>
+                <dt>Type</dt>
+                <dd className="pc-storage__types">
+                  {types.map((t) => (
+                    <span key={t} className="dex-card__type" style={typeStyle(t)}>
+                      {t}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+              <div>
+                <dt>Ball</dt>
+                <dd>
+                  <img className="ball-icon" src={itemSprite(ballOf(chosen))} alt="" width="18" height="18" />
+                  {ITEMS[ballOf(chosen)]?.name ?? 'Cherish Ball'}
+                </dd>
+              </div>
+              <div>
+                <dt>Shiny</dt>
+                <dd>{chosen.shiny ? '✨ Yes' : 'No'}</dd>
+              </div>
+              <div>
+                <dt>Met</dt>
+                <dd>{chosen.gift ? `🎁 ${chosen.gift}` : chosen.caughtOn ? `Caught ${chosen.caughtOn}` : 'Caught'}</dd>
+              </div>
+            </dl>
           </div>
         </div>
       ) : (

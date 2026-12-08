@@ -268,8 +268,8 @@
   grid-template-columns: minmax(100px, 36%) 1fr;
   align-items: center;
   justify-items: stretch;
-  gap: 8px;
-  padding: 12px 12px 14px;
+  gap: 10px 8px;
+  padding: 24px 12px 14px; /* (room above for a big silhouette — Gigantamax) */
   text-align: left;
 }
 
@@ -310,6 +310,7 @@
 }
 
 .pc-storage__facts {
+  grid-column: 1 / -1; /* (its own row, under the picture and the name) */
   display: grid;
   gap: 3px;
   margin: 2px 0 0;
@@ -320,7 +321,7 @@
 
 .pc-storage__facts div {
   display: grid;
-  grid-template-columns: 46px 1fr;
+  grid-template-columns: 64px 1fr;
   align-items: center;
   gap: 6px;
 }
