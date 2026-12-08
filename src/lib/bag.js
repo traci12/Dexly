@@ -1,6 +1,7 @@
 import { EVENT_Z_CRYSTALS, HELD_ITEMS, HELD_SLOTS, heldIds, heldLimit, MEGA_ITEMS, SIGNATURE_Z_CRYSTALS, slotReady, slotsOpen, Z_CRYSTALS } from './held.js'
 import { CURES } from './conditions.js'
 import { TERA_SHARDS } from './tera.js'
+import { PLATE_ITEMS } from './origin.js'
 import seedOfMastery from '../assets/items/seed-of-mastery.webp'
 import { dayOf, getPartner, setPartnerHeld, setPartnerSlots } from './partner.js'
 import { readPref, writePref } from './prefs.js'
@@ -114,9 +115,10 @@ export const ITEMS = {
   },
 }
 // held items, Z-Crystals and Mega Stones (lib/held.js): Poké Mart only too
-Object.assign(ITEMS, HELD_ITEMS, Z_CRYSTALS, SIGNATURE_Z_CRYSTALS, EVENT_Z_CRYSTALS, MEGA_ITEMS, TERA_SHARDS)
+// (and Arceus's 17 Plates: Rotom's reward for catching it in the Hall of Origin — lib/origin.js)
+Object.assign(ITEMS, HELD_ITEMS, Z_CRYSTALS, SIGNATURE_Z_CRYSTALS, EVENT_Z_CRYSTALS, MEGA_ITEMS, TERA_SHARDS, PLATE_ITEMS)
 export const EVOLUTION_KINDS = new Set(['stone', 'evo', 'cable'])
-export const HOLDABLE_KINDS = new Set(['held', 'zcrystal', 'mega', 'tera'])
+export const HOLDABLE_KINDS = new Set(['held', 'zcrystal', 'mega', 'tera', 'plate'])
 // Every item, in Bag order; the Poké Mart sells all but event items (those come only from Mystery
 // Gift) and Legendary / Mythical Pokémon's Mega Stones
 export const ALL_ITEMS = Object.keys(ITEMS)
@@ -175,6 +177,8 @@ export function giveHeld(id) {
   const partner = getPartner()
   const held = heldIds(partner)
   if (!partner || !HOLDABLE_KINDS.has(ITEMS[id]?.kind) || held.includes(id) || held.length >= heldLimit(partner)) return false
+  // (one Plate at a time)
+  if (ITEMS[id].kind === 'plate' && held.some((h) => ITEMS[h]?.kind === 'plate')) return false
   if (!spendItem(id)) return false
   setPartnerHeld([...held, id])
   return true

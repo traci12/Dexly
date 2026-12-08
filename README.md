@@ -304,6 +304,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   yours: tap **Catch!** (on the map or in the Adventure) and any ball catches it, 100% (no balls?
   Rotom has a spare). Once calmed it never battles you again; on the map the next Noble glows red,
   a calmed one gold, the ones still to come are shadows. Nobles can't be found by scanning.
+- **The Hall of Origin** (`lib/origin.js`): calm the fifth Noble and Rotom spots a new location atop
+  Mount Coronet — the Hall of Origin, a glowing ✦ on the Hisui map. Inside, a frenzied **Arceus at
+  Lv. 100** fights as every one of its forms in a row, no healing: the 17 Plate types (each with
+  Judgment of its type, Recover, Calm Mind and Extreme Speed), then its original Normal form — twice
+  the HP, with Swords Dance — the one you can catch. Lose and you can try again; beat it and it's calm:
+  any ball catches it, 100%. Then Rotom gives you all **17 Plates** (held items, one at a time — only
+  Arceus can use them): holding one, Arceus takes that Plate's type in battle, with its look (the
+  Fire Arceus sprite…) and its Judgment's type. Once caught, you can still enter the Hall to battle
+  it again.
 - **TMs** (`lib/tms.js`, `screens/PC/TmCase.jsx`): the first time you beat a Gym Leader (or Trial
   Captain), you get their TM with the Badge — 74 in all, one per leader (Brock's Rock Tomb, Misty's
   Water Pulse… Grusha's Icicle Crash). TMs never run out: the **TM Case** on your partner's PC page

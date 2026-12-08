@@ -10,7 +10,7 @@ import { savedDexStats } from '../../lib/dexStats.js'
 import { partnerName } from '../../lib/partner.js'
 import { sfxBuy, sfxGift, sfxGrumble } from '../../lib/sfx.js'
 
-const KIND_NOTE = { zcrystal: 'Z-Crystal', mega: 'Mega Stone', held: 'Held item', tera: 'Tera Shard' }
+const KIND_NOTE = { zcrystal: 'Z-Crystal', mega: 'Mega Stone', held: 'Held item', tera: 'Tera Shard', plate: 'Plate' }
 
 /** What your partner holds into battle (up to 6 items), and giving it more from your Bag (PC Box card). */
 export default function HeldItem({ partner }) {
@@ -18,7 +18,11 @@ export default function HeldItem({ partner }) {
   const [open, setOpen] = useState(false)
   const held = heldIds(partner)
   const limit = heldLimit(partner)
-  const holdable = ALL_ITEMS.filter((id) => HOLDABLE_KINDS.has(ITEMS[id].kind) && bag.items[id] && !held.includes(id))
+  // (one Plate at a time: with one held, the others wait in the Bag)
+  const holdsPlate = held.some((id) => ITEMS[id]?.kind === 'plate')
+  const holdable = ALL_ITEMS.filter(
+    (id) => HOLDABLE_KINDS.has(ITEMS[id].kind) && bag.items[id] && !held.includes(id) && !(holdsPlate && ITEMS[id].kind === 'plate'),
+  )
   const name = partnerName(partner)
   const special = isExperimentchu(partner)
 
@@ -26,6 +30,10 @@ export default function HeldItem({ partner }) {
   const note = (id) => {
     const item = ITEMS[id]
     if (!item) return ''
+    if (item.kind === 'plate')
+      return partner.id === 493
+        ? `Arceus becomes ${item.plateType[0].toUpperCase()}${item.plateType.slice(1)} type in battle!`
+        : 'Only Arceus can use a Plate'
     if (item.kind === 'mega') return megaFits(item, partner) ? 'Can Mega Evolve!' : `Not for ${name}`
     if (item.kind === 'tera' && partner.id === TERAPAGOS && item.teraType !== 'stellar')
       return 'Terapagos can only Terastallize with the Stellar Tera Shard'

@@ -693,3 +693,37 @@
     translate: 0 -3px;
   }
 }
+
+/* ---------- the Hall of Origin (Hisui, once the five Nobles are calmed) ---------- */
+.region-pin--origin > span[aria-hidden] {
+  width: 30px;
+  height: 30px;
+  border-color: #6b4a00;
+  background: radial-gradient(circle, #fffbe6 30%, #ffe873 60%, #d9a400);
+  color: #6b4a00;
+  font-size: 17px;
+  box-shadow:
+    0 0 10px #ffe873,
+    0 0 20px rgb(255 232 115 / 0.7);
+}
+
+.region-pin--origin.is-next > span[aria-hidden] {
+  animation: origin-glow 1.6s ease-in-out infinite;
+}
+
+.party-balls.is-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+@keyframes origin-glow {
+  50% {
+    box-shadow:
+      0 0 16px #fff6c4,
+      0 0 34px rgb(255 232 115 / 0.95);
+    scale: 1.12;
+  }
+}

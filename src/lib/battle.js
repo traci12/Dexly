@@ -705,7 +705,7 @@ export function resolveTurn(state, action, random = Math.random) {
     } else {
       battle.foeIndex = index
       foe = battle.foe = next
-      push({ by, kind: 'switch', sendOut: 'wild', info: switchInfo(next), text: `${battle.trainer.name} sent out ${next.species}!` })
+      push({ by, kind: 'switch', sendOut: 'wild', info: switchInfo(next), text: battle.trainer.shiftText ? battle.trainer.shiftText.replace('{name}', next.species) : `${battle.trainer.name} sent out ${next.species}!` })
     }
     // Terapagos's Tera Shift, then abilities that work as it comes in (Intimidate, Pressure…)
     const shifted = shiftIn(next, by, otherOf(next))

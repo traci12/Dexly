@@ -19,6 +19,7 @@ import {
 } from '../../lib/league.js'
 import { TYPE_COLORS } from '../../lib/moveFx.js'
 import { nextNoble, NOBLES, useNobles } from '../../lib/nobles.js'
+import { originOpen } from '../../lib/origin.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import '../../components/League.css'
 import './RegionMap.css'
@@ -438,7 +439,11 @@ export default function RegionMap({
   // Hisui: its Noble Pokémon, one in each wild area, in order (lib/nobles.js)
   const nobles = useNobles()
   const noble = region === 'hisui' ? nextNoble(nobles) : null
-  const [picked, setPicked] = useState(() => gym ?? (data ? 'league' : (noble ?? 'start')))
+  // …and once all five are calmed: the Hall of Origin, atop Mount Coronet (lib/origin.js)
+  const hall = region === 'hisui' && originOpen(nobles)
+  const [picked, setPicked] = useState(
+    () => gym ?? (data ? 'league' : (noble ?? (hall && nobles.origin !== 'caught' ? 'origin' : 'start'))),
+  )
   // where you stand: the last Gym you won (or the start town)
   const lastWon = data ? [...Array(GYM_COUNT).keys()].filter((i) => progress.badges[i]).pop() : undefined
   const here = lastWon === undefined ? map.start : map.gyms[lastWon]
@@ -560,6 +565,33 @@ export default function RegionMap({
             {step === 0 && !progress.gate ? (rematch ? 'Rematch!' : 'Enter!') : 'Next!'}
           </button>
         )}
+      </>
+    )
+  } else if (picked === 'origin' && hall) {
+    const status = nobles.origin ?? null
+    card = (
+      <>
+        <img className="map-card__noble" src={`${SPRITES}/493.png`} alt="" width="58" height="58" />
+        <div className="map-card__text">
+          <b>Hall of Origin</b>
+          <span>✦ Arceus · The Original One</span>
+          <small>
+            {status === 'caught'
+              ? '✓ Caught — it waits here to battle you again (all its forms)'
+              : status === 'calmed'
+                ? 'Calm — waiting for you: any ball catches it!'
+                : 'Frenzied · Lv. 100 · all 18 forms in a row, no healing — its original form last, twice as tough'}
+          </small>
+        </div>
+        <button
+          type="button"
+          className={`map-card__go${status === 'calmed' ? '' : ' is-rematch'}`}
+          onClick={() => onChallenge(status === 'calmed' ? 'catch-noble' : 'origin', 'origin')}
+          disabled={disabled || (resting && status !== 'calmed')}
+          data-sfx="off"
+        >
+          {status === 'calmed' ? 'Catch!' : status === 'caught' ? 'Enter again' : 'Enter!'}
+        </button>
       </>
     )
   } else if (region === 'hisui' && typeof picked === 'number' && NOBLES[picked]) {
@@ -691,6 +723,18 @@ export default function RegionMap({
             {picked === i && <span className="map-pin__name">{name}</span>}
           </button>
         ))}
+        {hall && (
+          <button
+            type="button"
+            className={`region-pin region-pin--origin${nobles.origin === 'caught' ? ' is-won' : ' is-next'}${picked === 'origin' ? ' is-picked' : ''}`}
+            style={pct(146, 78)}
+            onClick={() => setPicked('origin')}
+            aria-label="Hall of Origin: Arceus"
+          >
+            <span aria-hidden="true">✦</span>
+            {picked === 'origin' && <span className="map-pin__name">Hall of Origin</span>}
+          </button>
+        )}
         {map.league && (
           <button
             type="button"
