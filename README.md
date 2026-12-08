@@ -315,6 +315,13 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Arceus can use them): holding one, Arceus takes that Plate's type in battle, with its look (the
   Fire Arceus sprite…) and its Judgment's type. It's one time only: once Arceus is caught, the Hall
   of Origin is quiet.
+- **Legendary trials** (`lib/trials.js`): become Johto's Champion and Rotom spots two new locations on
+  its map — the **Bell Tower** (Ho-Oh) and the **Whirl Islands** (Lugia) — to take on in any order.
+  Each is one battle, no healing: its guardians first (Ho-Oh: Raikou, Entei and Suicune; Lugia:
+  Articuno, Zapdos and Moltres, all Lv. 72), then the legendary in a frenzy at Lv. 75 with twice the
+  HP (Sacred Fire, Brave Bird, Earthquake, Recover / Aeroblast, Psychic, Calm Mind, Recover). Lose and
+  try again; win and it calms down — any ball catches it, 100%. One time only: once caught, that
+  place is quiet. (The guardians can't be caught.)
 - **TMs** (`lib/tms.js`, `screens/PC/TmCase.jsx`): the first time you beat a Gym Leader (or Trial
   Captain), you get their TM with the Badge — 74 in all, one per leader (Brock's Rock Tomb, Misty's
   Water Pulse… Grusha's Icicle Crash). TMs never run out: the **TM Case** on your partner's PC page

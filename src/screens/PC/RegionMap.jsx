@@ -20,6 +20,7 @@ import {
 import { TYPE_COLORS } from '../../lib/moveFx.js'
 import { nextNoble, NOBLES, useNobles } from '../../lib/nobles.js'
 import { originOpen } from '../../lib/origin.js'
+import { TRIALS, trialsIn, trialsOpen } from '../../lib/trials.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import '../../components/League.css'
 import './RegionMap.css'
@@ -441,6 +442,8 @@ export default function RegionMap({
   const noble = region === 'hisui' ? nextNoble(nobles) : null
   // …and once all five are calmed: the Hall of Origin, atop Mount Coronet (lib/origin.js)
   const hall = region === 'hisui' && originOpen(nobles)
+  // a Champion's legendary trials (Johto: Ho-Oh's Bell Tower, Lugia's Whirl Islands — lib/trials.js)
+  const trials = data && trialsOpen(league, region) ? trialsIn(region) : []
   const [picked, setPicked] = useState(
     () => gym ?? (data ? 'league' : (noble ?? (hall && nobles.origin !== 'caught' ? 'origin' : 'start'))),
   )
@@ -569,6 +572,44 @@ export default function RegionMap({
             data-sfx="off"
           >
             {step === 0 && !progress.gate ? (rematch ? 'Rematch!' : 'Enter!') : 'Next!'}
+          </button>
+        )}
+      </>
+    )
+  } else if (trials.includes(picked)) {
+    const trial = TRIALS[picked]
+    const status = nobles[picked] ?? null
+    card = (
+      <>
+        <img
+          className={`map-card__noble${status ? '' : ' is-silhouette'}`}
+          src={`${SPRITES}/${trial.species}.png`}
+          alt=""
+          width="58"
+          height="58"
+        />
+        <div className="map-card__text">
+          <b>{trial.place}</b>
+          <span>
+            ✦ {trial.name} · {trial.title}
+          </span>
+          <small>
+            {status === 'caught'
+              ? `✓ ${trial.name} was caught — the ${trial.place} is quiet now`
+              : status === 'calmed'
+                ? 'Calm — waiting for you: any ball catches it!'
+                : `${trial.guardians.length} guardians (Lv. ${trial.guardLevel}), then ${trial.name} (Lv. ${trial.level}, twice the HP) — no healing`}
+          </small>
+        </div>
+        {status !== 'caught' && (
+          <button
+            type="button"
+            className={`map-card__go${status === 'calmed' ? '' : ' is-rematch'}`}
+            onClick={() => onChallenge(status === 'calmed' ? 'catch-noble' : 'trial', picked)}
+            disabled={disabled || (resting && status !== 'calmed')}
+            data-sfx="off"
+          >
+            {status === 'calmed' ? 'Catch!' : 'Challenge!'}
           </button>
         )}
       </>
@@ -741,6 +782,19 @@ export default function RegionMap({
               <span className="map-pin__ball" aria-hidden="true" />
             )}
             {picked === i && <span className="map-pin__name">{name}</span>}
+          </button>
+        ))}
+        {trials.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={`region-pin region-pin--origin${nobles[id] === 'caught' ? ' is-won' : ' is-next'}${picked === id ? ' is-picked' : ''}${edge(TRIALS[id].at[0])}`}
+            style={pct(...TRIALS[id].at)}
+            onClick={() => setPicked(id)}
+            aria-label={`${TRIALS[id].place}: ${TRIALS[id].name}`}
+          >
+            <span aria-hidden="true">✦</span>
+            {picked === id && <span className="map-pin__name">{TRIALS[id].place}</span>}
           </button>
         ))}
         {hall && (

@@ -33,7 +33,7 @@ export default function VersusScene({ trainerName, partnerArt, partnerFallback, 
             <b>{leader.name}</b>
           </div>
           {leader.art && (
-            <div className="versus__leader">
+            <div className={`versus__leader${leader.pokemon ? ' is-pokemon' : ''}`}>
               <img src={leader.art} alt="" />
             </div>
           )}

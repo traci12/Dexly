@@ -49,6 +49,7 @@ import {
   plateTypeOf,
   withJudgment,
 } from '../../lib/origin.js'
+import { makeTrial, makeTrialWild, TRIAL_FINAL_HP, TRIAL_PRIZE, TRIALS, trialsIn, trialsOpen } from '../../lib/trials.js'
 import { recordLeaderWin } from '../../lib/leaderDex.js'
 import { leaderLine } from '../../lib/leaderQuotes.js'
 import VersusScene from '../../components/VersusScene.jsx'
@@ -473,8 +474,15 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const [versus, setVersus] = useState(null) // the VS scene before a League battle: { key, leader }
   const nobles = useNobles() // Hisui's Noble Pokémon: calmed / caught
   // a calmed Noble (or Arceus) waiting to be caught
-  const calmedNoble =
-    nobles.origin === 'calmed' ? 'origin' : NOBLES.findIndex((_, i) => nobles[i] === 'calmed')
+  // (here: Hisui's Nobles and Arceus; a legendary trial in its own region)
+  const calmedTrial = trialsIn(region).find((id) => nobles[id] === 'calmed') ?? null
+  const calmedNoble = calmedTrial
+    ? calmedTrial
+    : region !== 'hisui'
+      ? -1
+      : nobles.origin === 'calmed'
+        ? 'origin'
+        : NOBLES.findIndex((_, i) => nobles[i] === 'calmed')
   const [hallFx, setHallFx] = useState(null) // you're the Champion: the Hall of Fame scene { region, team, ribbon, beat }
   const [nearby, setNearby] = useState([])
   const [partyOpen, setPartyOpen] = useState(false)
@@ -867,6 +875,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     // a Gym Leader, the Elite Four, the Champion: their own battle theme from here
     if (t.league) setLeagueMusic(t.league.region, t.league.kind === 'gate' ? 'elite' : t.league.kind)
     if (t.origin) setLeagueMusic('hisui', 'champion')
+    if (t.trial) setLeagueMusic(TRIALS[t.trial].region, 'champion')
     sfxEncounter('pseudo')
     buzzPhone([50, 40, 50])
     // a Gym Leader, the Elite Four, a Champion: what they say to you, first
@@ -895,6 +904,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     if (kind === 'noble') return meetNoble(index)
     if (kind === 'catch-noble') return meetCalmNoble(index)
     if (kind === 'origin') return meetArceus()
+    if (kind === 'trial') return meetTrial(index)
     // once you're the region's Champion, they all battle you again at full strength — a rematch
     // run: the 8 Gyms in order, then the League
     const rematch = rematchOn(league, region)
@@ -914,7 +924,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     const t = makeLeader({ region, kind, index, items, dexStats, starter: starterType(), rematch, defense })
     if (t) meetTrainer(t)
   }
-  const prizeOf = (t) => (t.origin ? ORIGIN_PRIZE : t.league ? leaguePrize(t) : trainerPrize(t))
+  const prizeOf = (t) => (t.origin ? ORIGIN_PRIZE : t.trial ? TRIAL_PRIZE : t.league ? leaguePrize(t) : trainerPrize(t))
 
   // ---------- Hisui's Noble Pokémon (lib/nobles.js) ----------
 
@@ -948,9 +958,26 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     )
   }
 
-  // A calmed Noble (or Arceus) waits for you: throw any ball — it always works
+  // A legendary trial (Johto, once you're Champion: Ho-Oh, Lugia — lib/trials.js): its guardians, then it
+  const meetTrial = (id) => {
+    const trial = TRIALS[id]
+    if (!trial || !trialsOpen(league, trial.region) || nobles[id]) return
+    const t = makeTrial(id, dexStats)
+    buzzPhone([120, 80, 120, 80, 400])
+    meetTrainer(
+      t,
+      `Bzzt?! ${trial.intro} ${t.team.length} Pokémon in a row — Lv. ${trial.guardLevel} guardians, then ${trial.name} at Lv. ${trial.level}, twice as tough — no healing! KZZZT!`,
+    )
+  }
+
+  // A calmed Noble (or Arceus, or a trial's legendary) waits for you: throw any ball — it always works
   const meetCalmNoble = (index) => {
-    const noble = index === 'origin' ? makeArceusWild(items, dexStats) : makeNoble(index, items, dexStats)
+    const noble =
+      index === 'origin'
+        ? makeArceusWild(items, dexStats)
+        : TRIALS[index]
+          ? makeTrialWild(index, items, dexStats)
+          : makeNoble(index, items, dexStats)
     if (!noble || nobles[index] !== 'calmed') return
     setTrainer(null)
     setNearby([])
@@ -1004,7 +1031,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         say(
           `Gotcha! ARCEUS was caught! It's been sent to your PC Box. …Bzzt! And Rotom found all ${PLATES.length} of its Plates! Give Arceus one to hold — in battle it takes that Plate's type. KZZZT!`,
         )
-      } else say(`Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
+      } else if (TRIALS[noble.noble]) say(`Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
+      else say(`Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
     }, 3200)
   }
 
@@ -1081,9 +1109,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setActing(true)
     setPartyOpen(false)
     // a Gym Leader, the Elite Four, a Champion: the VS scene first (while everything loads)
-    const intro = t.league || t.origin ? new Promise((done) => later(done, VERSUS_LENGTH)) : null
-    if (t.league || t.origin) {
-      setVersus({ key: roll(), defending: Boolean(t.league?.defense), leader: { art: t.art, title: t.title, name: t.league?.who ?? t.name } })
+    const intro = t.league || t.origin || t.trial ? new Promise((done) => later(done, VERSUS_LENGTH)) : null
+    if (t.league || t.origin || t.trial) {
+      setVersus({ key: roll(), defending: Boolean(t.league?.defense), leader: { art: t.art, title: t.title, name: t.league?.who ?? t.name, pokemon: Boolean(t.origin || t.trial) } })
       sfxVersus()
       buzzPhone([30, 40, 30, 400, 150])
       later(() => setVersus(null), VERSUS_LENGTH)
@@ -1104,9 +1132,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     const leagueRun = t.league && t.league.kind !== 'gym'
     const start = leagueRun ? carryOver(created, progressOf(league, t.league.region).team) : created
     // Arceus's original form (the last one): twice as tough
-    if (t.origin) {
+    // (a trial's legendary, last: twice the HP too)
+    if (t.origin || t.trial) {
       const last = start.foeParty[start.foeParty.length - 1]
-      last.maxHp *= ORIGIN_FINAL_HP
+      last.maxHp *= t.origin ? ORIGIN_FINAL_HP : TRIAL_FINAL_HP
       last.hp = last.maxHp
     }
     const lead = specs[start.myIndex]
@@ -1178,7 +1207,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       const leagueRun = t.league && t.league.kind !== 'gym'
       const partnerDown = !leagueRun && final?.myParty?.some((f) => f.display?.uid === partner.uid && f.hp <= 0)
       const rest = partnerDown ? ` ${name} fainted, though — Chansey will take care of it: rest for ${clock(startRest())}.` : ''
-      const leagueLine = t.league ? leagueWin(t, final) : t.origin ? originWin() : ''
+      const leagueLine = t.league ? leagueWin(t, final) : t.origin ? originWin() : t.trial ? trialWin(t.trial) : ''
       const quote = t.league ? leaderLine(t.league.who, 'lose', t.league.defense ? 'defense' : t.league.kind) : null
       say(
         `${trainerName} defeated ${t.name}! ${quote ? `${t.league.who}: ${quote} ` : ''}You got ${formatMoney(prize)} for winning!${leagueLine}${rest} KZZZT!`,
@@ -1209,6 +1238,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       say(`${t.name} won… all your Pokémon are out of the fight. Chansey will take care of them — rest for ${clock(seconds)}.${over} Zzt.`)
     }
     setTrainer(null)
+  }
+
+  // A trial's legendary beaten: it calms down — catch it (any ball)
+  const trialWin = (id) => {
+    calmNoble(id)
+    return ` ${TRIALS[id].name} has calmed down… it's looking at you. Tap "Catch ${TRIALS[id].name}!" — any ball will do!`
   }
 
   // Arceus beaten in the Hall of Origin: it calms down in its original form — catch it (any ball)
@@ -1297,6 +1332,16 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     if (given) bumpStat('ribbons', given)
     // the Hall of Fame scene, once the win's sunk in
     later(() => setHallFx({ region: where, team, beat, defense: defended, ribbon: given ? ribbon : null }), 1800)
+    // the first time: new places open up (Johto: the Bell Tower and the Whirl Islands)
+    const places = trialsIn(where).map((id) => TRIALS[id])
+    if (first && places.length)
+      later(() => {
+        buzzPhone([60, 40, 60, 40, 300])
+        sfxEncounter('legendary')
+        say(
+          `Bzzt?! Rotom's picking up something powerful… ${places.length} new locations have been spotted: ${places.map((p) => `the ${p.place} (${p.name})`).join(' and ')}! They're on your ${regionById(where).name} map now — take them on in any order. KZZZT!`,
+        )
+      }, 9000)
     return first
       ? ` You're the Champion! Your team enters the Hall of Fame${ribbon ? ` and gets the ${ribbon.name}` : ''}! Next run, the Gyms and Elite Four again — then the former Champion comes to challenge YOU! Zzt!`
       : defended
@@ -2116,7 +2161,13 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 )}
                 {wild.noble !== undefined ? (
                   <span className="field__rare is-noble">
-                    {wild.noble === 'origin' ? '✦ The Original One · calm' : wild.calmed ? '♛ Noble · calm' : '♛ Noble · frenzied'}
+                    {wild.noble === 'origin'
+                      ? '✦ The Original One · calm'
+                      : TRIALS[wild.noble]
+                        ? `✦ ${TRIALS[wild.noble].title} · calm`
+                        : wild.calmed
+                          ? '♛ Noble · calm'
+                          : '♛ Noble · frenzied'}
                   </span>
                 ) : (
                   wild.rarity !== 'normal' && <span className="field__rare">{wild.rarity === 'legendary' ? '★ Legendary' : '★ Rare'}</span>
@@ -2665,10 +2716,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             </>
           ) : (
             <>
-            {region === 'hisui' && calmedNoble !== -1 && !busy && ready && (
+            {calmedNoble !== -1 && !busy && ready && (
               <button type="button" className="adventure__go is-noble" onClick={() => meetCalmNoble(calmedNoble)} data-sfx="off">
                 {calmedNoble === 'origin'
                   ? '✦ Catch Arceus!'
+                  : TRIALS[calmedNoble]
+                    ? `✦ Catch ${TRIALS[calmedNoble].name}!`
                   : `♛ Catch ${makeNoble(calmedNoble, items, dexStats)?.name ?? NOBLES[calmedNoble].name}!`}
               </button>
             )}

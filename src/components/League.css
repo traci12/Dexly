@@ -740,3 +740,14 @@
 .map-card__noble.is-silhouette {
   filter: brightness(0) opacity(0.8);
 }
+
+/* a legendary's artwork (Arceus, Ho-Oh, Lugia): the whole Pokémon, fitted to the band */
+.versus__leader.is-pokemon {
+  width: 46%;
+}
+
+.versus__leader.is-pokemon img {
+  top: -4%;
+  width: 100%;
+  height: 112%;
+}
