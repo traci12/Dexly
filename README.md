@@ -364,9 +364,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Evolve with the Zygardite (`megaFits` in `lib/held.js`).
 - **Sinnoh's Hall of Origin** (`dialga` / `palkia` in `lib/trials.js`): once you've caught Arceus in
   Hisui, Rotom brings news the next time you're in Sinnoh — an excavation atop **Mount Coronet** has
-  uncovered a second Hall of Origin. Inside, **Dialga** in its **Origin Forme** (Lv. 80, twice the HP)
-  comes first; beat it and any ball catches it, 100%. Then the space twists and **Palkia** appears in
-  its Origin Forme, same deal. Once Palkia is caught, **Shaymin** comes out from behind the pillars
+  uncovered a second Hall of Origin. Inside, **Dialga** waits in its **Origin Forme** (Lv. 100). Beat
+  that and its light fades — Dialga goes back to its usual form and fights on (Lv. 100, twice the HP,
+  no healing in between). Beat that too and any ball catches it, 100% (you catch its usual form). Then
+  the space twists and **Palkia** appears, same deal: its Origin Forme, then its usual form. Once Palkia is caught, **Shaymin** comes out from behind the pillars
   and joins you holding a **Gracidea**, and Rotom hands you the **Adamant Crystal** and **Lustrous
   Globe** the two dropped. These form items (`FORM_ITEMS` in `screens/PC/Adventure.jsx`) change the
   holder at the start of each battle: Dialga and Palkia into their Origin Formes, Shaymin into its

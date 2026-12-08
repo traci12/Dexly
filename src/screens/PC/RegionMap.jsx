@@ -618,6 +618,8 @@ export default function RegionMap({
                 ? 'Calm — waiting for you: any ball catches it!'
                 : trial.shatter
                   ? `Out of control · Lv. ${trial.level} · break its armor, then calm Mewtwo (twice the HP) — only a Master Ball can catch it`
+                  : trial.originForme
+                    ? `Lv. ${trial.level} · its Origin Forme, then its usual form (twice the HP) — no healing; then any ball catches it`
                   : trial.reward === 'zygarde'
                     ? `Its 10%, 50% and Complete Formes in a row (Lv. ${trial.guardLevel}–${trial.level}, Mega Evolves) — no healing`
                     : trial.guardians.length

@@ -1693,6 +1693,21 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         later(() => cry(info.id, info.speciesId), 1100)
         later(() => setArmorFx(null), 2100)
         return
+      } else if (fight?.trainer?.trial && wild?.speciesId === info.speciesId) {
+        // a legendary changing form mid-battle (Dialga and Palkia leaving their Origin Formes,
+        // Zygarde gathering its Cells): a flash of light, no Poké Ball
+        sfxShiny()
+        buzzPhone([40, 30, 120])
+        setStatFx({ on: 'wild', up: true })
+        later(() => {
+          setWild(info)
+          setWildLook(info.megaId ?? null)
+          setWildGiant(false)
+          setWildTera(info.terastal ?? null)
+        }, 350)
+        later(() => cry(info.megaId ?? info.id, info.speciesId), 700)
+        later(() => setStatFx(null), 1400)
+        return
       } else {
         setWild(info)
         setWildLook(info.megaId ?? null)

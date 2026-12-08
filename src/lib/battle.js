@@ -142,8 +142,12 @@ export function createBattle({ partner, wild, chart, mods = {}, team = null, tra
   // a Trainer battle: your team (partner first, with its bond's mods) against the Trainer's
   if (trainer) {
     const myParty = team.map((spec, i) => fighter(i === 0 ? { ...spec, speed: mods.speed ?? 1, crit: mods.crit ?? 0.04 } : spec))
+    // (a legendary's trial or Arceus's Hall of Origin: no Trainer — "the wild Dialga", not "Dialga’s Dialga")
+    const wildFoes = Boolean(trainer.trial || trainer.origin)
     const foeParty = trainer.team.map((spec) =>
-      fighter({ ...spec, species: spec.name, name: `${trainer.name}’s ${spec.name}`, lower: `${trainer.name}’s ${spec.name}` }),
+      wildFoes
+        ? fighter({ ...spec, species: spec.name, name: `The wild ${spec.name}`, lower: `the wild ${spec.name}` })
+        : fighter({ ...spec, species: spec.name, name: `${trainer.name}’s ${spec.name}`, lower: `${trainer.name}’s ${spec.name}` }),
     )
     return {
       me: myParty[0],
@@ -152,7 +156,8 @@ export function createBattle({ partner, wild, chart, mods = {}, team = null, tra
       foeParty,
       myIndex: 0,
       foeIndex: 0,
-      trainer: { name: trainer.name, title: trainer.title },
+      // (shiftText / shiftTexts: a legendary's trial — what's said as its next form comes in)
+      trainer: { name: trainer.name, title: trainer.title, shiftText: trainer.shiftText ?? null, shiftTexts: trainer.shiftTexts ?? null },
       used: { partner: {}, wild: {} }, // each side Mega Evolves, Gigantamaxes, uses a Z-Move and Terastallizes once
       chart,
       disobey: mods.disobey ?? 0,
