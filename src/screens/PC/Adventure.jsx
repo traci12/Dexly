@@ -94,7 +94,7 @@ import {
   startRest,
   starterType,
 } from '../../lib/partner.js'
-import { artworkUrl, SPRITES } from '../../lib/pokeapi.js'
+import { artworkUrl, SPRITES, battleSprite } from '../../lib/pokeapi.js'
 import { readPref, writePref } from '../../lib/prefs.js'
 import {
   sfxBattleStart,
@@ -156,8 +156,8 @@ import { STATUS_LABEL } from '../../lib/conditions.js'
 import ZMoveEffect from '../../components/ZMoveEffect.jsx'
 import RegionScene from './RegionScene.jsx'
 
-const front = (id, shiny = false) => `${SPRITES}/other/showdown/${shiny ? 'shiny/' : ''}${id}.gif`
-const back = (id, shiny = false) => `${SPRITES}/other/showdown/back/${shiny ? 'shiny/' : ''}${id}.gif`
+const front = (id, shiny = false) => battleSprite(id, { shiny })
+const back = (id, shiny = false) => battleSprite(id, { shiny, back: true })
 // how rare shiny wild Pokémon are
 const SHINY_ODDS = 1 / 256
 
@@ -196,6 +196,10 @@ function spriteHeight(heights, id, near) {
 // Gigantamaxed: huge (cut off at the field's edges, like in the games)
 const GIANT_STYLE = { height: '250px', width: 'auto', scale: 1 }
 const sizeStyle = (height) => (height ? { height: `${height}px`, width: 'auto', scale: 1 } : undefined)
+// a still pixel sprite (no animated one: Terapagos, Ogerpon, the Iron Paradoxes…) is drawn in its
+// own 96 px box, already to scale with the others — so the box gets one fixed size (yours, nearer,
+// bigger) instead of the size by height that fits a tightly cropped animated sprite
+const stillSize = (height, still, near = false) => (still ? (near ? 170 : 130) : height)
 
 // a Z-Move strikes this long after it starts (its sound and animation build up first)
 const Z_STRIKE = 1100
@@ -2211,7 +2215,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               className={`field__wild${wildGiant ? ' is-giant-foe' : ''}${wildTera ? ' is-tera-foe' : ''}${fight && cond.wild === 'frz' ? ' is-frozen' : ''}${still.wild ? ' is-still' : ''}${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
               src={front(wildLook ?? wild.shape, wild.shiny)}
               onLoad={onSprite('wild')}
-              style={{ ...sizeStyle(spriteHeight(heights, wild.item.id, false)), ...(wildTera ? { '--tera-glow': typeStyle(wildTera === 'stellar' ? 'fairy' : wildTera).background } : {}) }}
+              style={{ ...sizeStyle(stillSize(spriteHeight(heights, wild.item.id, false), still.wild)), ...(wildTera ? { '--tera-glow': typeStyle(wildTera === 'stellar' ? 'fairy' : wildTera).background } : {}) }}
               alt={wild.name}
               crossOrigin="anonymous"
               onError={(event) => {
@@ -2233,7 +2237,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             className={`field__partner${cond.partner === 'frz' ? ' is-frozen' : ''}${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${sendOut ? ' is-sending' : ''}${myShiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(megaLook ?? shown?.id ?? (fight ? battleLook : look), myShiny)}
             onLoad={onSprite('partner')}
-            style={giant ? GIANT_STYLE : sizeStyle(spriteHeight(heights, shown?.speciesId ?? partner.id, true))}
+            style={giant ? GIANT_STYLE : sizeStyle(stillSize(spriteHeight(heights, shown?.speciesId ?? partner.id, true), still.partner, true))}
             alt={shown?.name ?? name}
             crossOrigin="anonymous"
             onError={(event) => {

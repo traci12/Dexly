@@ -751,3 +751,9 @@
   width: 100%;
   height: 112%;
 }
+
+/* a still pixel sprite in battle (no animated one in PokéAPI): crisp when scaled up */
+.field__partner.is-still,
+.field__wild.is-still {
+  image-rendering: pixelated;
+}

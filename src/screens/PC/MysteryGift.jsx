@@ -7,7 +7,7 @@ import { buzzPhone } from '../../lib/buzz.js'
 import { playPokemonCry } from '../../lib/cry.js'
 import { heldIds } from '../../lib/held.js'
 import { fetchGifts, findCodeGift, isReceived, receivedGifts, receiveGift, refreshReceived } from '../../lib/mysteryGift.js'
-import { SPRITES } from '../../lib/pokeapi.js'
+import { SPRITES, battleSprite } from '../../lib/pokeapi.js'
 import { sfxCaught, sfxGrumble, sfxRadar } from '../../lib/sfx.js'
 
 const art = (id, shiny) => `${SPRITES}/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`
@@ -22,7 +22,7 @@ const fromId = (id) =>
     .filter((w) => !/^\d+$/.test(w))
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join(' ')
-const gifSprite = (p) => `${SPRITES}/other/showdown/${p.shiny ? 'shiny/' : ''}${p.form ?? p.id}.gif`
+const gifSprite = (p) => battleSprite(p.form ?? p.id, { shiny: p.shiny })
 
 /** Mystery Gift (PC tab): connect via the internet and receive special gifts. */
 export default function MysteryGift() {

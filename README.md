@@ -336,6 +336,13 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Silhouettes until beaten**: on a region map, a Gym Leader you haven't beaten yet is a silhouette
   on their card — so is a Noble (the next one a silhouette with a red frenzy glow) and Arceus in the
   Hall of Origin; once you've beaten (calmed) them they show in full color.
+- **Pokémon without animated sprites** (`NO_ANIMATED` / `battleSprite` in `lib/pokeapi.js`): PokéAPI has
+  no animated Showdown sprites (front or back) for Iron Treads, Iron Bundle, Iron Hands, Iron
+  Jugulis, Iron Moth, Iron Thorns, Iron Valiant, Miraidon, Iron Leaves, Ogerpon, Iron Boulder, Iron
+  Crown, Terapagos, Pecharunt and some of their forms (Ogerpon's masks, Terapagos's Terastal and
+  Stellar forms, Koraidon's and Miraidon's build modes). They use their still pixel sprites instead
+  — front, back and shiny all exist — in battle, the DexNav, the PC, Mystery Gifts and the Hall of
+  Fame, drawn crisp at a fixed size in battle so they keep to scale.
 - **Types in battle**: every Pokémon's types show under its name in the battle boxes — yours (partner
   or team) and the wild Pokémon's or Trainer's, Gym Leader's, Elite Four's, Champion's — and they
   change with it: a Mega Evolution's new types, a Terastallized Pokémon's Tera type (Stellar in a

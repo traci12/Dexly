@@ -4,12 +4,12 @@ import { createPortal } from 'react-dom'
 import RibbonIcon from './RibbonIcon.jsx'
 import { REGIONS } from '../lib/adventure.js'
 import { LEAGUES, progressOf } from '../lib/league.js'
-import { SPRITES } from '../lib/pokeapi.js'
+import { SPRITES, battleSprite } from '../lib/pokeapi.js'
 import { sfxHallOfFame } from '../lib/sfx.js'
 import './HallOfFame.css'
 
 const still = (p) => `${SPRITES}/${p.shiny ? 'shiny/' : ''}${p.id}.png`
-const moving = (p) => `${SPRITES}/other/showdown/${p.shiny ? 'shiny/' : ''}${p.id}.gif`
+const moving = (p) => battleSprite(p.id, { shiny: p.shiny })
 const regionName = (id) => REGIONS.find((r) => r.id === id)?.name ?? id
 const day = (iso) =>
   iso

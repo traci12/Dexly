@@ -8,6 +8,31 @@ export const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master
 export const spriteUrl = (id) => `${SPRITES}/${id}.png`
 export const artworkUrl = (id) => `${SPRITES}/other/official-artwork/${id}.png`
 
+// PokéAPI has no animated (Showdown) sprites — front or back — for these: Iron Treads, Iron Bundle,
+// Iron Hands, Iron Jugulis, Iron Moth, Iron Thorns, Iron Valiant, Miraidon, Iron Leaves, Ogerpon,
+// Iron Boulder, Iron Crown, Terapagos, Pecharunt, and some of their forms (Ogerpon's masks,
+// Terapagos's Terastal and Stellar forms, Koraidon's and Miraidon's build modes…). They use their
+// still pixel sprites instead (front, back and shiny all exist), so nothing shows up blank.
+export const NO_ANIMATED = new Set([
+  990, 991, 992, 993, 994, 995, 1006, 1008, 1010, 1017, 1022, 1023, 1024, 1025, 10257, 10264, 10265, 10266, 10267,
+  10268, 10269, 10270, 10271, 10273, 10274, 10275, 10276, 10277,
+])
+// (Koraidon's and Miraidon's build modes have no pixel sprite at all: their base form's)
+const STILL_FALLBACK = { 10264: 1007, 10265: 1007, 10266: 1007, 10267: 1007, 10268: 1008, 10269: 1008, 10270: 1008, 10271: 1008 }
+
+/**
+ * A battle-style sprite of Pokémon `id` (a species or form id, or a style like '493-fire'): its
+ * animated Showdown GIF (`back`: from behind) — or, where PokéAPI has none, its still pixel sprite.
+ */
+export function battleSprite(id, { shiny = false, back = false } = {}) {
+  const shine = shiny ? 'shiny/' : ''
+  if (NO_ANIMATED.has(Number(id))) {
+    const still = STILL_FALLBACK[id] ?? id
+    return `${SPRITES}/${back ? 'back/' : ''}${shine}${still}.png`
+  }
+  return `${SPRITES}/other/showdown/${back ? 'back/' : ''}${shine}${id}.gif`
+}
+
 /**
  * Picture candidates for the current display options. Each still image gets its variants, tried
  * in order of preference:
@@ -28,7 +53,7 @@ export function imageVariants(candidates, fallbackFrom = null, { animated = fals
     const p = parse(url)
     if (!p) return gif || shine ? null : url
     const shinyPart = shine ? 'shiny/' : ''
-    if (gif) return `${SPRITES}/other/showdown/${shinyPart}${p.file}.gif`
+    if (gif) return NO_ANIMATED.has(Number(p.file)) ? null : `${SPRITES}/other/showdown/${shinyPart}${p.file}.gif`
     return `${SPRITES}/other/${p.kind}/${shinyPart}${p.file}.png`
   }
   const layers = [

@@ -1,5 +1,5 @@
 import TrainerSprite from '../../components/TrainerSprite.jsx'
-import { SPRITES } from '../../lib/pokeapi.js'
+import { SPRITES, battleSprite } from '../../lib/pokeapi.js'
 
 // Scanning, like the DexNav (Omega Ruby / Alpha Sapphire): the field becomes a top-down map of
 // the region — its battle scene's landmarks seen from above (Kanto's red-roofed town and cave,
@@ -8,7 +8,7 @@ import { SPRITES } from '../../lib/pokeapi.js'
 // region's Pokémon wandering around. A magnifying glass with a red reticle searches across the map and locks onto the one
 // you'll meet (or onto empty grass when nothing's there). Covers the whole field, on top.
 
-const gif = (id) => `${SPRITES}/other/showdown/${id}.gif`
+const gif = (id) => battleSprite(id)
 const png = (id) => `${SPRITES}/${id}.png`
 
 // each region's colours: [grass, tall grass, tall grass dark, water]

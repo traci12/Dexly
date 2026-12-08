@@ -46,13 +46,13 @@ import {
   switchPartner,
   visitAction,
 } from '../../lib/partner.js'
-import { artworkUrl, SPRITES } from '../../lib/pokeapi.js'
+import { artworkUrl, SPRITES, battleSprite } from '../../lib/pokeapi.js'
 import { sfxFlash, sfxGrumble, sfxStart, sfxZap } from '../../lib/sfx.js'
 import { typeStyle } from '../../lib/types.js'
 import '../Dex/Dex.css'
 import './PartnerPC.css'
 
-const gif = (id, shiny = false) => `${SPRITES}/other/showdown/${shiny ? 'shiny/' : ''}${id}.gif`
+const gif = (id, shiny = false) => battleSprite(id, { shiny })
 const still = (id, shiny = false) => `${SPRITES}/${shiny ? 'shiny/' : ''}${id}.png`
 
 /** The PC: choose a partner (first time), then visit it in your PC box (Team and Gifts are its other tabs). */
