@@ -50,7 +50,7 @@ import {
   withJudgment,
 } from '../../lib/origin.js'
 import { isRoamKey, makeRoamer, ROAM_CHANCE, ROAM_HP, ROAMERS, roamersIn } from '../../lib/roamers.js'
-import { makeTrial, makeTrialWild, TRIAL_FINAL_HP, TRIAL_PRIZE, TRIALS, trialsIn, trialsOpen } from '../../lib/trials.js'
+import { makeTrial, makeTrialWild, TRIAL_FINAL_HP, TRIAL_PRIZE, TRIALS, trialOpen, trialsAfter, trialsIn } from '../../lib/trials.js'
 import { recordLeaderWin } from '../../lib/leaderDex.js'
 import { leaderLine } from '../../lib/leaderQuotes.js'
 import VersusScene from '../../components/VersusScene.jsx'
@@ -63,7 +63,7 @@ import { ableIn, battleExp, carryOver, createBattle, effectiveness, enterBattle,
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
-import { heldIds, isExperimentchu, megaFits, OGERPON, zFits, zMatches, zMoveFor } from '../../lib/held.js'
+import { heldIds, isExperimentchu, megaFits, OGERPON, ZYGARDE, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
 import { abilityAt, abilityList, abilityName, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
@@ -329,6 +329,7 @@ function StatusBadge({ status }) {
 const artwork = (id, shiny = false) => `${SPRITES}/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`
 const STYLE_CUT_IN = 1700
 const VERSUS_LENGTH = 2600 // the VS scene before a League battle
+const CELL_CHANCE = 0.25 // a scan in Kalos finds Zygarde Cells this often
 // how long an ability's pop-up shows
 const ABILITY_POPUP = 1500
 
@@ -657,6 +658,18 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setBattleMusic(region)
   }, [region])
   useEffect(() => () => setBattleMusic(null), [])
+  // Alola, once Zygarde has joined you: Rotom tells you about the Reassembly Unit (once)
+  useEffect(() => {
+    if (region !== 'alola' || nobles.zygarde !== 'caught' || readPref('reassemblyNews', false)) return
+    writePref('reassemblyNews', true)
+    const timer = setTimeout(() => {
+      buzzPhone([60, 40, 60])
+      say(
+        `Bzzt! Rotom found a new place in Alola — the Zygarde REASSEMBLY UNIT! Bring Zygarde Cells from Kalos: 50 Cells change your Zygarde to its 50% Forme, 100 Cells give it Power Construct — so it can Mega Evolve! It's on your Alola map. Zzt!`,
+      )
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [region, nobles.zygarde])
 
   const narration = useTypewriter(
     line.text ||
@@ -804,6 +817,11 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     // pseudo-legendaries only turn up once you've become this region's Champion (Hisui: once all
     // five Nobles are calmed)
     const pseudoOpen = region === 'hisui' ? originOpen(nobles) : Boolean(progressOf(league, region).champion)
+    // Kalos: now and then your partner picks up Zygarde Cells (1–3) — for the Reassembly Unit in Alola
+    if (region === 'kalos' && roll() < CELL_CHANCE) {
+      const cells = 1 + Math.floor(roll() * 3)
+      later(() => receive({ items: { 'zygarde-cell': cells } }, name, 'find'), 2600)
+    }
     // a roaming legendary (Kanto's birds, Johto's beasts — once you've caught Lugia / Ho-Oh), now and then
     const roaming = roamersIn(region, nobles).filter((id) => !nobles[`roam-${id}`])
     const found =
@@ -1010,7 +1028,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // A legendary trial (Johto, once you're Champion: Ho-Oh, Lugia — lib/trials.js): its guardians, then it
   const meetTrial = (id) => {
     const trial = TRIALS[id]
-    if (!trial || !trialsOpen(league, trial.region) || nobles[id]) return
+    if (!trial || !trialOpen(id, league, nobles) || nobles[id]) return
     const t = makeTrial(id, dexStats)
     buzzPhone([120, 80, 120, 80, 400])
     meetTrainer(
@@ -1088,7 +1106,17 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         say(
           `Gotcha! ARCEUS was caught! It's been sent to your PC Box. …Bzzt! And Rotom found all ${PLATES.length} of its Plates! Give Arceus one to hold — in battle it takes that Plate's type. KZZZT!`,
         )
-      } else if (TRIALS[noble.noble] || isRoamKey(noble.noble)) say(`Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
+      } else if (TRIALS[noble.noble] || isRoamKey(noble.noble)) {
+        say(`Gotcha! ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
+        // a trial that opens with this catch (Kalos: Xerneas after Yveltal, Lumiose after both)
+        const next = TRIALS[noble.noble] ? trialsAfter(noble.noble, nobles) : []
+        if (next.length)
+          later(() => {
+            buzzPhone([60, 40, 60, 40, 300])
+            sfxEncounter('legendary')
+            say(TRIALS[next[0]].announce)
+          }, 4500)
+      }
       else say(`Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
     }, 3200)
   }
@@ -1141,7 +1169,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       : await within(movesAt(m.shape, m.level).catch(() => null), 4000)
     const held = m.held.map((id) => ({ id, ...ITEMS[id] })).filter((i) => i.name)
     const has = (effect) => held.some((i) => i.effect === effect)
-    const p = { id: m.speciesId, form: m.form, species: m.name, abilitySlot: m.abilitySlot }
+    const p = { id: m.speciesId, form: m.form, species: m.name, abilitySlot: m.abilitySlot, ability: m.ability ?? null }
     return {
       name: m.name,
       level: m.level,
@@ -1154,7 +1182,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       tera: teraOf(p, held.find((i) => i.kind === 'tera') ?? null, dexStats),
       mastery: has('seed-of-mastery') && masteryFits(dexStats, p),
       shift: shiftOf(p, dexStats),
-      ability: abilityAt(abilityList(dexStats, m.speciesId, m.form), m.abilitySlot ?? 1)?.name ?? null,
+      ability: m.ability ?? abilityAt(abilityList(dexStats, m.speciesId, m.form), m.abilitySlot ?? 1)?.name ?? null,
       display: { ...m, item: { id: m.speciesId }, rarity: 'normal', shiny: false, held: m.held, ball: trainerBall },
     }
   }
@@ -1299,8 +1327,17 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   // A trial's legendary beaten: it calms down — catch it (any ball)
   const trialWin = (id) => {
-    calmNoble(id)
     const t = TRIALS[id]
+    if (t.reward === 'zygarde') {
+      // Zygarde can't be caught — its 10% Forme chooses to join you, with its Mega Stone
+      catchNoble(id)
+      addCaught({ id: ZYGARDE, form: 10181, species: 'Zygarde', level: 50, moves: [], ability: 'aura-break', ball: 'poke-ball', reward: true })
+      receive({ items: { zygardite: 1 } }, 'Zygarde', 'gift')
+      bumpStat('catches')
+      later(sfxShiny, 1200)
+      return ` The Cells scatter… Zygarde can't be caught — but Bzzt! Its 10% Forme has decided to join you! It hopped into a Poké Ball and went to your PC Box (ability: Aura Break). And it gave you its Mega Stone — the ZYGARDITE! (Aura Break can't Mega Evolve… Zygarde Cells might help. Collect them in Kalos!)`
+    }
+    calmNoble(id)
     if (t.masterOnly) {
       // only a Master Ball can hold it: Rotom has one
       receive({ items: { 'master-ball': 1 } }, 'Rotom', 'gift')
@@ -1396,7 +1433,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     // the Hall of Fame scene, once the win's sunk in
     later(() => setHallFx({ region: where, team, beat, defense: defended, ribbon: given ? ribbon : null }), 1800)
     // the first time: new places open up (Johto: the Bell Tower and the Whirl Islands)
-    const places = trialsIn(where).map((id) => TRIALS[id])
+    const places = trialsIn(where)
+      .filter((id) => !TRIALS[id].after) // (the ones that open later are announced then)
+      .map((id) => TRIALS[id])
     if (first && places.length)
       later(() => {
         buzzPhone([60, 40, 60, 40, 300])

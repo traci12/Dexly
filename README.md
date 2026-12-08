@@ -341,6 +341,21 @@ search by name or number and filter by generation. Each Pokémon's page has:
   sixteenth bass, kick on every beat with fills and crashes; a soaring B section where the choir
   holds every chord; a bridge where the choir chants over pounding toms and timpani; and a sixteenth
   run back into the theme. Back to the region's battle music once the battle (or the catch) is over.
+- **Kalos's legends** (`TRIALS.yveltal` / `.xerneas` / `.zygarde` in `lib/trials.js`): become Kalos's
+  Champion and Rotom brings urgent news — Team Flare captured the Pokémon of life and destruction,
+  and the destruction Pokémon broke free. **Yveltal** rages at the Geosenge Ruins (Lv. 76, twice the
+  HP; any ball catches it once beaten). Catch it and Rotom says the life Pokémon is still in Team
+  Flare's lab: awaken **Xerneas** at the Team Flare Lab (the same) to heal Kalos. With both caught,
+  the Cells across Kalos gather in **Lumiose City**: **Zygarde** in all its Formes, one after another
+  with no healing — 10% (Lv. 76), 50%, then its Complete Forme (Lv. 80, twice the HP), which Mega
+  Evolves. Zygarde can't be caught: instead its **10% Forme joins you** (in a Poké Ball, with **Aura
+  Break**) and gives you the **Zygardite** — but Aura Break can't Mega Evolve.
+- **Zygarde Cells and the Reassembly Unit** (the `zygarde-cell` item; `ReassemblyCard` in
+  `screens/PC/RegionMap.jsx`): now and then (25% of scans) your partner picks up 1–3 Zygarde Cells in
+  Kalos ("Gyarados found a Zygarde Cell!"). Once Zygarde has joined you, Rotom tells you about a new
+  place in Alola — the **Reassembly Unit** (⬢ on the Alola map): **50 Cells** change your Zygarde to
+  its **50% Forme**, **100 Cells** give it **Power Construct** — the ability that lets Zygarde Mega
+  Evolve with the Zygardite (`megaFits` in `lib/held.js`).
 - **Roaming legendaries** (`lib/roamers.js`): once you've caught Lugia, its guardians Articuno,
   Zapdos and Moltres roam **Kanto**; once you've caught Ho-Oh, Raikou, Entei and Suicune roam
   **Johto**. Each scan there has an 8% chance the DexNav picks one up (✦ Roaming legendary), a little

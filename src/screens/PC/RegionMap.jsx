@@ -20,7 +20,14 @@ import {
 import { TYPE_COLORS } from '../../lib/moveFx.js'
 import { nextNoble, NOBLES, useNobles } from '../../lib/nobles.js'
 import { originOpen } from '../../lib/origin.js'
-import { TRIALS, trialsIn, trialsOpen } from '../../lib/trials.js'
+import { TRIALS, trialOpen, trialsIn } from '../../lib/trials.js'
+import useBag from '../../hooks/useBag.js'
+import useBox from '../../hooks/useBox.js'
+import usePartner from '../../hooks/usePartner.js'
+import { spendItems } from '../../lib/bag.js'
+import { ZYGARDE } from '../../lib/held.js'
+import { updateOwned } from '../../lib/partner.js'
+import { sfxEvolveDone, sfxGrumble } from '../../lib/sfx.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import '../../components/League.css'
 import './RegionMap.css'
@@ -443,7 +450,9 @@ export default function RegionMap({
   // …and once all five are calmed: the Hall of Origin, atop Mount Coronet (lib/origin.js)
   const hall = region === 'hisui' && originOpen(nobles)
   // a Champion's legendary trials (Johto: Ho-Oh's Bell Tower, Lugia's Whirl Islands — lib/trials.js)
-  const trials = data && trialsOpen(league, region) ? trialsIn(region) : []
+  const trials = data ? trialsIn(region).filter((id) => trialOpen(id, league, nobles)) : []
+  // Alola, once Zygarde has joined you: the Reassembly Unit (Zygarde Cells → its Forme, its ability)
+  const reassembly = region === 'alola' && nobles.zygarde === 'caught'
   const [picked, setPicked] = useState(
     () => gym ?? (data ? 'league' : (noble ?? (hall && nobles.origin !== 'caught' ? 'origin' : 'start'))),
   )
@@ -576,6 +585,8 @@ export default function RegionMap({
         )}
       </>
     )
+  } else if (picked === 'reassembly' && reassembly) {
+    card = <ReassemblyCard />
   } else if (trials.includes(picked)) {
     const trial = TRIALS[picked]
     const status = nobles[picked] ?? null
@@ -595,12 +606,18 @@ export default function RegionMap({
           </span>
           <small>
             {status === 'caught'
-              ? `✓ ${trial.name} was caught — the ${trial.place} is quiet now`
+              ? trial.reward === 'zygarde'
+                ? '✓ Zygarde 10% joined you — the city is calm now'
+                : `✓ ${trial.name} was caught — the ${trial.place} is quiet now`
               : status === 'calmed'
                 ? 'Calm — waiting for you: any ball catches it!'
                 : trial.shatter
                   ? `Out of control · Lv. ${trial.level} · break its armor, then calm Mewtwo (twice the HP) — only a Master Ball can catch it`
-                  : `${trial.guardians.length} guardians (Lv. ${trial.guardLevel}), then ${trial.name} (Lv. ${trial.level}, twice the HP) — no healing`}
+                  : trial.reward === 'zygarde'
+                    ? `Its 10%, 50% and Complete Formes in a row (Lv. ${trial.guardLevel}–${trial.level}, Mega Evolves) — no healing`
+                    : trial.guardians.length
+                      ? `${trial.guardians.length} guardians (Lv. ${trial.guardLevel}), then ${trial.name} (Lv. ${trial.level}, twice the HP) — no healing`
+                      : `Lv. ${trial.level}, twice the HP — beat it, then any ball catches it`}
           </small>
         </div>
         {status !== 'caught' && (
@@ -786,6 +803,18 @@ export default function RegionMap({
             {picked === i && <span className="map-pin__name">{name}</span>}
           </button>
         ))}
+        {reassembly && (
+          <button
+            type="button"
+            className={`region-pin region-pin--origin is-next${picked === 'reassembly' ? ' is-picked' : ''}`}
+            style={pct(286, 152)}
+            onClick={() => setPicked('reassembly')}
+            aria-label="Zygarde Reassembly Unit"
+          >
+            <span aria-hidden="true">⬢</span>
+            {picked === 'reassembly' && <span className="map-pin__name">Reassembly Unit</span>}
+          </button>
+        )}
         {trials.map((id) => (
           <button
             key={id}
@@ -853,5 +882,59 @@ export default function RegionMap({
         </button>
       </div>
     </div>
+  )
+}
+
+// The Zygarde Reassembly Unit (Alola): spend Zygarde Cells found in Kalos to change your Zygarde —
+// 50 for its 50% Forme, 100 for the Power Construct ability (so it can Mega Evolve with the Zygardite)
+const CELLS_FOR_50 = 50
+const CELLS_FOR_POWER_CONSTRUCT = 100
+function ReassemblyCard() {
+  const bag = useBag()
+  const partner = usePartner()
+  const box = useBox()
+  const zygarde = [partner, ...box].find((p) => p?.id === ZYGARDE) ?? null
+  const cells = bag.items['zygarde-cell'] ?? 0
+  const tenPercent = zygarde?.form === 10181
+  const powerConstruct = zygarde?.ability === 'power-construct'
+  const spend = (n, changes) => {
+    if (!zygarde || !spendItems('zygarde-cell', n)) return sfxGrumble()
+    updateOwned(zygarde.uid, changes)
+    sfxEvolveDone()
+  }
+  return (
+    <>
+      <img className="map-card__noble" src={`${SPRITES}/${zygarde?.form ?? ZYGARDE}.png`} alt="" width="58" height="58" />
+      <div className="map-card__text">
+        <b>Reassembly Unit</b>
+        <span>
+          Zygarde Cells: <b>{cells}</b>
+        </span>
+        <small>
+          {!zygarde
+            ? 'Bring your Zygarde (in your team or PC Box).'
+            : `Your Zygarde: ${tenPercent ? '10%' : '50%'} Forme · ${powerConstruct ? 'Power Construct (can Mega Evolve)' : 'Aura Break'}`}
+        </small>
+        {zygarde && (
+          <span className="reassembly__actions">
+            {tenPercent && (
+              <button type="button" onClick={() => spend(CELLS_FOR_50, { form: null })} disabled={cells < CELLS_FOR_50}>
+                50% Forme · {CELLS_FOR_50} Cells
+              </button>
+            )}
+            {!powerConstruct && (
+              <button
+                type="button"
+                onClick={() => spend(CELLS_FOR_POWER_CONSTRUCT, { ability: 'power-construct' })}
+                disabled={cells < CELLS_FOR_POWER_CONSTRUCT}
+              >
+                Power Construct · {CELLS_FOR_POWER_CONSTRUCT} Cells
+              </button>
+            )}
+            {!tenPercent && powerConstruct && <small>✓ Fully reassembled!</small>}
+          </span>
+        )}
+      </div>
+    </>
   )
 }

@@ -15,7 +15,7 @@ export const artworkUrl = (id) => `${SPRITES}/other/official-artwork/${id}.png`
 // still pixel sprites instead (front, back and shiny all exist), so nothing shows up blank.
 export const NO_ANIMATED = new Set([
   990, 991, 992, 993, 994, 995, 1006, 1008, 1010, 1017, 1022, 1023, 1024, 1025, 10257, 10264, 10265, 10266, 10267,
-  10268, 10269, 10270, 10271, 10273, 10274, 10275, 10276, 10277,
+  10268, 10269, 10270, 10271, 10273, 10274, 10275, 10276, 10277, 10287, 10288, 10289, 10290, 10301,
 ])
 // (Koraidon's and Miraidon's build modes have no pixel sprite at all: their base form's)
 const STILL_FALLBACK = { 10264: 1007, 10265: 1007, 10266: 1007, 10267: 1007, 10268: 1008, 10269: 1008, 10270: 1008, 10271: 1008 }

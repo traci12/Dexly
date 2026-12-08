@@ -811,3 +811,27 @@
     transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 40px)) rotate(calc(var(--r) + 300deg)) scale(1);
   }
 }
+
+/* the Zygarde Reassembly Unit's card (Alola) */
+.reassembly__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.reassembly__actions button {
+  padding: 5px 10px;
+  border: 2px solid #123d14;
+  border-radius: 999px;
+  background: linear-gradient(#9ff07a, #3fbf4a);
+  color: #0d2a0e;
+  font: 400 13px/1 'Lilita One', system-ui, sans-serif;
+  box-shadow: 0 2px 0 #123d14;
+  cursor: pointer;
+}
+
+.reassembly__actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

@@ -332,6 +332,12 @@ export function setPartnerAbility(slot) {
   if (state) save({ ...state, abilitySlot: slot })
 }
 
+/** Change one of your Pokémon (by `uid`, your partner or in the Box): e.g. Zygarde's Forme or ability. */
+export function updateOwned(uid, changes) {
+  if (state?.uid === uid) save({ ...state, ...changes })
+  else if (box.some((p) => p.uid === uid)) saveBox(box.map((p) => (p.uid === uid ? { ...p, ...changes } : p)))
+}
+
 /** Evolve one of your Pokémon (an evolution item or Link Cable): 'partner' or a Box index. */
 export function evolveOwned(which, to, name, form = null) {
   if (which === 'partner') {

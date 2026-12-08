@@ -440,7 +440,11 @@ const LEGENDARY_MEGA_SPECIES = new Set([150, 380, 381, 485, 491, 670, 718, 719, 
 /** Can this Pokémon ({ id, form }) Mega Evolve with this item? (its own stone; not a regional form) */
 export const megaFits = (item, p) =>
   item?.kind === 'mega' &&
-  ((item.species === p?.id && (p.form ?? null) === (item.form ?? null)) || (isExperimentchu(p) && item.species === 26))
+  (item.species === ZYGARDE
+    ? // Zygarde: only with the Power Construct ability (any of its Formes) — Aura Break can't
+      p?.id === ZYGARDE && p.ability === 'power-construct'
+    : (item.species === p?.id && (p.form ?? null) === (item.form ?? null)) || (isExperimentchu(p) && item.species === 26))
+export const ZYGARDE = 718
 
 export const MEGA_ITEMS = Object.fromEntries(
   MEGA_STONES.map(([id, name, species, form, speciesName]) => [

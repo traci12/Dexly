@@ -629,7 +629,11 @@ export function resolveTurn(state, action, random = Math.random) {
         kind: 'mega',
         megaId: f.mega.id,
         stone: f.mega.stone ?? null,
-        text: `${f.name}’s ${f.mega.stoneName ?? 'Mega Stone'} is reacting to ${keyStone}! ${f.name} has Mega Evolved into ${f.mega.name}!`,
+        // (a legendary's own trial — Zygarde — has no Trainer: its stone reacts to its own power)
+        text:
+          battle.trainer?.trial || battle.trainer?.origin
+            ? `${f.species}’s ${f.mega.stoneName ?? 'Mega Stone'} blazes with its own power! ${f.species} has Mega Evolved into ${f.mega.name}!`
+            : `${f.name}’s ${f.mega.stoneName ?? 'Mega Stone'} is reacting to ${keyStone}! ${f.name} has Mega Evolved into ${f.mega.name}!`,
       })
     }
     // Gigantamax (holding Max Soup): HP doubles and its moves become Max Moves for GMAX_TURNS of its
@@ -705,13 +709,19 @@ export function resolveTurn(state, action, random = Math.random) {
     } else {
       battle.foeIndex = index
       foe = battle.foe = next
-      push({ by, kind: 'switch', sendOut: 'wild', info: switchInfo(next), text: battle.trainer.shiftText ? battle.trainer.shiftText.replace('{name}', next.species) : `${battle.trainer.name} sent out ${next.species}!` })
+      push({ by, kind: 'switch', sendOut: 'wild', info: switchInfo(next), text: sendText(next) })
     }
     // Terapagos's Tera Shift, then abilities that work as it comes in (Intimidate, Pressure…)
     const shifted = shiftIn(next, by, otherOf(next))
     if (shifted) push(shifted)
     if (otherOf(next).hp > 0) entryAbility(next)
   }
+  // what's said when the Trainer's next Pokémon comes in (Arceus shifting forms, Zygarde gathering Cells…)
+  function sendText(next) {
+    const own = battle.trainer.shiftTexts?.[battle.foeParty.indexOf(next) - 1] ?? battle.trainer.shiftText
+    return own ? own.replace('{name}', next.species) : `${battle.trainer.name} sent out ${next.species}!`
+  }
+
   function switchInfo(f) {
     return { ...f.display, megaId: f.megaUsed ? f.mega.id : f.shifted ? f.shift.id : null, terastal: f.terastal ?? null, types: f.types }
   }

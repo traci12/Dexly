@@ -12,6 +12,69 @@ import { formatName, SPRITES } from './pokeapi.js'
 const G = (species, name, types, moveSet) => ({ species, name, types, moveSet })
 
 export const TRIALS = {
+  // Kalos, once you're its Champion: Team Flare captured the Pokémon of life and destruction — and
+  // the destruction Pokémon broke free. First Yveltal, wreaking havoc at the Geosenge ruins…
+  yveltal: {
+    region: 'kalos',
+    place: 'Geosenge Ruins',
+    at: [118, 160],
+    species: 717,
+    name: 'Yveltal',
+    title: 'The Destruction Pokémon',
+    types: ['dark', 'flying'],
+    moveSet: ['oblivion-wing', 'dark-pulse', 'hurricane', 'sucker-punch'],
+    level: 76,
+    guardLevel: 76,
+    guardians: [],
+    intro: 'The sky turns red over the Geosenge ruins… YVELTAL, freed from Team Flare, is draining the life from everything around it!',
+    announce:
+      "Bzzt?! Urgent news from Kalos! Team Flare captured the Pokémon of life and the Pokémon of destruction — but the destruction Pokémon broke free and is wreaking havoc across Kalos! It's at the Geosenge Ruins — it's on your Kalos map. Stop it! KZZZT!",
+  },
+  // …then Xerneas, still asleep in Team Flare's lab: awaken it (after Yveltal is caught)…
+  xerneas: {
+    region: 'kalos',
+    place: 'Team Flare Lab',
+    at: [168, 104],
+    after: ['yveltal'],
+    species: 716,
+    name: 'Xerneas',
+    title: 'The Life Pokémon',
+    types: ['fairy'],
+    moveSet: ['moonblast', 'focus-blast', 'horn-leech', 'calm-mind'],
+    level: 76,
+    guardLevel: 76,
+    guardians: [],
+    intro: "Deep in Team Flare's lab, a great tree of light stirs… XERNEAS awakens — confused, and ready to fight!",
+    announce:
+      "Bzzt! Yveltal is safe… but the Life Pokémon is still trapped in Team Flare's lab! Awaken it — only its power can heal Kalos from Yveltal's destruction. The Team Flare Lab is on your Kalos map! KZZT!",
+  },
+  // …and with both caught, Lumiose City: Zygarde, in all its Formes. It can't be caught — instead,
+  // its 10% Forme chooses to join you (Aura Break), and gives you its Mega Stone, the Zygardite.
+  zygarde: {
+    region: 'kalos',
+    place: 'Lumiose City',
+    at: [224, 150],
+    after: ['yveltal', 'xerneas'],
+    species: 718,
+    form: 10120, // (its Complete Forme — it Mega Evolves)
+    name: 'Zygarde',
+    title: 'The Order Pokémon',
+    types: ['dragon', 'ground'],
+    moveSet: ['thousand-arrows', 'core-enforcer', 'dragon-dance', 'extreme-speed'],
+    held: ['zygardite'],
+    ability: 'power-construct',
+    level: 80,
+    guardLevel: 76,
+    guardians: [
+      { species: 718, form: 10181, name: 'Zygarde 10%', types: ['dragon', 'ground'], moveSet: ['thousand-arrows', 'extreme-speed', 'glare', 'dragon-dance'] },
+      { species: 718, name: 'Zygarde 50%', types: ['dragon', 'ground'], moveSet: ['lands-wrath', 'dragon-pulse', 'coil', 'thousand-waves'] },
+    ],
+    reward: 'zygarde', // (no catch: its 10% Forme joins you, with the Zygardite)
+    shiftTexts: ['Zygarde gathers its Cells… it becomes {name}!', 'Zygarde gathers all its Cells… {name} — the Complete Forme!'],
+    intro: "Lumiose City is shaking… The Cells scattered across Kalos are gathering at Prism Tower — ZYGARDE, the guardian of the ecosystem, has come to judge the destruction!",
+    announce:
+      "Bzzt… Xerneas has healed Kalos! But Rotom's sensors are going crazy — the green Cells all over Kalos are gathering in Lumiose City! Something that guards the whole ecosystem is coming… Lumiose City is on your Kalos map! KZZZT!",
+  },
   // Kanto, once you're its Champion: Team Rocket's experiment — Mewtwo in armor — is out of control
   // in their hideout under Celadon City. Beat it in its armor and the armor shatters; beat the
   // original Mewtwo and it calms down — but only a Master Ball can hold it (Rotom gives you one).
@@ -95,22 +158,33 @@ export const trialsIn = (region) =>
     .map(([id]) => id)
 /** A region's trials are open: you've become its Champion. */
 export const trialsOpen = (league, region) => Boolean(progressOf(league, region).champion)
+/** This trial is open: you're its region's Champion — and you've caught the ones before it. */
+export const trialOpen = (id, league, nobles) =>
+  Boolean(TRIALS[id]) &&
+  trialsOpen(league, TRIALS[id].region) &&
+  (TRIALS[id].after ?? []).every((before) => nobles[before] === 'caught')
+/** The trials that open once `caught` (a trial's id) is caught — with `nobles` before that catch. */
+export const trialsAfter = (caught, nobles) =>
+  Object.entries(TRIALS)
+    .filter(([, t]) => t.after?.includes(caught) && t.after.every((b) => b === caught || nobles[b] === 'caught'))
+    .map(([id]) => id)
 
 /** The trial as a "trainer" (makeTrainer's shape): the guardians, then the legendary (`trial: id`). */
 export function makeTrial(id, dexStats) {
   const t = TRIALS[id]
   if (!t) return null
-  const member = (species, name, types, moveSet, level, sprite = null) => ({
-    speciesId: species,
-    form: null,
-    shape: species,
-    name,
+  const member = (g, level) => ({
+    speciesId: g.species,
+    form: g.form ?? null,
+    shape: g.form ?? g.species,
+    name: g.name,
     level,
-    types: dexStats?.types?.[species] ?? types,
-    held: [],
+    types: dexStats?.types?.[g.form ?? g.species] ?? g.types,
+    held: g.held ?? [],
     abilitySlot: 1,
-    moveSet,
-    ...(sprite ? { sprite } : {}), // (its own picture: Armored Mewtwo)
+    ...(g.ability ? { ability: g.ability } : {}), // (Zygarde: Power Construct, so it can Mega Evolve)
+    moveSet: g.moveSet,
+    ...(g.sprite ? { sprite: g.sprite } : {}), // (its own picture: Armored Mewtwo)
   })
   return {
     key: Math.floor(Math.random() * 1e9),
@@ -120,11 +194,12 @@ export function makeTrial(id, dexStats) {
     name: t.name,
     ball: 'master-ball',
     team: [
-      ...t.guardians.map((g) => member(g.species, g.name, g.types, g.moveSet, t.guardLevel, g.sprite)),
-      member(t.species, t.name, t.types, t.moveSet, t.level),
+      ...t.guardians.map((g) => member(g, t.guardLevel)),
+      member(t, t.level),
     ],
     trial: id,
-    shiftText: t.shatter ? 'The armor shatters… the original {name} is revealed!' : '{name} appears!',
+    shiftText: t.shatter ? 'The armor shatters… the original {name} is revealed!' : t.shiftTexts ? null : '{name} appears!',
+    shiftTexts: t.shiftTexts ?? null, // (one per switch-in, in order)
   }
 }
 

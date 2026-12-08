@@ -3,6 +3,7 @@ import { CURES } from './conditions.js'
 import { TERA_SHARDS } from './tera.js'
 import { PLATE_ITEMS } from './origin.js'
 import seedOfMastery from '../assets/items/seed-of-mastery.webp'
+import zygardeCell from '../assets/items/zygarde-cell.svg'
 import { dayOf, getPartner, setPartnerHeld, setPartnerSlots } from './partner.js'
 import { readPref, writePref } from './prefs.js'
 
@@ -101,6 +102,14 @@ export const ITEMS = {
     about:
       'Event item (Mystery Gift only). Held: a Pokémon with a Gigantamax form can Gigantamax once per battle (the Gigantamax button), for 3 moves.',
   },
+  'zygarde-cell': {
+    name: 'Zygarde Cell',
+    price: 0,
+    kind: 'cell',
+    event: true,
+    icon: zygardeCell,
+    about: 'Found by your partner in Kalos. Use them at the Reassembly Unit in Alola to change your Zygarde: 50 for its 50% Forme, 100 for Power Construct.',
+  },
   'ability-capsule': {
     name: 'Ability Capsule',
     price: 10000,
@@ -161,6 +170,13 @@ export function receive(gift, from = null, kind = 'gift') {
     items,
     last: { ...gift, from, kind, at: Date.now() }, // the newest one, for the toast
   })
+}
+
+/** Use up `n` of an item at once. Returns false (and uses none) if you don't have that many. */
+export function spendItems(id, n) {
+  if (countOf(id) < n) return false
+  save({ ...state, items: { ...state.items, [id]: countOf(id) - n } })
+  return true
 }
 
 /** Use up one of an item. Returns false if you have none. */
