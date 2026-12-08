@@ -4,6 +4,10 @@
 // - "theme": the app's background music, an original 8-bit loop ("Dexly Adventure").
 // - "battle:<region>": an original battle loop for each Adventure region, built from that
 //   region's style (key, scale, tempo, rhythm, instruments); see BATTLE_STYLES.
+// - "gym:<region>", "elite:<region>", "champion:<region>": that region's Gym Leader, Elite Four
+//   and Champion battle themes — the same region's sound, but faster and fiercer: a dramatic
+//   intro run (played once), a heroic theme in sequences with a harmony line, 16th-note
+//   arpeggios, driving bass, a tense bridge and drum fills; see leagueSong.
 // The PC Adventure switches to its region's battle music; everywhere else plays the theme.
 import { getAudioContext } from './audio.js'
 
@@ -264,6 +268,167 @@ function battleSong(region) {
   }
 }
 
+// ---------- Gym, Elite Four and Champion battle themes ----------
+
+// How much fiercer each tier is: faster, darker (harmonic minor from the Elite Four on, unless
+// the region has its own exotic scale), a higher key for the Champion.
+const TIERS = {
+  gym: { bpm: 12, shift: 0, seed: 1 },
+  elite: { bpm: 20, shift: 0, seed: 2, dark: true, stabs: true },
+  champion: { bpm: 26, shift: 2, seed: 3, dark: true, stabs: true, lead2Always: true },
+}
+
+// The sections, as chord roots (scale degrees), one per bar: A (the theme), B (it climbs), a
+// 4-bar bridge on the dominant (tension), then a 4-bar turnaround back to A.
+const LEAGUE_FORM = {
+  A: [0, 5, 6, 0, 0, 5, 3, 4],
+  B: [5, 6, 0, 0, 3, 4, 5, 4],
+  bridge: [4, 4, 4, 4],
+  turn: [5, 6, 4, 4],
+}
+const LEAGUE_FORM_DARK = {
+  A: [0, 5, 3, 4, 0, 5, 1, 4],
+  B: [5, 3, 0, 4, 5, 1, 4, 4],
+  bridge: [4, 4, 4, 4],
+  turn: [5, 1, 4, 4],
+}
+
+// Motif rhythms with sixteenths (0.5 = a sixteenth), one bar of 8 eighths each.
+const HOT_RHYTHMS = [
+  [1, 0.5, 0.5, 1, 1, 2, 2],
+  [0.5, 0.5, 1, 0.5, 0.5, 1, 2, 2],
+  [1.5, 0.5, 1, 1, 1, 1, 2],
+  [1, 1, 0.5, 0.5, 1, 3, 1],
+  [2, 1, 1, 1, 0.5, 0.5, 2],
+  [0.5, 0.5, 0.5, 0.5, 1, 1, 2, 2],
+]
+
+function leagueSong(region, tier) {
+  const style = BATTLE_STYLES[region] ?? BATTLE_STYLES.kanto
+  const level = TIERS[tier] ?? TIERS.gym
+  const random = seeded(style.seed * 7 + level.seed * 131)
+  const exotic = ['phrygianDominant', 'harmonic'].includes(style.scale)
+  const scale = SCALES[level.dark && !exotic ? 'harmonic' : style.scale === 'major' ? 'mixolydian' : style.scale]
+  const tonic = 12 * 5 + SEMITONES[style.key] + level.shift
+  const degree = (d, octave = 0) => {
+    const len = scale.length
+    const wrapped = ((d % len) + len) % len
+    return tonic + scale[wrapped] + 12 * (Math.floor(d / len) + octave)
+  }
+  const melodySteps = style.pent ?? [0, 1, 2, 3, 4, 5, 6]
+  const form = level.dark ? LEAGUE_FORM_DARK : LEAGUE_FORM
+  const BAR = 8
+  const INTRO = 2 // bars, played once
+  const body = [...form.A, ...form.A, ...form.B, ...form.bridge, ...form.turn] // 32 bars
+  const events = []
+  const bar0 = (b) => (INTRO + b) * BAR // where body bar b starts
+
+  // ---- the intro: a falling run in sixteenths, then hits on the dominant with a snare roll
+  for (let i = 0; i < 16; i++) {
+    const d = 14 - i
+    events.push({ part: 'lead', t: i * 0.5, len: 0.5, f: hz(degree(d)) })
+    events.push({ part: 'lead2', t: i * 0.5, len: 0.5, f: hz(degree(d - 7)) })
+  }
+  ;[0, 1.5, 3, 4.5, 6].forEach((t) => {
+    const chord = [degree(4, -1), degree(6, -1), degree(8, -1)]
+    chord.forEach((f) => events.push({ part: 'stab', t: BAR + t, len: 1, f: hz(f) }))
+    events.push({ part: 'bass', t: BAR + t, len: 1, f: hz(degree(4, -2)) })
+    events.push({ part: 'kick', t: BAR + t })
+  })
+  for (let i = 0; i < 8; i++) events.push({ part: 'snare', t: BAR + 4 + i * 0.5, soft: i < 4 })
+  events.push({ part: 'tom', t: BAR + 7 }, { part: 'tom', t: BAR + 7.5 })
+
+  // ---- the theme: two motifs (rhythm + step pattern) replayed from each bar's chord — sequences
+  const motif = () => {
+    const rhythm = HOT_RHYTHMS[Math.floor(random() * HOT_RHYTHMS.length)]
+    const steps = rhythm.map((_, i) => (i === 0 ? 0 : [1, -1, 2, -1, 1, -2, 3][Math.floor(random() * 7)]))
+    return { rhythm, steps }
+  }
+  const motifs = [motif(), motif(), motif()]
+  let pos = 9
+  body.forEach((root, b) => {
+    const section = b < 16 ? 'A' : b < 24 ? 'B' : b < 28 ? 'bridge' : 'turn'
+    const phraseEnd = b % 4 === 3
+    const { rhythm, steps } =
+      section === 'bridge' || section === 'turn'
+        ? { rhythm: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 1, 2], steps: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2] }
+        : phraseEnd
+          ? { rhythm: [1, 1, 2, 4], steps: [0, -1, 1, 0] }
+          : motifs[(b + (b >= 8 ? 1 : 0)) % (b % 2 ? 2 : 3)]
+    // start each bar on the chord tone nearest the last note (so the motif climbs with the chords)
+    const tones = [root, root + 2, root + 4].map((d) => d + 7)
+    pos = tones.reduce((best, d) => (Math.abs(d - pos) < Math.abs(best - pos) ? d : best), tones[0])
+    if (section === 'bridge') pos = 4 + (b - 24) * 2 // the bridge rises bar by bar
+    let t = bar0(b)
+    rhythm.forEach((len, i) => {
+      if (i > 0) {
+        pos += steps[i] ?? 0
+        while (!melodySteps.includes(((pos % 7) + 7) % 7)) pos += steps[i] >= 0 ? 1 : -1
+        pos = Math.max(3, Math.min(16, pos))
+      }
+      events.push({ part: 'lead', t, len, f: hz(degree(pos)) })
+      // a harmony line a third below — in the second A, B and (Champion) everywhere
+      if (level.lead2Always || b >= 8) events.push({ part: 'lead2', t, len, f: hz(degree(pos - 2)) })
+      t += len
+    })
+  })
+
+  // ---- harmony, bass, drums
+  const drums = DRUMS[style.drums]
+  body.forEach((root, b) => {
+    const chord = [degree(root, -1), degree(root + 2, -1), degree(root + 4, -1)]
+    const bassRoot = degree(root, -2)
+    const bridge = b >= 24 && b < 28
+    const t0 = bar0(b)
+    for (let i = 0; i < BAR; i++) {
+      const t = t0 + i
+      // driving bass: sixteenths, jumping the octave (the bridge pounds the root)
+      const up = !bridge && (i % 4 === 2 || i === 7)
+      events.push({ part: 'bass', t, len: 0.5, f: hz(bassRoot + (up ? 12 : 0)) })
+      events.push({ part: 'bass', t: t + 0.5, len: 0.5, f: hz(bassRoot + (style.bass === 'power' && i % 2 ? 7 : 0)) })
+      // sixteenth-note arpeggios (strums / bells / harpsichord in their regions)
+      if (style.arp === 'strum') {
+        if (i % 2 === 0 || i === 3 || i === 7) chord.forEach((f, k) => events.push({ part: 'arp', t: t + k * 0.05, len: 0.5, f: hz(f + 12) }))
+      } else {
+        const tones = [chord[0], chord[1], chord[2], chord[1] + 12]
+        events.push({ part: 'arp', t, len: 0.5, f: hz(tones[(i * 2) % 4] + 12) }, { part: 'arp', t: t + 0.5, len: 0.5, f: hz(tones[(i * 2 + 1) % 4] + 12) })
+        if (style.arp === 'bell' && i % 4 === 0) events.push({ part: 'bell', t, len: 3, f: hz(chord[0] + 24) })
+      }
+      // stabs: brassy chord hits on the downbeat and the "and" of 2 (Elite Four, Champion)
+      if (level.stabs && (i === 0 || i === 3) && !bridge) chord.forEach((f) => events.push({ part: 'stab', t, len: 0.75, f: hz(f + 12) }))
+      if (bridge && i % 2 === 0) chord.forEach((f) => events.push({ part: 'stab', t, len: 0.5, f: hz(f + 12), soft: true }))
+      // drums: a heavier backbeat; fills at the end of every 4 bars; a crash on every phrase
+      const fill = b % 4 === 3 && i >= 6
+      if (!fill) {
+        if ([0, 3, 4].includes(i) || (level.dark && i === 6) || drums.kick?.includes(i)) events.push({ part: 'kick', t })
+        if (i === 2 || i === 6) events.push({ part: 'snare', t })
+        if (drums.tom?.includes(i)) events.push({ part: 'tom', t })
+        if (drums.conga?.includes(i)) events.push({ part: 'conga', t })
+        events.push({ part: 'hat', t }, { part: 'hat', t: t + 0.5, soft: true })
+      } else {
+        // a snare roll into the next phrase (with toms for the Elite Four and the Champion)
+        if (i === 6)
+          for (let k = 0; k < 4; k++) events.push({ part: level.dark && k % 2 ? 'tom' : 'snare', t: t + k * 0.5, soft: k === 0 })
+      }
+      if (i === 0 && b % 4 === 0) events.push({ part: 'crash', t })
+    }
+  })
+
+  const leadWave = style.lead.wave
+  return {
+    bpm: style.bpm + level.bpm,
+    loop: (INTRO + body.length) * BAR,
+    loopStart: INTRO * BAR, // the intro plays once
+    events: events.sort((a, b) => a.t - b.t),
+    voice: {
+      lead: { ...style.lead, gain: leadWave === 'saw' ? 0.085 : leadWave === 'flute' ? 0.12 : 0.105 },
+      lead2: { gain: 0.045 },
+      bass: { type: style.bass === 'power' ? 'sawtooth' : 'triangle', gain: style.bass === 'power' ? 0.14 : 0.24 },
+      arp: { type: style.arp === 'harpsichord' ? 'sawtooth' : 'square', gain: style.arp === 'strum' ? 0.02 : 0.02 },
+    },
+  }
+}
+
 // ---------- Instruments ----------
 
 function pulseWave(ctx, duty) {
@@ -356,10 +521,14 @@ function makeInstruments(ctx, out, voice) {
     bass2: (when, f, dur) => tone(when, f, dur * 0.85, { type: 'sawtooth', gain: voice.bass.gain * 0.7, filter: 900 }),
     arp: (when, f, dur) => tone(when, f, dur * 0.7, { type: voice.arp.type, gain: voice.arp.gain, filter: voice.arp.type === 'sawtooth' ? 3000 : null }),
     bell: (when, f, dur) => tone(when, f, dur, { type: 'sine', gain: 0.05 }),
+    // a quieter second lead (harmony a third below)
+    lead2: (when, f, dur) => tone(when, f, dur * 0.9, { wave: pulse(0.125), gain: voice.lead2?.gain ?? 0.045 }),
+    // brassy chord stabs
+    stab: (when, f, dur, soft) => tone(when, f, dur * 0.6, { type: 'sawtooth', gain: soft ? 0.018 : 0.03, filter: 2200 }),
     kick: (when) => drum(when, 150, 40, 0.15, 0.35),
     tom: (when) => drum(when, 110, 55, 0.3, 0.3),
     conga: (when) => drum(when, 330, 220, 0.12, 0.16),
-    snare: (when) => hiss(when, 0.12, { filter: 'bandpass', frequency: 1800, gain: 0.12 }),
+    snare: (when, _f, _d, soft) => hiss(when, 0.12, { filter: 'bandpass', frequency: 1800, gain: soft ? 0.06 : 0.12 }),
     hat: (when, _f, _d, soft) => hiss(when, 0.03, { filter: 'highpass', frequency: 7000, gain: soft ? 0.02 : 0.04 }),
     crash: (when) => hiss(when, 0.8, { filter: 'highpass', frequency: 5000, gain: 0.06 }),
   }
@@ -368,7 +537,12 @@ function makeInstruments(ctx, out, voice) {
 // ---------- Songs ----------
 
 const songs = {}
-const getSong = (id) => (songs[id] ??= id.startsWith('battle:') ? battleSong(id.slice(7)) : themeSong())
+const getSong = (id) => {
+  if (songs[id]) return songs[id]
+  const [kind, region] = id.split(':')
+  songs[id] = kind === 'battle' ? battleSong(region) : TIERS[kind] ? leagueSong(region, kind) : themeSong()
+  return songs[id]
+}
 
 // Schedule every event of `song` between loop positions [from, to) (eighths), from `start` s.
 function scheduleRange(song, instruments, start, from, to) {
@@ -411,7 +585,8 @@ function tick() {
   while (nextTime < ctx.currentTime + LOOKAHEAD) {
     scheduleRange(song, instruments, nextTime, position, position + 1)
     nextTime += step
-    position = (position + 1) % song.loop
+    position += 1
+    if (position >= song.loop) position = song.loopStart ?? 0 // (an intro plays only once)
   }
 }
 
@@ -455,7 +630,8 @@ function stopTimer() {
 }
 
 /**
- * Switch music: 'theme' or a region's battle music (`battle:kanto` …). Crossfades quickly if
+ * Switch music: 'theme', a region's battle music (`battle:kanto` …) or its Gym, Elite Four or
+ * Champion theme (`gym:kanto`, `elite:kanto`, `champion:kanto`). Crossfades quickly if
  * music is playing; otherwise it's what plays once music starts.
  */
 export function playSong(id) {
@@ -477,6 +653,9 @@ export function playSong(id) {
 
 /** Battle music for an Adventure region; `null` goes back to the theme. */
 export const setBattleMusic = (region) => playSong(region ? `battle:${region}` : 'theme')
+
+/** A League battle's theme: `kind` 'gym' | 'elite' | 'champion' in `region`. */
+export const setLeagueMusic = (region, kind) => playSong(`${kind}:${region}`)
 
 /** Start (or resume) the music. Must be called from a user gesture the first time. */
 export async function startMusic() {

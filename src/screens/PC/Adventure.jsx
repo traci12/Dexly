@@ -44,7 +44,7 @@ import { playCry, playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
 import { basicMoves, learnOnLevelUp, loadMoves, movesAt, pickEggMove } from '../../lib/moves.js'
-import { setBattleMusic } from '../../lib/music.js'
+import { setBattleMusic, setLeagueMusic } from '../../lib/music.js'
 import {
   battleEmotion,
   battleMods,
@@ -779,6 +779,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setWild(null)
     setNearby((list) => list.filter((other) => other.key !== t.key))
     setPhase('trainer')
+    // a Gym Leader, the Elite Four, the Champion: their own battle theme from here
+    if (t.league) setLeagueMusic(t.league.region, t.league.kind)
     sfxEncounter('pseudo')
     buzzPhone([50, 40, 50])
     say(
@@ -920,6 +922,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // A Trainer battle is over: a big prize for a win — and nothing else (no EXP, no catching)
   const finishTrainer = (won, final = null) => {
     const t = trainer
+    if (t?.league) later(() => setBattleMusic(region), 2500) // (after the win / loss jingle)
     bumpStat('foesDefeated', final?.foeParty?.filter((f) => f.hp <= 0).length ?? 0)
     setActing(false)
     setFight(null)
@@ -2223,6 +2226,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   type="button"
                   className="adventure__run"
                   onClick={() => {
+                    if (trainer.league) setBattleMusic(region)
                     setTrainer(null)
                     setPhase('idle')
                     sfxRun()

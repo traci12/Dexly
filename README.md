@@ -30,6 +30,14 @@ search by name or number and filter by generation. Each Pokémon's page has:
   bells; Hisui: ancient flute over war drums; Unova: club beat with 16th bass; Kalos: fast
   waltz with harpsichord; Alola: island strums and shakers; Galar: stadium rock; Paldea:
   flamenco phrygian with claps) — and back to the theme when you leave (`lib/music.js`).
+  **Gym, Elite Four and Champion themes** (`leagueSong` in `lib/music.js`): each region also has
+  its own Gym Leader, Elite Four and Champion battle music, built from the region's sound but
+  faster and fiercer tier by tier (Gym +12 BPM; Elite Four +20 and harmonic minor with brass
+  stabs; Champion +26, a key higher, harmony everywhere): a dramatic intro run (played once),
+  then a looping heroic theme in sequences with a harmony line a third below, 16th-note
+  arpeggios, driving octave bass, a rising bridge over the dominant, crash cymbals and snare/tom
+  fills every 4 bars. It starts when the Gym Leader (or the League) accepts your challenge and
+  goes back to the region's battle loop after the battle.
 - **Phone frame on every screen:** the app is shown inside a smartphone emulator in Rotom Phone
   colours — orange-red case with a thicker chin (DEXLY wordmark), electric-blue screen edge,
   side keys, lightning tabs (smaller on phones) — on a dark backdrop with a margin all round. Status
