@@ -62,13 +62,14 @@
     },
     {
       "id": "mewtwo-mega-2026",
-      "title": "Mewtwo with Mewtwonite X & Y",
-      "message": "A special Mewtwo arrived via the internet with its hidden ability, Unnerve — and power for two Mega Evolutions! Give it Mewtwonite X or Mewtwonite Y in the PC Box and Mega Evolve in battle.",
+      "title": "Shiny Mewtwo with Mewtwonite X & Y",
+      "message": "A special shiny Mewtwo arrived via the internet with its hidden ability, Unnerve — and power for two Mega Evolutions! Give it Mewtwonite X or Mewtwonite Y in the PC Box and Mega Evolve in battle.",
       "pokemon": {
         "id": 150,
         "species": "Mewtwo",
         "level": 70,
-        "ability": "hidden"
+        "ability": "hidden",
+        "shiny": true
       },
       "items": {
         "mewtwonite-x": 1,

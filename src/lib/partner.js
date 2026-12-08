@@ -80,11 +80,12 @@ export const randomAbilitySlot = (random = Math.random) => (random() < 0.5 ? 1 :
 // (The first Battle Bond Greninja gifts were its Battle Bond form: now a regular Greninja with Battle Bond.)
 // Each Pokémon you own has its own id (`uid`), so My Team can point at it.
 const newUid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
-// (Experimentchu is shiny — ones received before it was are now too.)
+// (Experimentchu is shiny — ones received before it was are now too; so is the Mystery Gift Mewtwo.)
 const withAbility = (p) => {
   if (p && !p.uid) p = { ...p, uid: newUid() }
   if (p?.form === 10116) p = { ...p, form: null, ability: 'battle-bond' }
   if (p?.special === 'experimentchu' && !p.shiny) p = { ...p, shiny: true }
+  if (p?.id === 150 && /Mewtwo with Mewtwonite/.test(p.gift ?? '') && !p.shiny) p = { ...p, shiny: true }
   return p && !p.abilitySlot ? { ...p, abilitySlot: p.gift && p.id === 150 ? 3 : randomAbilitySlot() } : p
 }
 

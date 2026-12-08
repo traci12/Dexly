@@ -546,6 +546,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Used-up items (berries, Focus Sash) are removed after the battle. **Aloraichium Z** (gift only —
   like every exclusive Z-Crystal, never sold): Alolan Raichu's Thunderbolt becomes Stoked
   Sparksurfer (175, paralyzes).
+- **Shiny Mewtwo with Mewtwonite X & Y** (Mystery Gift, `public/mystery-gifts.json`): Lv. 70, its
+  hidden ability Unnerve, both Mega Stones — and shiny (a Mewtwo received before it was shiny is
+  shiny now too: `withAbility` in `lib/partner.js`).
 - **Special Alolan Raichu "Experimentchu"** (Mystery Gift, a secret code): a one-of-a-kind shiny Alolan
   Raichu (Lv. 50; Thunderbolt, Psychic, Surf, Quick Attack) holding **Raichunite X, Raichunite Y,
   Aloraichium Z, Max Soup, the Seed of Mastery and an Electric Tera Shard** — and it breaks every
