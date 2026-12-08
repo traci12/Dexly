@@ -232,7 +232,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Kalos, Alola, Galar and Paldea Champion Ribbons, each in its region's colors; placeholder art).
   A Pokémon keeps its ribbons (`awardRibbon` in `lib/partner.js`): they show on its PC Box card
   and on your partner's card. The Badges are placeholder art (a shape per Gym in its type's
-  colors) until there are real images.
+  colors) until there are real images. **Leader art** (`lib/leaderArt.js`,
+  `src/assets/leaders/<region>/<name>.png`): Kanto's 8 Gym Leaders have their own pictures
+  (Brock, Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine, Giovanni with Persian) — on the region
+  map, the challenge screen and the field; the others use an Ace Trainer sprite for now (a
+  leader's picture is used in every region they appear in).
 - **Rotom's "Wait!"** (`components/LeaveNotice.jsx`, `setLeaveGuard` in `hooks/useHashRoute.js`):
   in the middle of a battle — or with a wild Pokémon or a Trainer in sight, an evolution playing,
   or new moves to learn — going to another screen (a tab, a link, the back button) asks first:

@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import BadgeIcon from '../../components/BadgeIcon.jsx'
 import TrainerSprite from '../../components/TrainerSprite.jsx'
+import { leaderArt } from '../../lib/leaderArt.js'
 import {
   ELITE_COUNT,
   GYM_COUNT,
@@ -449,7 +450,7 @@ export default function RegionMap({
     const won = progress.badges[picked]
     card = (
       <>
-        <TrainerSprite cls={g.look === 'f' ? 'acef' : 'ace'} size={54} />
+        <TrainerSprite cls={g.look === 'f' ? 'acef' : 'ace'} art={leaderArt(region, g.name)} size={58} />
         <div className="map-card__text">
           <b>{town}</b>
           <span>

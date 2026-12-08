@@ -1640,7 +1640,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
       {/* The field: wild Pokémon top-right, your partner (from behind) bottom-left */}
       <div className={`field is-${phase}${(mapOpen || regionOpen) && !busy ? ' is-hidden' : ''}${zEffect && ['ground', 'rock', 'fighting'].includes(zEffect.type) ? ' is-quaking' : ''}${zEffect?.type === 'pikashunium' ? ' is-thundering' : ''}${moveFx?.quake ? ' is-rumbling' : ''}`}>
-        {!busy && phase !== 'found' && (
+        {!busy && phase !== 'found' && phase !== 'trainer' && (
           <button type="button" className="field__map" onClick={openRegion} data-sfx="off" aria-label={`Open the ${regionName} map`}>
             🗺 Map
           </button>
@@ -1752,7 +1752,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
         {phase === 'trainer' && trainer && (
           <span className="field__trainer" aria-label={trainer.name}>
-            <TrainerSprite cls={trainer.cls} size={96} />
+            <TrainerSprite cls={trainer.cls} art={trainer.art} size={trainer.art ? 106 : 96} />
           </span>
         )}
         {showWild && (
@@ -2232,7 +2232,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           {phase === 'trainer' && trainer ? (
             <div className="trainer-prep">
               <div className="trainer-prep__head">
-                <TrainerSprite cls={trainer.cls} size={64} />
+                <TrainerSprite cls={trainer.cls} art={trainer.art} size={64} />
                 <div>
                   <b>{trainer.name}</b>
                   <span className="trainer-prep__balls" aria-label={`${trainer.team.length} Pokémon`}>

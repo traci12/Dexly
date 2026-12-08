@@ -5,6 +5,7 @@ import { abilityList, wildAbilitySlot } from './abilities.js'
 import { formatName } from './pokeapi.js'
 import { readPref, writePref } from './prefs.js'
 import { heldFor } from './trainers.js'
+import { leaderArt } from './leaderArt.js'
 
 // Gym battles and the Pokémon League, region by region (the Adventure's League panel). Beat the
 // 8 Gyms in order for their Badges; with all 8, take on the Elite Four one after another and then
@@ -302,6 +303,7 @@ export function makeLeader({ region, kind, index = 0, items, dexStats, random = 
   return {
     key: Math.floor(random() * 1e9),
     cls: leader.look === 'f' ? 'acef' : 'ace',
+    art: leaderArt(region, leader.name), // (their own picture, where there is one)
     title,
     name: `${title === 'Champion Cup' ? '' : `${title} `}${leader.name}`.trim(),
     ball: kind === 'gym' ? 'great-ball' : 'ultra-ball',
