@@ -16,14 +16,14 @@ import BoxPortrait from './BoxPortrait.jsx'
 import './PCBox.css'
 
 // The PC Box, like the games': each region (by the Pokémon's own region — its Pokédex number, or
-// its regional form) holds up to 500, 30 to a Box page — ◀ ▶ turn the pages (Box 1–17), the region
+// its regional form) holds up to 510, 30 to a Box page — ◀ ▶ turn the pages (Box 1–17), the region
 // badges under the title switch regions (each region's own Pokédex device). Tap a Pokémon to see it
 // as before (the forms it can turn into as silhouettes, everything it holds in a row under it) and
 // make it your partner.
 
-const BOX_CAPACITY = 500
+const BOX_CAPACITY = 510
 const PAGE_SIZE = 30 // (a Box page: 6 × 5)
-const PAGES = Math.ceil(BOX_CAPACITY / PAGE_SIZE) // (17 — the last one 20 spaces, to 500)
+const PAGES = Math.ceil(BOX_CAPACITY / PAGE_SIZE) // (17 Boxes of 30 — 510 in all)
 
 // [region id, name, first and last national Pokédex number]
 const REGIONS = [
@@ -68,7 +68,7 @@ export default function PCBox() {
     }
   }, [dexStats])
 
-  // each region's Box: its Pokémon by Pokédex number (up to 500)
+  // each region's Box: its Pokémon by Pokédex number (up to 510)
   const boxes = useMemo(
     () =>
       REGIONS.map(([region, name]) => ({

@@ -254,12 +254,12 @@
 /* the Pokémon you picked: its card, as before (silhouettes, held items in a row under it) */
 .pc-storage__summary {
   display: grid;
-  justify-items: center;
   scroll-margin-bottom: 110px; /* (clear of the tab bar) */
 }
 
 .pc-storage__summary .caught-card {
-  width: min(100%, 220px);
+  box-sizing: border-box;
+  width: 100%; /* (as wide as the PC Box) */
   padding: 12px 10px 14px;
   animation: pc-storage-card 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }

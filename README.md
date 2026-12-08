@@ -449,18 +449,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
   its level and the moves it battled with.
 - **Your Pokémon & switching partners:** catch **as many of each species as you like** — there's
   no one-of-each limit any more. The **PC Box** (`screens/PC/PCBox.jsx`) looks like the games':
-  each region holds **up to 500 Pokémon** (by the Pokémon's own region — its Pokédex number, or its
+  each region holds **up to 510 Pokémon** (by the Pokémon's own region — its Pokédex number, or its
   regional form, so an Alolan Vulpix goes in Alola), **30 to a Box page** with the region's own
   wallpaper. The **region badges** right under the PC Box title switch regions; **◀ ▶** turn the
-  region's pages (Box 1 to 17, the last one 20 spaces — 500 in all). Tap a Pokémon to see its card
-  as before — the forms it can turn into as silhouettes behind it, and everything it holds in a row
+  region's pages (Box 1 to 17, 30 each — 510 in all). Tap a Pokémon to see its card (as wide as
+  the Box) as before — the forms it can turn into as silhouettes behind it, and everything it holds in a row
   under the picture — and **Make partner** swaps it in (your partner goes into the Box). Pokémon in
   your party (My Team) wear a little Poké Ball mark.
 - **Region badges** (`components/RegionIcon.jsx`, `assets/regions/`): each region's own Pokédex
   device (Kanto's, Johto's… Alola's Rotom Dex, Galar's Rotom Phone; Hisui's bound Pokédex and
   Paldea's Rotom Phone drawn to match) as white line art on a round red badge, yellow when picked.
-  They're the PC Box's region buttons and the Pokédex's region filter (wrapped in rows, like the
-  PC's), each with its count. Each keeps its own level, EXP, moves,
+  They're the PC Box's region buttons and the region filter of the Pokédex and the Who's That
+  Pokémon? quiz (wrapped in rows, like the PC's), each with its count. Each keeps its own level, EXP, moves,
   bond and rest timer; a caught Pokémon starts shy, so it may not always obey at first. Time
   spent in the Box doesn't count as missed visits. Releasing your partner makes the first
   Pokémon in the Box your partner.

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import MovingGrid from '../../components/MovingGrid.jsx'
+import RegionIcon from '../../components/RegionIcon.jsx'
 import useTypewriter from '../../hooks/useTypewriter.js'
 import { describeGift, quizPrize } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
@@ -172,21 +173,29 @@ export default function WhosThat() {
           </span>
         </div>
         {list.status === 'ready' && (
-          <div className="gen-filter quiz-gens" role="group" aria-label="Generation">
+          <div className="gen-filter quiz-gens" role="group" aria-label="Region">
             <button type="button" className="gen-chip" aria-pressed={gen === null} onClick={() => chooseGen(null)}>
-              All
+              <RegionIcon region="all" size={44} />
+              <span className="gen-chip__name">All</span>
+              <span className="gen-chip__region">{list.items?.length ?? 0}</span>
             </button>
-            {list.generations.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                className="gen-chip"
-                aria-pressed={gen === g.id}
-                onClick={() => chooseGen(g.id)}
-              >
-                {g.id === 8.5 ? 'Hisui' : `Gen ${g.label}`}
-              </button>
-            ))}
+            {list.generations.map((g) => {
+              const region = g.id === 8.5 ? 'Hisui' : g.region
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  className="gen-chip"
+                  aria-pressed={gen === g.id}
+                  onClick={() => chooseGen(g.id)}
+                  title={`Generation ${g.label}${region ? ` · ${region}` : ''}`}
+                >
+                  <RegionIcon region={region?.toLowerCase()} size={44} />
+                  <span className="gen-chip__name">{region ?? `Gen ${g.label}`}</span>
+                  <span className="gen-chip__region">{(list.items ?? []).filter((i) => i.gen === g.id).length}</span>
+                </button>
+              )
+            })}
           </div>
         )}
       </header>
