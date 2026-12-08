@@ -343,35 +343,105 @@ export const advanceElite = (region, team = null) =>
   update(region, (r) => ({ elite: Math.min(leagueSteps(region) - 1, r.elite + 1), team }))
 /** Lost in the League: start over from the first of the Elite Four (healed). */
 export const resetElite = (region) => update(region, () => ({ elite: 0, team: null, gate: false }))
-/** You beat the Champion: you're the Champion, your team enters the Hall of Fame. */
-export const crownChampion = (region, team) =>
+/**
+ * You beat the Champion: you're the Champion, your team enters the Hall of Fame (`beat`: the
+ * Champions you beat on the way, by name). Every win is an entry — the last 10 are kept.
+ */
+export const crownChampion = (region, team, beat = []) =>
   update(region, (r) => ({
     elite: 0,
     team: null,
     gate: false,
     champion: r.champion ?? today(),
-    hall: [...r.hall, { date: today(), team }].slice(-10),
+    hall: [...r.hall, { date: today(), team, beat }].slice(-10),
   }))
+
+// ---------- Rematches: once you're a region's Champion, its Gym Leaders (in any order), Elite Four
+// and Champions battle you again — fully evolved, six Pokémon each, at Lv. 70 and up
+const REMATCH_GYM = 70 // (+ the Gym's place: 70 … 77)
+const REMATCH_ELITE = [80, 81, 82, 83]
+const REMATCH_GATE = 78
+const REMATCH_CHAMPION = 86
+const REGION_GEN = { kanto: 1, johto: 2, hoenn: 3, sinnoh: 4, unova: 5, kalos: 6, alola: 7, galar: 8, paldea: 9 }
+// Ultra Beasts don't join a Gym Leader's team
+const ULTRA_BEASTS = new Set([793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806])
+
+/** Rematches are on in `region` (you're its Champion). */
+export const rematchOn = (league, region) => Boolean(progressOf(league, region).champion)
+
+/** `id` evolved as far as it goes (its first evolution each step: Eevee → Vaporeon). */
+const fullyEvolved = (dexStats, id) => {
+  let at = id
+  for (let i = 0; i < 3 && dexStats.evolutions?.[at]?.length; i++) at = dexStats.evolutions[at][0][0]
+  return at
+}
+const baseTotal = (dexStats, id) => (dexStats.stats?.[id] ?? []).reduce((sum, n) => sum + n, 0)
+
+/**
+ * A rematch team: the leader's own Pokémon fully evolved, then filled out to six with the strongest
+ * fully evolved, non-legendary Pokémon of their type (their own region's first) — their ace stays last.
+ */
+export function rematchTeam(leader, region, dexStats) {
+  const mine = [...new Set(leader.team.map((id) => fullyEvolved(dexStats, id)))]
+  const ace = mine.pop()
+  const taken = new Set([...mine, ace])
+  const gen = REGION_GEN[region]
+  const local = (id) => (dexStats.species?.[id]?.[0] === gen ? 1 : 0)
+  const pool = Object.keys(dexStats.types ?? {})
+    .map(Number)
+    .filter((id) => {
+      const facts = dexStats.species?.[id]
+      return (
+        id <= 1025 &&
+        !taken.has(id) &&
+        !ULTRA_BEASTS.has(id) &&
+        facts &&
+        !facts[2] &&
+        !facts[3] &&
+        !facts[5] &&
+        dexStats.types[id]?.includes(leader.type)
+      )
+    })
+    .sort((a, b) => local(b) - local(a) || baseTotal(dexStats, b) - baseTotal(dexStats, a) || a - b)
+  while (mine.length < 5 && pool.length) mine.push(pool.shift())
+  return [...mine, ace]
+}
 
 /**
  * A Gym Leader, one of the Elite Four or the Champion, ready to battle (like a Trainer from
  * makeTrainer): their Pokémon at that challenge's levels, sometimes holding a Mega Stone, a
  * Z-Crystal, a Tera Shard…
  */
-export function makeLeader({ region, kind, index = 0, items, dexStats, starter = null, random = Math.random }) {
+export function makeLeader({
+  region,
+  kind,
+  index = 0,
+  items,
+  dexStats,
+  starter = null,
+  rematch = false,
+  random = Math.random,
+}) {
   const leader = leaderOf(region, kind, index, starter)
   if (!leader) return null
-  const top =
-    kind === 'champion'
+  const top = rematch
+    ? kind === 'champion'
+      ? REMATCH_CHAMPION + index * 3
+      : kind === 'elite'
+        ? REMATCH_ELITE[index]
+        : kind === 'gate'
+          ? REMATCH_GATE
+          : REMATCH_GYM + index
+    : kind === 'champion'
       ? CHAMPION_LEVEL + index * 3
       : kind === 'elite'
         ? ELITE_LEVELS[index]
         : kind === 'gate'
           ? ELITE_LEVELS[0] - 2 // (the gatekeeper: just under the Elite Four)
           : GYM_LEVELS[index]
-  const tough = kind === 'gym' ? 2 : 3
+  const tough = kind === 'gym' && !rematch ? 2 : 3
   const names = new Map(items.map((item) => [item.id, item.name]))
-  const team = leader.team.map((speciesId, i, all) => {
+  const team = (rematch ? rematchTeam(leader, region, dexStats) : leader.team).map((speciesId, i, all) => {
     const form = regionalFormOf(dexStats, speciesId, region)
     const shape = form ?? speciesId
     const types = dexStats.types[shape] ?? dexStats.types[speciesId] ?? ['normal']
@@ -396,16 +466,18 @@ export function makeLeader({ region, kind, index = 0, items, dexStats, starter =
     name: `${title === 'Champion Cup' ? '' : `${title} `}${leader.name}`.trim(),
     ball: kind === 'gym' ? 'great-ball' : 'ultra-ball',
     team,
-    league: { region, kind, index, type: leader.type, badge: leader.badge },
+    league: { region, kind, index, type: leader.type, badge: leader.badge, who: leader.name, rematch },
   }
 }
 
-/** Poké Dollars for beating a Gym Leader, the Elite Four, the Champion. */
+/** Poké Dollars for beating a Gym Leader, the Elite Four, the Champion (a rematch: half again). */
 export const leaguePrize = (trainer) =>
-  (trainer.league.kind === 'champion'
+  (trainer.league.rematch ? 1.5 : 1) *
+  ((trainer.league.kind === 'champion'
     ? 100_000
     : trainer.league.kind === 'elite'
       ? 40_000
       : trainer.league.kind === 'gate'
         ? 30_000
-        : 20_000) + trainer.team.reduce((sum, m) => sum + m.level * 300, 0)
+        : 20_000) +
+    trainer.team.reduce((sum, m) => sum + m.level * 300, 0))

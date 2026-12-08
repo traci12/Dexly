@@ -273,6 +273,24 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Rika, Poppy, Larry, Hassel; Champions Geeta and Nemona) — every region's whole League now — every region's Gyms now — on the region
   map, the challenge screen and the field; the others use an Ace Trainer sprite for now (a
   leader's picture is used in every region they appear in).
+- **The VS scene** (`components/VersusScene.jsx`, `sfxVersus`): before every Gym Leader, Elite Four
+  and Champion battle, a 2.6-second cut-in in the Strong / Agile Style old-film look — your partner
+  whips in on a blue Agile band with speed lines and an afterimage, the leader's picture slams down on
+  a red Strong band with impact lines, then a VS stamp hits and the screen shakes (with its own sound;
+  the battle loads behind it).
+- **Leader quotes** (`lib/leaderQuotes.js`): every Gym Leader, Elite Four member and Champion has
+  their own lines — what they say when you meet them and when you beat them (Larry has separate
+  ones for his Gym and the Elite Four).
+- **Rematches** (`rematchOn` / `rematchTeam` in `lib/league.js`): once you're a region's Champion, its
+  Gym Leaders (in any order — **Rematch!** on any beaten Gym) and the whole League battle you again
+  at full strength: six Pokémon each, their own team fully evolved and filled out with the strongest
+  of their type (their region's first, no legendaries or Ultra Beasts), their ace last — Gyms up to
+  Lv. 72–79, the Elite Four 82–85, Champions up to 91 — for half again the prize. No Badge, but a
+  Rematches won count on the Trainer card; beat the Champion again for another Hall of Fame entry.
+- **Hall of Fame** (`components/HallOfFame.jsx`): beat a region's Champion and your team enters the
+  Hall of Fame — a gold hall with turning light and confetti, each Pokémon stepping onto a pedestal
+  with its name and level, a fanfare (`sfxHallOfFame`) and the Champion Ribbon. The Trainer tab keeps
+  every region's Hall of Fame: the latest team (date, the Champions you beat) and the earlier ones.
 - **Rotom's "Wait!"** (`components/LeaveNotice.jsx`, `setLeaveGuard` in `hooks/useHashRoute.js`):
   in the middle of a battle — or with a wild Pokémon or a Trainer in sight, an evolution playing,
   or new moves to learn — going to another screen (a tab, a link, the back button) asks first:

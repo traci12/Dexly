@@ -448,6 +448,8 @@ export default function RegionMap({
   const totalSteps = step > ELITE_COUNT ? leagueSteps(region) : ELITE_COUNT + 1
   const nextLeader = data && open ? leaderOf(region, next.kind, next.index) : null
   const badgeWord = data?.trials ? 'Z-Crystals' : 'Badges'
+  // you're the Champion here: every Gym and the League battle you again, at full strength
+  const rematch = Boolean(progress.champion)
 
   // the card for what you picked
   let card
@@ -470,22 +472,24 @@ export default function RegionMap({
             </span>
           </span>
           <small>
-            {won
-              ? `✓ ${g.badge} earned`
-              : picked === gym
-                ? `Win the ${g.badge}!`
-                : `Beat ${gyms[gym]?.name ?? 'the earlier Gyms'} first`}
+            {rematch && won
+              ? `✓ ${g.badge} · Rematch: 6 Pokémon, up to Lv. ${72 + picked}`
+              : won
+                ? `✓ ${g.badge} earned`
+                : picked === gym
+                  ? `Win the ${g.badge}!`
+                  : `Beat ${gyms[gym]?.name ?? 'the earlier Gyms'} first`}
           </small>
         </div>
-        {picked === gym && (
+        {(picked === gym || (rematch && won)) && (
           <button
             type="button"
-            className="map-card__go"
+            className={`map-card__go${rematch ? ' is-rematch' : ''}`}
             onClick={() => onChallenge('gym', picked)}
             disabled={disabled || resting}
             data-sfx="off"
           >
-            Challenge!
+            {rematch ? 'Rematch!' : 'Challenge!'}
           </button>
         )}
       </>
@@ -512,7 +516,11 @@ export default function RegionMap({
                   <i key={i} className={i < step ? 'is-done' : i === step ? 'is-now' : ''} />
                 ))}
               </span>
-              <small>One after another, no healing — lose and start over.</small>
+              <small>
+                {rematch
+                  ? 'Rematch at full strength, up to Lv. 91 — no healing, lose and start over.'
+                  : 'One after another, no healing — lose and start over.'}
+              </small>
             </>
           ) : (
             <small>
@@ -528,7 +536,7 @@ export default function RegionMap({
             disabled={disabled || resting}
             data-sfx="off"
           >
-            {step === 0 && !progress.gate ? 'Enter!' : 'Next!'}
+            {step === 0 && !progress.gate ? (rematch ? 'Rematch!' : 'Enter!') : 'Next!'}
           </button>
         )}
       </>

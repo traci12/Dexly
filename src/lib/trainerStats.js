@@ -19,6 +19,7 @@ const EMPTY = {
   gymWins: 0, // Gym Leaders (and Trial Captains) beaten
   eliteWins: 0, // Elite Four battles won
   championships: 0, // Champions beaten
+  rematchWins: 0, // Gym Leaders, Elite Four and Champions beaten again (once you're that region's Champion)
   ribbons: 0, // ribbons your Pokémon have earned
 }
 

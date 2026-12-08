@@ -1,0 +1,322 @@
+/* ---------- the Hall of Fame: the crowning scene (HallOfFameScene) ---------- */
+.hof {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #6b4a00, #2a1800 60%, #120a00);
+  animation: hof-in 0.5s ease both;
+}
+
+/* slow-turning golden light behind it all */
+.hof__rays {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 180vmax;
+  height: 180vmax;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(rgb(255 212 59 / 0.18) 0deg 8deg, transparent 8deg 20deg);
+  mask-image: radial-gradient(circle, #000 10%, transparent 60%);
+  animation: hof-turn 30s linear infinite;
+}
+
+.hof__confetti {
+  position: absolute;
+  inset: 0;
+}
+
+.hof__confetti i {
+  position: absolute;
+  top: -20px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: hof-fall 3.4s linear infinite;
+}
+
+.hof__panel {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(440px, 100%);
+  padding: 22px 16px 18px;
+  border: 4px solid #2a1800;
+  border-radius: 26px;
+  background:
+    linear-gradient(#fffaf0, #fff3d1) padding-box,
+    linear-gradient(135deg, #fff2a8, #ffd43b 40%, #b8860b 60%, #ffe873) border-box;
+  border-color: transparent;
+  box-shadow:
+    0 0 0 3px #2a1800,
+    0 8px 0 3px #2a1800,
+    0 0 60px rgb(255 212 59 / 0.55);
+  text-align: center;
+  animation: hof-panel 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.hof__crown {
+  position: absolute;
+  top: -30px;
+  font-size: 46px;
+  filter: drop-shadow(0 3px 0 #2a1800);
+  animation: hof-bob 2s ease-in-out infinite;
+}
+
+.hof__title {
+  margin: 6px 0 0;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: clamp(30px, 9vw, 40px);
+  font-weight: 400;
+  line-height: 1;
+  color: #ffd43b;
+  -webkit-text-stroke: 2px #2a1800;
+  text-shadow: 0 4px 0 #2a1800;
+  letter-spacing: 0.02em;
+}
+
+.hof__sub {
+  margin: 0;
+  font-weight: 700;
+  color: #6b4a00;
+}
+
+.hof__team {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hof__mon {
+  width: calc((100% - 16px) / 3);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  animation: hof-step 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* a gold pedestal with a spotlight */
+.hof__pedestal {
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  height: 84px;
+  border-radius: 14px 14px 8px 8px;
+  background:
+    radial-gradient(ellipse 60% 18% at 50% 92%, rgb(107 74 0 / 0.35), transparent),
+    linear-gradient(180deg, rgb(255 248 220 / 0), rgb(255 212 59 / 0.45));
+}
+
+.hof__pedestal img {
+  max-width: 76px;
+  max-height: 74px;
+  margin-bottom: 6px;
+  image-rendering: pixelated;
+}
+
+.hof__mon.is-shiny .hof__pedestal {
+  box-shadow: inset 0 0 18px rgb(255 232 115 / 0.9);
+}
+
+.hof__mon b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hof__mon small {
+  color: #6b4a00;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hof__shiny {
+  color: #e0b11d;
+}
+
+.hof__ribbon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  font-size: 13px;
+  text-align: left;
+}
+
+.hof__go {
+  margin-top: 4px;
+  padding: 9px 26px;
+  border: 3px solid #2a1800;
+  border-radius: 999px;
+  background: linear-gradient(#ffe873, #ffd43b);
+  box-shadow: 0 4px 0 #2a1800;
+  color: #2a1800;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.hof__go:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 #2a1800;
+}
+
+@keyframes hof-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hof-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes hof-fall {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+  to {
+    transform: translateY(110vh) rotate(calc(var(--spin) * 720deg));
+  }
+}
+
+@keyframes hof-panel {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+
+@keyframes hof-bob {
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+@keyframes hof-step {
+  from {
+    scale: 0.3;
+    translate: 0 30px;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hof__rays,
+  .hof__confetti {
+    display: none;
+  }
+  .hof__mon {
+    animation: none;
+  }
+}
+
+/* ---------- the Hall of Fame on the Trainer card (HallOfFameCase) ---------- */
+.hof-case__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hof-case__region {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background:
+    linear-gradient(#fffaf0, #fff3d1) padding-box,
+    linear-gradient(135deg, #fff2a8, #ffd43b 40%, #b8860b 60%, #ffe873) border-box;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.hof-case__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.hof-case__head b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.hof-case__head small,
+.hof-case__date {
+  color: #6b4a00;
+  font-size: 12px;
+}
+
+.hof-case__entry {
+  display: grid;
+  gap: 2px;
+}
+
+.hof-case__team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hof-case__team li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  border-radius: 12px;
+  background: radial-gradient(ellipse 60% 22% at 50% 86%, rgb(107 74 0 / 0.2), transparent);
+}
+
+.hof-case__team img {
+  image-rendering: pixelated;
+}
+
+.hof-case__team span {
+  margin-top: -6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b4a00;
+}
+
+.hof-case__shiny {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  color: #e0b11d;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.hof-case__older summary {
+  cursor: pointer;
+  color: #6b4a00;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hof-case__older .hof-case__entry {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgb(107 74 0 / 0.3);
+}

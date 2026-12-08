@@ -953,3 +953,41 @@ export function sfxLeaves() {
   for (let i = 0; i < 18; i++)
     noiseHit(ctx, { at: Math.random() * 2.2, length: 0.12, from: 7000, to: 2500, type: 'highpass', volume: 0.12 })
 }
+
+// ---------- the League's VS scene and the Hall of Fame ----------
+
+/**
+ * The VS scene before a Gym Leader, the Elite Four or a Champion (≈2.6 s, with the scene): your
+ * side whips in (Agile: two quick swishes), theirs slams down (Strong: a heavy thud and boom), then
+ * the VS stamp hits with a crash and a rising brass stab.
+ */
+export function sfxVersus() {
+  const ctx = out()
+  if (!ctx) return
+  duckMusic(2.4)
+  // your side: Agile
+  noiseHit(ctx, { at: 0.05, length: 0.16, from: 1500, to: 6000, type: 'bandpass', q: 2, volume: 0.3 })
+  noiseHit(ctx, { at: 0.22, length: 0.14, from: 1800, to: 7000, type: 'bandpass', q: 2, volume: 0.24 })
+  // theirs: Strong
+  tone(ctx, { type: 'sine', from: 130, to: 42, at: 0.6, length: 0.5, volume: 0.34 })
+  noiseHit(ctx, { at: 0.6, length: 0.35, from: 900, to: 80, volume: 0.45 })
+  // the VS stamp
+  tone(ctx, { type: 'sine', from: 90, to: 38, at: 1.15, length: 0.6, volume: 0.36 })
+  noiseHit(ctx, { at: 1.15, length: 0.55, from: 5000, to: 200, volume: 0.42 })
+  tune(ctx, [[50, 1], [57, 1], [62, 4]], { beat: 0.09, type: 'sawtooth', volume: 0.06, at: 1.2 })
+  tune(ctx, [[74, 1], [81, 1], [86, 4]], { beat: 0.09, type: 'square', volume: 0.035, at: 1.2 })
+}
+
+/** Into the Hall of Fame (≈3.5 s): a stately fanfare that climbs to a big, bright chord, with chimes. */
+export function sfxHallOfFame() {
+  const ctx = out()
+  if (!ctx) return
+  duckMusic(4)
+  tune(ctx, [[67, 2], [67, 1], [67, 1], [72, 4], [76, 2], [74, 1], [72, 1], [79, 8]], { beat: 0.13, volume: 0.07 })
+  tune(ctx, [[55, 4], [60, 4], [64, 4], [67, 8]], { beat: 0.13, type: 'triangle', volume: 0.085 })
+  tune(ctx, [[43, 8], [48, 4], [36, 8]], { beat: 0.13, type: 'sawtooth', volume: 0.035 })
+  ;[91, 96, 100, 103, 108].forEach((n, i) =>
+    tone(ctx, { type: 'sine', from: note(n), at: 2.1 + i * 0.09, length: 0.6, volume: 0.045 }),
+  )
+  noiseHit(ctx, { at: 2.1, length: 1.2, from: 9000, to: 5000, type: 'highpass', volume: 0.08 })
+}
