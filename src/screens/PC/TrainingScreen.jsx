@@ -29,7 +29,6 @@ import {
   ivsOf,
   MAIN_GAIN,
   REEL,
-  SIDE_GAIN,
   STAT_LABELS,
   stationOf,
   STATIONS,
@@ -68,7 +67,7 @@ export default function TrainingScreen() {
   const partner = usePartner()
   const bag = useBag()
   const [dexStats, setDexStats] = useState(savedDexStats)
-  const [session, setSession] = useState(null) // { key, stat, stage: 'train' | 'result' | 'bonus' | 'done', before, main, side, mult }
+  const [session, setSession] = useState(null) // { key, stat, stage: 'train' | 'result' | 'bonus' | 'done', before, main, mult }
   const [line, setLine] = useState(null)
   const [capPick, setCapPick] = useState(null) // the stat you're about to Hyper Train
   const [hyperFx, setHyperFx] = useState(null)
@@ -138,7 +137,7 @@ export default function TrainingScreen() {
       buzzPhone([40, 40, 80])
       setSession((s) => s && { ...s, stage: 'result' })
       setLine(
-        `${name}’s ${STAT_LABELS[stat]} EVs +${result.main}${result.side ? `, ${STAT_LABELS[st.side]} +${result.side}` : ''}! Try the Bonus Try? Three of a kind multiplies it — a miss halves it! Zzt!`,
+        `${name}’s ${STAT_LABELS[stat]} EVs +${result.main}! Try the Bonus Try? Three of a kind multiplies it — a miss halves it! Zzt!`,
       )
     }, TRAIN_MS)
   }
@@ -164,7 +163,6 @@ export default function TrainingScreen() {
     const mult = bonusMult(next, session.stat)
     const result = bonusResult(session.stat, session.before, mult)
     if (!result) return
-    const st = stationOf(session.stat)
     later(() => {
       if (mult >= BONUS.gold) {
         sfxShiny()
@@ -173,8 +171,8 @@ export default function TrainingScreen() {
         sfxLevelUp()
         buzzPhone([60, 40, 120])
       } else sfxGrumble()
-      setSession((s) => s && { ...s, stage: 'done', mult, main: result.main, side: result.side })
-      const gained = `${STAT_LABELS[session.stat]} +${result.main}${result.side ? `, ${STAT_LABELS[st.side]} +${result.side}` : ''}`
+      setSession((s) => s && { ...s, stage: 'done', mult, main: result.main })
+      const gained = `${STAT_LABELS[session.stat]} +${result.main}`
       setLine(
         mult >= BONUS.gold
           ? `GOLD! ×${mult}! ${name}’s EVs: ${gained}! KZZZT!`
@@ -240,7 +238,7 @@ export default function TrainingScreen() {
           (allDone
             ? `${name} has trained all it can — all ${EV_TOTAL_MAX} EVs! Zzt!`
             : tickets
-              ? `Pick a station — one Training Ticket a session. Each trains a stat (+${MAIN_GAIN} EVs) and a little of another (+${SIDE_GAIN}). Bzzt!`
+              ? `Pick a station — one Training Ticket a session. Each trains its own stat only: +${MAIN_GAIN} EVs. Bzzt!`
               : 'No Training Tickets yet. Become a region’s Champion, then win its Gym rematches — 2 tickets each! Zzt.')}
       </p>
 
@@ -269,7 +267,7 @@ export default function TrainingScreen() {
                   <span style={{ width: `${(evs[s.stat] / EV_STAT_MAX) * 100}%` }} />
                 </span>
                 <span className="station__ev">
-                  {maxed ? 'MAX' : `${evs[s.stat]}/${EV_STAT_MAX}`} · +{SIDE_GAIN} {STAT_LABELS[s.side]}
+                  {maxed ? 'MAX' : `${evs[s.stat]}/${EV_STAT_MAX}`} · +{MAIN_GAIN} EVs
                 </span>
                 {!open && <span className="station__done">{maxed ? 'Maxed!' : 'All EVs used'}</span>}
               </button>
@@ -345,11 +343,6 @@ export default function TrainingScreen() {
                 <b>
                   {STAT_LABELS[session.stat]} +{session.main}
                 </b>
-                {session.side > 0 && (
-                  <small>
-                    {STAT_LABELS[st.side]} +{session.side}
-                  </small>
-                )}
                 {session.stage === 'done' && <em className={session.mult > 1 ? 'is-win' : 'is-miss'}>×{session.mult}</em>}
               </span>
             )}

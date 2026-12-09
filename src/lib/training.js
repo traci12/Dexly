@@ -2,7 +2,7 @@ import { countOf, spendItem } from './bag.js'
 import { getPartner, updateOwned } from './partner.js'
 
 // Training (the PC's Training tab): your partner trains at the gym — like the Green Gym of Digimon
-// World — to raise its EVs (effort values) in one stat, with a little of another along with it.
+// World — to raise its EVs (effort values) in one stat, and only that stat.
 // Each session takes one Training Ticket (won in Gym rematches, once you're a region's Champion).
 // EVs: up to 252 in a stat and 510 in all, as in the games; every 4 EVs is +1 to the stat at Lv. 100
 // (lib/battle.js statAt). After training you can try the Bonus Try slot machine: three of a kind
@@ -19,20 +19,17 @@ export const TICKET = 'training-ticket'
 export const BOTTLE_CAP = 'bottle-cap'
 export const TICKETS_PER_GYM = 2 // (for each Gym rematch won)
 
-// a session's EVs: the stat it trains, and a little of its partner stat (Digimon World's 8 + 2)
+// a session's EVs — all in the stat it trains
 export const MAIN_GAIN = 12
-export const SIDE_GAIN = 4
 
-// The six training stations — Digimon World's gym, Pokémon-style. `side`: the other stat it trains
-// a little (the same pairs as the Green Gym: Offense → Speed, Speed → HP, HP → Offense, Defense →
-// Brains, Brains → MP, MP → Defense).
+// The six training stations — Digimon World's gym, Pokémon-style: one for each stat.
 export const STATIONS = [
-  { stat: 1, side: 5, name: 'Punching Log', verb: 'pounds the log', icon: '🥊', color: '#e3350d' },
-  { stat: 2, side: 3, name: 'Boulder Block', verb: 'braces against the boulder', icon: '🪨', color: '#a0703a' },
-  { stat: 3, side: 4, name: 'Target Range', verb: 'blasts the targets', icon: '🎯', color: '#8a5cd6' },
-  { stat: 4, side: 2, name: 'Waterfall Focus', verb: 'meditates under the waterfall', icon: '🌊', color: '#2a8fd6' },
-  { stat: 5, side: 0, name: 'Sprint Track', verb: 'dashes down the track', icon: '👟', color: '#f5b400' },
-  { stat: 0, side: 1, name: 'Hot Spring Feast', verb: 'feasts and soaks in the hot spring', icon: '♨️', color: '#3aa760' },
+  { stat: 1, name: 'Punching Log', verb: 'pounds the log', icon: '🥊', color: '#e3350d' },
+  { stat: 2, name: 'Boulder Block', verb: 'braces against the boulder', icon: '🪨', color: '#a0703a' },
+  { stat: 3, name: 'Target Range', verb: 'blasts the targets', icon: '🎯', color: '#8a5cd6' },
+  { stat: 4, name: 'Waterfall Focus', verb: 'meditates under the waterfall', icon: '🌊', color: '#2a8fd6' },
+  { stat: 5, name: 'Sprint Track', verb: 'dashes down the track', icon: '👟', color: '#f5b400' },
+  { stat: 0, name: 'Hot Spring Feast', verb: 'feasts and soaks in the hot spring', icon: '♨️', color: '#3aa760' },
 ]
 export const stationOf = (stat) => STATIONS.find((s) => s.stat === stat)
 
@@ -48,22 +45,16 @@ export const evRoom = (p, stat) => Math.max(0, Math.min(EV_STAT_MAX - evsOf(p)[s
 export const canTrain = (p, stat) => evRoom(p, stat) > 0
 
 /**
- * What a session adds to `evs` (from before it) with a multiplier: { evs, main, side } — the main
- * stat first, then the side stat, each within the caps.
+ * What a session adds to `evs` (from before it) with a multiplier: { evs, main } — EVs in the
+ * trained stat only, within the caps (252 in it, 510 in all).
  */
 export function gainFrom(evs, stat, mult = 1) {
   const next = [...evs]
-  const total = () => next.reduce((a, b) => a + b, 0)
-  const add = (i, n) => {
-    const room = Math.max(0, Math.min(EV_STAT_MAX - next[i], EV_TOTAL_MAX - total()))
-    const got = Math.min(room, Math.max(0, Math.floor(n)))
-    next[i] += got
-    return got
-  }
-  const { side } = stationOf(stat)
-  const main = add(stat, MAIN_GAIN * mult)
-  const extra = add(side, SIDE_GAIN * mult)
-  return { evs: next, main, side: extra }
+  const total = next.reduce((a, b) => a + b, 0)
+  const room = Math.max(0, Math.min(EV_STAT_MAX - next[stat], EV_TOTAL_MAX - total))
+  const main = Math.min(room, Math.max(0, Math.floor(MAIN_GAIN * mult)))
+  next[stat] += main
+  return { evs: next, main }
 }
 
 /**
