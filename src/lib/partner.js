@@ -271,11 +271,6 @@ export function subscribeBox(listener) {
   return () => boxListeners.delete(listener)
 }
 
-/**
- * Do you have this Pokémon right now (as your partner or in the Box)? A regional form counts
- * on its own: an Alolan Rattata (form) isn't a Rattata. `form` = the form's Pokémon id or null.
- */
-const same = (p, id, form) => p?.id === id && (p.form ?? null) === (form ?? null)
 /** Every Pokémon you own: your partner first, then your Box. */
 export const ownedPokemon = () => [state, ...box].filter(Boolean)
 export const findOwned = (uid) => ownedPokemon().find((p) => p.uid === uid) ?? null
@@ -305,8 +300,6 @@ export function genderOf(p, dexStats) {
   for (const ch of String(p.uid ?? p.id)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
   return hash % 8 < rate ? 'female' : 'male'
 }
-
-export const ownsSpecies = (id, form = null) => same(state, id, form) || box.some((p) => same(p, id, form))
 
 /** A wild Pokémon was caught: into the Box. `moves` are its move ids. */
 export function addCaught(

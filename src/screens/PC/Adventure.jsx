@@ -16,7 +16,7 @@ import '../../components/League.css'
 import RegionMap from './RegionMap.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { championRibbon, markFor } from '../../lib/ribbons.js'
-import { legendRegion, legendToCatch } from '../../lib/legendCatch.js'
+import { legendRegion, legendToCatch, roamRegion } from '../../lib/legendCatch.js'
 import {
   advanceElite,
   enterLeague,
@@ -53,7 +53,7 @@ import {
   plateTypeOf,
   withJudgment,
 } from '../../lib/origin.js'
-import { isRoamKey, makeRoamer, ROAM_CHANCE, ROAM_HP, ROAMERS, roamersIn } from '../../lib/roamers.js'
+import { isRoamKey, makeRoamer, ROAM_CHANCE, ROAM_HP, roamersIn } from '../../lib/roamers.js'
 import {
   hearTrials,
   makeTrial,
@@ -294,9 +294,6 @@ function PartyBalls({ party }) {
   )
 }
 
-// which region a roaming legendary's key ('roam-144') belongs to
-const roamRegion = (key) =>
-  Object.entries(ROAMERS).find(([, r]) => r.species.includes(Number(key.slice(5))))?.[0] ?? null
 
 // Armored Mewtwo's armor shattering: a white flash and grey armor shards bursting from the foe
 const SHARDS = Array.from({ length: 16 }, (_, i) => {
@@ -816,6 +813,14 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // (no maps while you're in the League — or till you've caught it)
   const mapOpen = mapShown && !lockRegion
   const regionOpen = regionShown && !lockRegion
+  // …and you're taken there: its region (the app may have reopened elsewhere), the maps closed —
+  // so when it's over you're on the field, not dropped onto a map
+  if (lockRegion && region !== lockRegion) setRegion(lockRegion)
+  if (catchKey && (mapShown || regionShown)) {
+    setMapOpen(false)
+    setRegionOpen(false)
+  }
+  useEffect(() => writePref('adventureRegion', region), [region]) // (where you are, for next time)
   const holding = Boolean(fight) || ['battle', 'evolving', 'found', 'trainer'].includes(phase) || Boolean(learning) || Boolean(lockRegion)
   useEffect(() => {
     if (!holding) return undefined
@@ -2504,15 +2509,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // A legendary you've beaten is waiting (even after reopening the app): you're taken to it — its
   // region, then it's there on the field, ready for your ball
   useEffect(() => {
-    if (!catchKey || runRegion) return undefined
-    // (the maps stay closed: when it's caught you're on the field, not dropped onto a map)
-    setMapOpen(false)
-    setRegionOpen(false)
-    if (region !== catchRegion) {
-      setRegion(catchRegion)
-      writePref('adventureRegion', catchRegion)
-      return undefined
-    }
+    if (!catchKey || runRegion || region !== catchRegion) return undefined
     if (phase !== 'idle' || fight || trainer || broadcast || resting || !dexStats || !items || learning) return undefined
     const timer = setTimeout(() => meetCalmNoble(catchKey), 1200)
     return () => clearTimeout(timer)
@@ -2522,12 +2519,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // In the League: straight on to its next battle — after a win, and when you come back (the app
   // reopens here) — the next of the Elite Four, or the Champion. No maps, no walking away.
   useEffect(() => {
-    if (!runRegion) return undefined
-    if (region !== runRegion) {
-      setRegion(runRegion)
-      writePref('adventureRegion', runRegion)
-      return undefined
-    }
+    if (!runRegion || region !== runRegion) return undefined
     if (trainer || fight || phase !== 'idle' || resting || !dexStats || !items || learning) return undefined
     const timer = setTimeout(() => {
       const { kind, index } = leagueStep(progressOf(league, runRegion).elite)

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 
+import { badgeArt } from '../lib/badgeArt.js'
 import { TYPE_COLORS } from '../lib/moveFx.js'
 import './BadgeIcon.css'
 
@@ -7,14 +8,6 @@ import './BadgeIcon.css'
 // Paldea's Ice Badge (src/assets/badges/<region>-<index>.png, from PokéAPI's badge images; Alola's 8
 // trials: crystals); not earned yet: grey and faded. Without art: a drawn metal badge in its Gym's
 // type colors, each of the 8 a different shape, or a crystal.
-const ART = Object.fromEntries(
-  Object.entries(import.meta.glob('../assets/badges/*.png', { eager: true, import: 'default' })).map(([path, url]) => [
-    path.split('/').pop().replace('.png', ''),
-    url,
-  ]),
-)
-/** A region's badge art for its Gym `index` (0–7), or null. */
-export const badgeArt = (region, index) => (region ? (ART[`${region}-${index}`] ?? null) : null)
 
 const SHAPES = [
   'M50 6 L84 20 L94 54 L74 88 L26 88 L6 54 L16 20 Z', // gem

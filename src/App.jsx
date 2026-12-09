@@ -1,22 +1,24 @@
 import PhoneShell from './components/PhoneShell.jsx'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 
 import { replaceRoute, useHashRoute } from './hooks/useHashRoute.js'
 import { markCaughtLegends, useLegendToCatch } from './lib/legendCatch.js'
 import { useNobles } from './lib/nobles.js'
 import { leagueRunOf, useLeague } from './lib/league.js'
 import usePartnerFinds from './hooks/usePartnerFinds.js'
-import DexDetail from './screens/Dex/DexDetail.jsx'
 import DexList from './screens/Dex/DexList.jsx'
-import WhosThat from './screens/Quiz/WhosThat.jsx'
-import MyTeam from './screens/Team/MyTeam.jsx'
-import PartnerPC from './screens/PC/PartnerPC.jsx'
-import GiftsScreen from './screens/PC/GiftsScreen.jsx'
-import BagScreen from './screens/PC/BagScreen.jsx'
-import AdventureScreen from './screens/PC/AdventureScreen.jsx'
-import MartScreen from './screens/PC/MartScreen.jsx'
 import Welcome from './screens/Welcome/Welcome.jsx'
-import TrainerScreen from './screens/Trainer/TrainerScreen.jsx'
+
+// (each screen but the Pokédex list and the start screen loads when you first open it)
+const DexDetail = lazy(() => import('./screens/Dex/DexDetail.jsx'))
+const WhosThat = lazy(() => import('./screens/Quiz/WhosThat.jsx'))
+const MyTeam = lazy(() => import('./screens/Team/MyTeam.jsx'))
+const PartnerPC = lazy(() => import('./screens/PC/PartnerPC.jsx'))
+const GiftsScreen = lazy(() => import('./screens/PC/GiftsScreen.jsx'))
+const BagScreen = lazy(() => import('./screens/PC/BagScreen.jsx'))
+const AdventureScreen = lazy(() => import('./screens/PC/AdventureScreen.jsx'))
+const MartScreen = lazy(() => import('./screens/PC/MartScreen.jsx'))
+const TrainerScreen = lazy(() => import('./screens/Trainer/TrainerScreen.jsx'))
 
 export default function App() {
   const { screen: route, id, form } = useHashRoute()
@@ -54,7 +56,8 @@ export default function App() {
   const tone = onWelcome ? 'clear' : id ? 'red' : 'light'
   return (
     <>
-      {page}
+      {/* (each screen's code loads when you first open it) */}
+      <Suspense fallback={<div className="screen-loading" aria-busy="true" />}>{page}</Suspense>
       {/* Every screen is shown inside a smartphone */}
       <PhoneShell tone={tone} homeTone={onWelcome ? 'light' : 'dark'} />
     </>

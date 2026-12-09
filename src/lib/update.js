@@ -65,7 +65,6 @@ export function onUpdateReady(listener) {
   return () => listeners.delete(listener)
 }
 
-export const isUpdateReady = () => ready
 
 /** Switch to the new version and reload. */
 export function applyUpdate() {

@@ -34,10 +34,12 @@ export default function TmCase({ partner, bare = false }) {
   const tms = tmsOf(league, starterType())
   const known = usePartnerMoves(partner)
   const [details, setDetails] = useState({}) // move id → its details
-  const [teachable, setTeachable] = useState(null) // what your partner can learn (a Set), null while loading
+  // what your partner can learn (a Set) — for the Pokémon it was loaded for; null while loading
+  const [learnable, setLearnable] = useState({ shape: null, set: null })
   const [picked, setPicked] = useState(null) // the TM you're looking at (a move id)
   const [note, setNote] = useState(null)
   const shape = partner?.form ?? partner?.id
+  const teachable = learnable.shape === shape ? learnable.set : null
   const tmKey = tms.map((t) => t.move).join(',')
 
   useEffect(() => {
@@ -54,10 +56,9 @@ export default function TmCase({ partner, bare = false }) {
   useEffect(() => {
     if (!shape) return undefined
     let alive = true
-    setTeachable(null)
     teachableMoves(shape)
-      .then((set) => alive && setTeachable(set))
-      .catch(() => alive && setTeachable(new Set()))
+      .then((set) => alive && setLearnable({ shape, set }))
+      .catch(() => alive && setLearnable({ shape, set: new Set() }))
     return () => {
       alive = false
     }

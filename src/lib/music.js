@@ -735,17 +735,6 @@ function scheduleRange(song, instruments, start, from, to) {
   }
 }
 
-/** Render `loops` passes of the theme into an OfflineAudioContext (used for previews). */
-export function renderInto(offline, loops = 1, id = 'theme') {
-  const song = getSong(id)
-  const out = offline.createGain()
-  out.gain.value = 0.8
-  out.connect(offline.destination)
-  const instruments = makeInstruments(offline, out, song.voice)
-  const step = 60 / song.bpm / 2
-  for (let i = 0; i < loops; i++) scheduleRange(song, instruments, i * song.loop * step, 0, song.loop)
-}
-
 // ---------- Live player ----------
 
 const VOLUME = 1.3
@@ -859,18 +848,6 @@ export async function startMusic() {
 }
 
 /** Stop the music (the audio context keeps running so cries still play). */
-export function stopMusic() {
-  wanted = false
-  stopTimer()
-  if (ctx && master) {
-    master.gain.cancelScheduledValues(ctx.currentTime)
-    master.gain.setTargetAtTime(0, ctx.currentTime, 0.03)
-  }
-}
-
-export const isMusicPlaying = () => Boolean(timer) && ctx?.state === 'running'
-export const currentSong = () => current
-
 /** Briefly lower the music (e.g. while a Pokémon cry plays). */
 export function duckMusic(seconds = 1.6) {
   if (!ctx || !master || !wanted) return

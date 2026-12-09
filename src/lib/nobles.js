@@ -65,7 +65,6 @@ const subscribe = (listener) => {
 
 /** Your Noble progress (re-renders when it changes). */
 export const useNobles = () => useSyncExternalStore(subscribe, () => state)
-export const nobleState = (nobles, index) => nobles[index] ?? null
 /** The Noble you can take on next (in order), or null once all five are calmed. */
 export const nextNoble = (nobles) => {
   const i = NOBLES.findIndex((_, index) => !nobles[index])

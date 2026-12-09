@@ -23,8 +23,6 @@ const TYPE_IDS = [
 ]
 
 /** The stats, in order, as stored per Pokémon. */
-export const STAT_KEYS = ['hp', 'attack', 'defense', 'special-attack', 'special-defense', 'speed']
-
 const rows = (text) =>
   text
     .split('\n')

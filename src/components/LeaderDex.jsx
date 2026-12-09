@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { badgeArt } from './BadgeIcon.jsx'
+import { badgeArt } from '../lib/badgeArt.js'
 import TrainerSprite from './TrainerSprite.jsx'
 import { REGIONS } from '../lib/adventure.js'
 import { leaderArt } from '../lib/leaderArt.js'

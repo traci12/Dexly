@@ -471,7 +471,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (`canHold` / `heldNote` in `lib/heldNote.js`). An **evolution item** (stone, evolution item or Link Cable), opened,
   says what it does and — if it works on your partner — **Use on Eevee → Flareon**: your partner
   evolves right there, with the evolution scene (`evolutionWith` / `applyEvolutionItem` in
-  `EvolveItems.jsx`); otherwise "It won't have any effect on …".
+  `lib/evolveScene.js`); otherwise "It won't have any effect on …".
 - **Your partner's gender** (♂ / ♀) shows on its box's bar ("Partner ♀ · Lv. 100") and by its name.
 - **Real Gym Badges** (`components/BadgeIcon.jsx`, `src/assets/badges/<region>-<index>.png`, from
   PokéAPI's badge images): every Gym Leader's own badge — Kanto's Boulder Badge to Paldea's Ice Badge
@@ -512,6 +512,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the
   partner card, in the PC Box and on the Trainer card — Rotom's pop-up shows it big, with its name and
   what it means (a Champion Ribbon: how it's earned; a mark: its legendary's story and where it was caught).
+- **Housekeeping** (Dec 2026): lint is clean (no warnings); the evolution scene's store moved to
+  `lib/evolveScene.js` and badge art to `lib/badgeArt.js` (component files export only components);
+  dead code removed (the old My Team legendary/mythical checkboxes' store and hook, the offline music
+  renderer, unused helpers); and every screen but the Pokédex list and the start screen loads on demand
+  (`React.lazy` in `App.jsx`) — the first download is about half what it was.
 - **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
   says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
   again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).
