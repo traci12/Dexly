@@ -699,7 +699,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const regionName = regionById(region).name
   const say = (text, voice = true) => setLine({ text, voice })
   // Rotom's legendary news: the Ask Rotom pop-up, queued (its sound, cry and line come when it shows)
-  // `sound`: 'legendary' | 'shiny' | false; `cry`: a Pokémon id; `then`: 'world' (teleport after)
+  // `sound`: 'legendary' | 'shiny' | false; `cry`: a Pokémon id; `then`: 'world' (teleport after);
+  // `pick`: a place on the region map ("Show me on the map!") — news of a new location rumbles the
+  // phone (long vibration + hard shake) unless `quake: false`
   const newsFlash = (news) =>
     setBroadcasts((list) => [...list, { sound: 'legendary', ...news, key: `${Date.now()}-${list.length}-${Math.random()}` }])
   // …about legendary places opening up (lib/trials.js): one — its own news; several — all of them
@@ -2521,8 +2523,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   useEffect(() => {
     if (!showingNews || !broadcast) return
     if (broadcast.sound === 'legendary') {
-      // (a legendary's new location: the phone rumbles hard)
-      if (broadcast.quake) rumblePhone()
+      // (a legendary's new location — any news with a place to show on the map — rumbles hard)
+      if (broadcast.quake ?? Boolean(broadcast.pick)) rumblePhone()
       else buzzPhone([60, 40, 60, 40, 300])
       sfxEncounter('legendary')
     } else if (broadcast.sound === 'shiny') {
