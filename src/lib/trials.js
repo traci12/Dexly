@@ -43,19 +43,21 @@ export const TRIALS = {
     allies: [
       {
         id: 888,
+        form: 10188, // (its Crowned Sword form)
         name: 'Zacian',
         move: 'Behemoth Blade',
         share: 0.25,
         type: 'steel',
-        text: 'A howl rings out — ZACIAN charges in with its Rusted Sword to help you! Zacian used Behemoth Blade!',
+        text: 'A howl rings out — ZACIAN charges in, crowned with its Rusted Sword: Zacian, the Crowned Sword, is here to help you! Zacian used Behemoth Blade!',
       },
       {
         id: 889,
+        form: 10189, // (its Crowned Shield form)
         name: 'Zamazenta',
         move: 'Behemoth Bash',
         share: 0.25,
         type: 'steel',
-        text: 'ZAMAZENTA leaps in beside it, its Rusted Shield raised! Zamazenta used Behemoth Bash!',
+        text: 'ZAMAZENTA leaps in beside it, crowned with its Rusted Shield — Zamazenta, the Crowned Shield! Zamazenta used Behemoth Bash!',
       },
     ],
     giftOnCatch: { 'max-soup': 1 },

@@ -401,7 +401,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Galar's Max Raid Den** (`eternatus` in `lib/trials.js`): once you're Galar's Champion, Rotom
   reports Dynamax particles flooding the region from a **Max Raid Den** in the Wild Area. Inside,
   **Eternatus** (Lv. 100); beat it and the energy surges back — it becomes **Eternamax** (huge, glowing
-  red). As it does, **Zacian** (Rusted Sword) and **Zamazenta** (Rusted Shield) charge in on your side
+  red). As it does, **Zacian** (Crowned Sword) and **Zamazenta** (Crowned Shield), in their Crowned forms, charge in on your side
   and hit it with Behemoth Blade and Behemoth Bash, a quarter of its HP each (`allies`, the `ally`
   battle event); you finish the other half. Then any ball catches Eternatus in its original form, and
   Rotom finds **Max Soup** at the den: held by Eternatus, it can Gigantamax into Eternamax

@@ -2339,8 +2339,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         break
       case 'ally':
         // Zacian or Zamazenta dashes in from your side and strikes the foe
-        setAllyFx({ id: event.ally.id, key: roll() })
-        later(() => cry(event.ally.id, event.ally.id, { volume: 1.1 }), 150)
+        // (in their Crowned forms: Crowned Sword, Crowned Shield)
+        setAllyFx({ id: event.ally.form ?? event.ally.id, key: roll() })
+        later(() => cry(event.ally.form ?? event.ally.id, event.ally.id, { volume: 1.1 }), 150)
         later(() => {
           setHit('wild')
           sfxHit(3)
