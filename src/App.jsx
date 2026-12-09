@@ -2,6 +2,7 @@ import PhoneShell from './components/PhoneShell.jsx'
 import { lazy, Suspense, useEffect } from 'react'
 
 import { replaceRoute, useHashRoute } from './hooks/useHashRoute.js'
+import { captureEmailLink } from './lib/cloud.js'
 import { markCaughtLegends, useLegendToCatch } from './lib/legendCatch.js'
 import { useNobles } from './lib/nobles.js'
 import { leagueRunOf, useLeague } from './lib/league.js'
@@ -19,6 +20,9 @@ const BagScreen = lazy(() => import('./screens/PC/BagScreen.jsx'))
 const AdventureScreen = lazy(() => import('./screens/PC/AdventureScreen.jsx'))
 const MartScreen = lazy(() => import('./screens/PC/MartScreen.jsx'))
 const TrainerScreen = lazy(() => import('./screens/Trainer/TrainerScreen.jsx'))
+
+// opened from Rotom's email (registering for a cloud save): on to the Trainer page to finish
+captureEmailLink()
 
 export default function App() {
   const { screen: route, id, form } = useHashRoute()

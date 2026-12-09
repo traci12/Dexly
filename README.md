@@ -512,6 +512,16 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the
   partner card, in the PC Box and on the Trainer card — Rotom's pop-up shows it big, with its name and
   what it means (a Champion Ribbon: how it's earned; a mark: its legendary's story and where it was caught).
+- **Cloud save** (`lib/cloud.js`, `screens/Trainer/CloudSave.jsx`, on the Trainer page): a Dexly account
+  by email — Firebase Authentication and Firestore over their REST APIs (no SDK). **Register** is
+  verify-first: type your email and Rotom emails you a link; opening it confirms your email, and only
+  then do you choose a password, which creates the account — and Rotom's pop-up asks to back up your
+  adventure to it. **Sign in** (email + password, "Forgot password?" sends a reset link) and, if your
+  account has a backup, Rotom offers to restore it to this phone. Signed in: **Back up now**,
+  **Restore** and the last backup's time. A backup is every `dexly:pref:*` key (partner, Box, bag,
+  badges, Pokédex…) in one Firestore document, `saves/{uid}`, readable and writable only by you
+  (`firestore.rules`). Needs, once, in the Firebase console: Authentication → Email/Password with
+  **Email link** on, and a Firestore database with these rules.
 - **Housekeeping** (Dec 2026): lint is clean (no warnings); the evolution scene's store moved to
   `lib/evolveScene.js` and badge art to `lib/badgeArt.js` (component files export only components);
   dead code removed (the old My Team legendary/mythical checkboxes' store and hook, the offline music

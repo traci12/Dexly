@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import AppTabBar from '../../components/AppTabBar.jsx'
+import CloudSave from './CloudSave.jsx'
 import BadgeIcon from '../../components/BadgeIcon.jsx'
 import { HallOfFameCase } from '../../components/HallOfFame.jsx'
 import LeaderDex from '../../components/LeaderDex.jsx'
@@ -204,6 +205,9 @@ export default function TrainerScreen() {
         <StatGrid title="Pokémon League" stats={leagueStats} />
         <HallOfFameCase league={league} />
         <LeaderDex />
+        {/* your account: back up and restore your adventure */}
+        <CloudSave trainer={name} />
+
         <section className="badge-case" aria-label="Badge case">
           <h2 className="trainer-stats__title">Badge case</h2>
           <ul className="badge-case__list">
