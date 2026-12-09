@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 
 import { sfxTab } from '../../lib/sfx.js'
 
-// The PC's four views — PC Box (#/pc), Bag (#/bag), Team (#/team) and Gifts (#/gifts) — as a chunky game-style
+// The PC's views — PC Box (#/pc), Bag (#/bag), Team (#/team), Training (#/training) and Gifts (#/gifts) — as a chunky game-style
 // switch: a red tab slides (with a bounce) under the one you pick, its icon pops.
 const PC_TABS = [
   ['box', 'PC Box', '#/pc'],
   ['bag', 'Bag', '#/bag'],
   ['team', 'Team', '#/team'],
+  ['training', 'Training', '#/training'],
   ['gifts', 'Gifts', '#/gifts'],
 ]
 
@@ -31,6 +32,16 @@ function PCTabIcon({ name }) {
         <path d="M11 13a5 5 0 0 0 10 0z" fill="#fff" stroke={ink} strokeWidth="1.6" />
         <circle cx="16" cy="13" r="1.8" fill="#fff" stroke={ink} strokeWidth="1.4" />
         <path d="M12 26h8M16 22v4" stroke={ink} strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    )
+  if (name === 'training')
+    return (
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="9" y="14" width="14" height="4" rx="1.5" fill="#ffd23f" stroke={ink} strokeWidth="1.8" />
+        <rect x="4" y="8" width="6" height="16" rx="2" fill="#e3350d" stroke={ink} strokeWidth="2.2" />
+        <rect x="22" y="8" width="6" height="16" rx="2" fill="#e3350d" stroke={ink} strokeWidth="2.2" />
+        <rect x="1.5" y="12" width="3" height="8" rx="1" fill="#fff" stroke={ink} strokeWidth="1.6" />
+        <rect x="27.5" y="12" width="3" height="8" rx="1" fill="#fff" stroke={ink} strokeWidth="1.6" />
       </svg>
     )
   if (name === 'team') {
@@ -62,7 +73,7 @@ function PCTabIcon({ name }) {
 // (where the red tab was, so it slides over from there when another view opens)
 let lastIndex = 0
 
-/** The PC's tabs; `active`: 'box' | 'bag' | 'team' | 'gifts'. */
+/** The PC's tabs; `active`: 'box' | 'bag' | 'team' | 'training' | 'gifts'. */
 export default function PCTabs({ active }) {
   const index = Math.max(0, PC_TABS.findIndex(([id]) => id === active))
   const [shown, setShown] = useState(lastIndex)
@@ -72,7 +83,7 @@ export default function PCTabs({ active }) {
     return () => cancelAnimationFrame(frame)
   }, [index])
   return (
-    <nav className="pc-tabs" aria-label="PC" style={{ '--active': shown }}>
+    <nav className="pc-tabs" aria-label="PC" style={{ '--active': shown, '--count': PC_TABS.length }}>
       <span className="pc-tabs__slider" aria-hidden="true" />
       {PC_TABS.map(([id, label, href]) => (
         <a

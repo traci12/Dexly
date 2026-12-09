@@ -16,6 +16,7 @@ import WhosThat from './screens/Quiz/WhosThat.jsx'
 import MyTeam from './screens/Team/MyTeam.jsx'
 import PartnerPC from './screens/PC/PartnerPC.jsx'
 import GiftsScreen from './screens/PC/GiftsScreen.jsx'
+import TrainingScreen from './screens/PC/TrainingScreen.jsx'
 import BagScreen from './screens/PC/BagScreen.jsx'
 import AdventureScreen from './screens/PC/AdventureScreen.jsx'
 import MartScreen from './screens/PC/MartScreen.jsx'
@@ -56,13 +57,14 @@ export default function App() {
   else if (screen === 'pc') page = <PartnerPC />
   else if (screen === 'gifts') page = <GiftsScreen />
   else if (screen === 'bag') page = <BagScreen />
+  else if (screen === 'training') page = <TrainingScreen />
   else if (screen === 'adventure') page = <AdventureScreen />
   else if (screen === 'mart') page = <MartScreen />
   else if (screen === 'trainer') page = <TrainerScreen />
   else if (screen === 'friends') page = <FriendsScreen />
   else page = <Welcome />
 
-  const onWelcome = !['dex', 'quiz', 'team', 'pc', 'gifts', 'adventure', 'mart', 'trainer', 'friends'].includes(screen)
+  const onWelcome = !['dex', 'quiz', 'team', 'pc', 'gifts', 'training', 'adventure', 'mart', 'trainer', 'friends'].includes(screen)
   // Status bar: over the start screen, light for the Pokédex app's list, red over a Pokémon.
   const tone = onWelcome ? 'clear' : id ? 'red' : 'light'
   return (

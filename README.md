@@ -297,6 +297,21 @@ search by name or number and filter by generation. Each Pokémon's page has:
   of their type (their region's first, no legendaries or Ultra Beasts), their ace last — Gyms up to
   Lv. 72–79, the Elite Four 82–85, Champions up to 91 — for half again the prize. No Badge, but a
   Rematches won count on the Trainer card; beat the Champion again for another Hall of Fame entry.
+  Each Gym rematch won also gives **2 Training Tickets**, and winning the League again (title defended or
+  won back — not the first time) gives a **Silver Bottle Cap** — both for the PC's Training tab.
+- **Training** (the PC's **Training** tab, `#/training`: `screens/PC/TrainingScreen.jsx`, `lib/training.js`):
+  your partner's gym, like Digimon World's Green Gym. Six stations — Punching Log (Attack), Boulder Block
+  (Defense), Target Range (Sp. Atk), Waterfall Focus (Sp. Def), Sprint Track (Speed), Hot Spring Feast (HP),
+  each with its own animation and sound. A session takes **one Training Ticket** and raises the station's
+  stat by +12 **EVs** and a partner stat by +4 (the Green Gym's pairs: Attack → Speed, Speed → HP, HP →
+  Attack, Defense → Sp. Atk, Sp. Atk → Sp. Def, Sp. Def → Defense). Then the **Bonus Try** slot machine,
+  if you dare: tap STOP on three reels — three of the station's symbol ×4, of another station ×2, three
+  gold Big Nuggets ×10, no match ×0.5 (secretly decided as it starts, like the original: half the time a
+  match can't happen). EVs cap at 252 a stat and 510 in all, as in the games; a station is closed once
+  its stat (or the total) is maxed. **Hyper Training**: a Silver Bottle Cap makes one stat's IV 31 (Lv. 50
+  and up). Stats now use the games' formula with IVs (0 until Hyper Trained) and EVs (every 4 EVs is +1
+  at Lv. 100) — in battle and on the partner's stats card. (Live friend battles still use max stats for
+  everyone.) Tickets and caps are in the Bag's **Training** pocket.
 - **Title defense** (`holdsTitle` / `loseTitle` in `lib/league.js`): once you're a region's Champion,
   your run (the 8 Gyms, then the Elite Four) ends with **you** as the reigning Champion — and the
   former Champion(s) come to challenge you (Hoenn: Steven, then Wallace; Galar: Leon, then Mustard…),

@@ -29,9 +29,16 @@ import {
 // (−6…+6); some moves heal, drain, cause recoil or hit several times. Your bond with your partner
 // changes its critical-hit rate and Speed, and in a bad mood it may not obey.
 
-// Stats at a level, from base stats (simplified game formulas, no IVs/EVs/natures).
-export const statAt = (base, level) => Math.floor((2 * base * level) / 100) + 5
-export const hpAt = (base, level) => Math.floor((2 * base * level) / 100) + level + 10
+// Stats at a level, from base stats — the games' formulas (no natures). IVs (0–31) start at 0 in
+// Dexly (Hyper Training with a Silver Bottle Cap makes one 31); EVs (0–252 a stat, 510 in all) come
+// from training in the PC (lib/training.js). Every 4 EVs is +1 at Lv. 100.
+export const statAt = (base, level, iv = 0, ev = 0) => Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100) + 5
+export const hpAt = (base, level, iv = 0, ev = 0) => Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100) + level + 10
+// a fighter's five battle stats from base stats (its form's), with its IVs and EVs
+const statLine = (stats, f) => {
+  const at = (i) => statAt(stats[i], f.level, f.ivs?.[i] ?? 0, f.evs?.[i] ?? 0)
+  return { attack: at(1), defense: at(2), 'special-attack': at(3), 'special-defense': at(4), speed: at(5) * f.speedMod }
+}
 
 // Live friend battles (like real-world link battles): every Pokémon at Lv. 50 with its best stats —
 // IVs 31 and EVs 252 in every stat, a neutral nature. At Lv. 50 that's its base stat + 52 (HP: + 107),
@@ -52,6 +59,9 @@ export function maxOut(spec) {
     shift: form(spec.shift),
     tera: form(spec.tera),
     display: spec.display ? { ...spec.display, level: PVP_LEVEL } : spec.display,
+    // (already at their best: training doesn't count on top)
+    ivs: null,
+    evs: null,
   }
 }
 
@@ -119,8 +129,8 @@ const STRUGGLE = {
   critRate: 0,
 }
 
-function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, megas = null, items = null, stackAll = false, display = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null, chainBoost = null }) {
-  const hp = hpAt(stats[0], level)
+function fighter({ name, lower, species, level, types, stats, moves, speed = 1, crit = 0.04, captureRate = 45, item = null, mega = null, megas = null, items = null, stackAll = false, display = null, bond = null, gmax = null, tera = null, isTerapagos = false, shift = null, mastery = false, ability = null, chainBoost = null, ivs = null, evs = null }) {
+  const hp = hpAt(stats[0], level, ivs?.[0] ?? 0, evs?.[0] ?? 0)
   return {
     name,
     lower: lower ?? name,
@@ -131,13 +141,9 @@ function fighter({ name, lower, species, level, types, stats, moves, speed = 1, 
     hp,
     maxHp: hp,
     crit,
-    stats: {
-      attack: statAt(stats[1], level),
-      defense: statAt(stats[2], level),
-      'special-attack': statAt(stats[3], level),
-      'special-defense': statAt(stats[4], level),
-      speed: statAt(stats[5], level) * speed,
-    },
+    ivs, // its IVs and EVs: [hp, atk, def, sp. atk, sp. def, speed], or null (all 0)
+    evs,
+    stats: statLine(stats, { level, ivs, evs, speedMod: speed }),
     stages: { attack: 0, defense: 0, 'special-attack': 0, 'special-defense': 0, speed: 0, accuracy: 0, evasion: 0, ...(chainBoost ?? {}) },
     display, // (team battles) what the screen shows for it: { id, speciesId, name, level, shiny, types… }
     // DexNav chain: stat boosts from knock-outs (Moxie, Beast Boost…) carried from battle to battle
@@ -271,13 +277,7 @@ function shiftIn(f, by, foe) {
   f.shifted = true
   // (a held item's form change can change its types too: Shaymin's Sky Forme is Grass/Flying)
   if (f.shift.types) f.types = f.shift.types
-  f.stats = {
-    attack: statAt(stats[1], f.level),
-    defense: statAt(stats[2], f.level),
-    'special-attack': statAt(stats[3], f.level),
-    'special-defense': statAt(stats[4], f.level),
-    speed: statAt(stats[5], f.level) * f.speedMod,
-  }
+  f.stats = statLine(stats, f)
   return {
     by,
     kind: 'shift',
@@ -788,13 +788,7 @@ export function resolveTurn(state, action, random = Math.random) {
       if (f.terastal) f.origTypes = f.mega.types
       // its Mega form's ability (Mega Lucario: Adaptability, Mega Mawile: Huge Power…)
       if (f.mega.ability) f.ability = f.mega.ability
-      f.stats = {
-        attack: statAt(stats[1], f.level),
-        defense: statAt(stats[2], f.level),
-        'special-attack': statAt(stats[3], f.level),
-        'special-defense': statAt(stats[4], f.level),
-        speed: statAt(stats[5], f.level) * f.speedMod,
-      }
+      f.stats = statLine(stats, f)
       push({
         by,
         kind: 'mega',
@@ -827,13 +821,7 @@ export function resolveTurn(state, action, random = Math.random) {
       if (f.tera.type !== 'stellar') f.types = [f.tera.type]
       if (f.tera.stats) {
         const stats = f.tera.stats
-        f.stats = {
-          attack: statAt(stats[1], f.level),
-          defense: statAt(stats[2], f.level),
-          'special-attack': statAt(stats[3], f.level),
-          'special-defense': statAt(stats[4], f.level),
-          speed: statAt(stats[5], f.level) * f.speedMod,
-        }
+        f.stats = statLine(stats, f)
       }
       push({ by, kind: 'tera', teraType: f.tera.type, formId: f.tera.formId ?? null, text: `${f.name} Terastallized into the ${teraName(f.tera.type)} type!` })
     }
@@ -1260,13 +1248,7 @@ export function resolveTurn(state, action, random = Math.random) {
     if (target.bond && !target.bonded && dealt > 0 && target.hp > 0) {
       target.bonded = true
       const stats = target.bond.stats
-      target.stats = {
-        attack: statAt(stats[1], target.level),
-        defense: statAt(stats[2], target.level),
-        'special-attack': statAt(stats[3], target.level),
-        'special-defense': statAt(stats[4], target.level),
-        speed: statAt(stats[5], target.level) * target.speedMod,
-      }
+      target.stats = statLine(stats, target)
       push({
         by: by === 'partner' ? 'wild' : 'partner',
         kind: 'bond',

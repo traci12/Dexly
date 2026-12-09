@@ -14,6 +14,10 @@ import { readPref, writePref } from './prefs.js'
 // partner finds now and then. Only common items: no Master Balls, Rare Candies or the like.
 
 const ITEM_SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items'
+// the Training Ticket (no such item in the games): a red-and-yellow ticket with a dumbbell
+const TICKET_ICON = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M3 9h26v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6z" fill="#ffd23f" stroke="#3b0a10" stroke-width="1.8" stroke-linejoin="round"/><path d="M22 9v14" stroke="#e3350d" stroke-width="1.6" stroke-dasharray="2 1.6"/><rect x="7" y="14.2" width="11" height="3.6" rx="1" fill="#3b0a10"/><rect x="6" y="12" width="3" height="8" rx="1" fill="#e3350d" stroke="#3b0a10" stroke-width="1.2"/><rect x="16" y="12" width="3" height="8" rx="1" fill="#e3350d" stroke="#3b0a10" stroke-width="1.2"/><circle cx="25.5" cy="16" r="1.6" fill="#e3350d"/></svg>',
+)}`
 
 export const ITEMS = {
   'poke-ball': { name: 'Poké Ball', price: 200, kind: 'ball', bonus: 1, about: 'A ball for catching wild Pokémon.' },
@@ -196,6 +200,23 @@ export const ITEMS = {
     event: true,
     notSold: true,
     about: 'A shiny charm that makes shiny Pokémon appear three times as often. Rotom’s reward for completing the Pokédex.',
+  },
+  // Training (the PC's Training tab, lib/training.js): Training Tickets come from Gym rematches
+  // (once you're the region's Champion), Silver Bottle Caps from winning its League again
+  'training-ticket': {
+    name: 'Training Ticket',
+    price: 0,
+    kind: 'training',
+    notSold: true,
+    icon: TICKET_ICON,
+    about: 'One training session for your partner at the PC’s Training gym — it raises its EVs in a stat. Won in Gym rematches once you’re a region’s Champion.',
+  },
+  'bottle-cap': {
+    name: 'Silver Bottle Cap',
+    price: 0,
+    kind: 'training',
+    notSold: true,
+    about: 'Hyper Training: makes one of your partner’s stats’ IVs the best there is (31). Lv. 50 and up. Use it on the PC’s Training tab. Won by beating a League again as its Champion.',
   },
   'ability-capsule': {
     name: 'Ability Capsule',

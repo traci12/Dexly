@@ -5,11 +5,12 @@ import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { ITEMS } from '../../lib/bag.js'
 import { heldIds, megaFits } from '../../lib/held.js'
 import { typeStyle } from '../../lib/types.js'
+import { evsOf, ivsOf } from '../../lib/training.js'
 
 const LABELS = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed']
 
-// a stat's value at `level` (the same numbers battles use)
-const valueAt = (base, i, level) => (i === 0 ? hpAt(base, level) : statAt(base, level))
+// a stat's value at `level` (the same numbers battles use — with its IVs and EVs from Training)
+const valueAt = (base, i, level, iv = 0, ev = 0) => (i === 0 ? hpAt(base, level, iv, ev) : statAt(base, level, iv, ev))
 
 /**
  * Your partner's stats at its level (as used in battle), its types and base stats — and, when
@@ -39,6 +40,8 @@ export default function PartnerStats({ partner }) {
   const shown = showMega && megaBase ? megaBase : base
   const types = (showMega && megaId ? dexStats.types[megaId] : null) ?? dexStats.types[look] ?? dexStats.types[partner.id] ?? []
   const level = partner.level
+  const ivs = ivsOf(partner)
+  const evs = evsOf(partner)
   // bar scale: the highest a stat can be at this level (base 255)
   const top = (i) => valueAt(255, i, level)
   const total = shown.reduce((a, b) => a + b, 0)
@@ -62,8 +65,8 @@ export default function PartnerStats({ partner }) {
       )}
       <ul className="partner-stats__list">
         {shown.map((b, i) => {
-          const value = valueAt(b, i, level)
-          const before = showMega && megaBase ? valueAt(base[i], i, level) : value
+          const value = valueAt(b, i, level, ivs[i], evs[i])
+          const before = showMega && megaBase ? valueAt(base[i], i, level, ivs[i], evs[i]) : value
           const diff = value - before
           return (
             <li key={LABELS[i]}>
@@ -84,6 +87,9 @@ export default function PartnerStats({ partner }) {
       </ul>
       <p className="partner-stats__note">
         Base stat total {total} · right column: base stats. Bond adds Speed and critical hits in battle.
+        {evs.some(Boolean) || ivs.some(Boolean)
+          ? ` Training: ${evs.reduce((a, b) => a + b, 0)} EVs${ivs.some(Boolean) ? `, Hyper Trained ${ivs.map((v, i) => (v ? LABELS[i] : null)).filter(Boolean).join(', ')}` : ''} (PC → Training).`
+          : ''}
       </p>
     </div>
   )

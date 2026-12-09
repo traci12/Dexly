@@ -37,6 +37,7 @@ const POCKETS = [
   ['z', 'Z-Crystals', ['zcrystal'], '#d14b8f'],
   ['tera', 'Tera Shards', ['tera'], '#2fb3c6'],
   ['plates', 'Plates', ['plate'], '#8a6a3a'],
+  ['training', 'Training', ['training'], '#c98a00'],
 ]
 const KNOWN = new Set(POCKETS.flatMap(([, , kinds]) => kinds))
 const SCROLL_AT = 10 // (a pocket with this many items scrolls)

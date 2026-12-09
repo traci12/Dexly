@@ -19,6 +19,7 @@ import { championRibbon, markFor } from '../../lib/ribbons.js'
 import { legendRegion, legendToCatch, roamRegion } from '../../lib/legendCatch.js'
 import { readChoice, readMatch, sendChoice, takeLive, useFriends, writeMatch } from '../../lib/friends.js'
 import { cloudUid } from '../../lib/cloud.js'
+import { BOTTLE_CAP, TICKET, TICKETS_PER_GYM } from '../../lib/training.js'
 import { trainerArt } from '../../lib/trainerProfile.js'
 import {
   advanceElite,
@@ -1467,6 +1468,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     return {
       name: partnerName(p),
       level: p.level,
+      // (its training in the PC: EVs, and IVs from Hyper Training)
+      ivs: p.ivs ?? null,
+      evs: p.evs ?? null,
       types: plate ? [plate] : types,
       stats: dexStats?.stats[shape] ?? dexStats?.stats[p.id] ?? [45, 49, 49, 65, 65, 45],
       moves: withJudgment(moves?.length ? moves : basicMoves(types), plate),
@@ -1810,12 +1814,15 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       return ` Next up: ${leaderOf(where, 'elite', 0).name}! (No healing.)`
     }
     // a Gym rematch: no Badge (you have it) — just the win and the bigger prize
+    // (and Training Tickets — train your partner on the PC's Training tab)
     if (kind === 'gym' && rematch) {
       bumpStat('rematchWins')
       beatRematchGym(where, index)
+      receive({ items: { [TICKET]: TICKETS_PER_GYM } }, t.league.who ?? t.name, 'prize')
+      const tickets = ` And ${TICKETS_PER_GYM} Training Tickets — train ${name} on the PC's Training tab!`
       return index + 1 < 8
-        ? ` Rematch won! Next in this run: ${leaderOf(where, 'gym', index + 1, starterType()).name}.`
-        : ` Rematch won — all 8 Gyms! The Pokémon League is open for a rematch run!`
+        ? ` Rematch won!${tickets} Next in this run: ${leaderOf(where, 'gym', index + 1, starterType()).name}.`
+        : ` Rematch won — all 8 Gyms!${tickets} The Pokémon League is open for a rematch run!`
     }
     if (kind === 'gym') {
       const first = !progressOf(league, where).badges[index]
@@ -1876,6 +1883,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     const first = !progressOf(league, where).champion
     const defended = Boolean(t.league.defense)
     crownChampion(where, team, beat, defended)
+    // the League beaten again (not the first time): a Silver Bottle Cap — Hyper Training on the PC's Training tab
+    if (!first) receive({ items: { [BOTTLE_CAP]: 1 } }, t.league.who ?? t.name, 'prize')
+    const cap = first ? '' : ` And a SILVER BOTTLE CAP — Hyper Train one of ${name}'s stats on the PC's Training tab!`
     bumpStat('championships')
     // every Pokémon on your team gets this region's Champion Ribbon
     const ribbon = championRibbon(where)
@@ -1888,8 +1898,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     return first
       ? ` You're the Champion! Your team enters the Hall of Fame${ribbon ? ` and gets the ${ribbon.name}` : ''}! Next run, the Gyms and Elite Four again — then the former Champion comes to challenge YOU! Zzt!`
       : defended
-        ? ` You defended your title — you're still the Champion! Your team enters the Hall of Fame again!`
-        : ` You won the title back — you're the Champion again! Your team enters the Hall of Fame!`
+        ? ` You defended your title — you're still the Champion! Your team enters the Hall of Fame again!${cap}`
+        : ` You won the title back — you're the Champion again! Your team enters the Hall of Fame!${cap}`
   }
 
   const battle = async () => {
@@ -1904,6 +1914,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       partner: {
         name,
         level: partner.level,
+        ivs: partner.ivs ?? null,
+        evs: partner.evs ?? null,
         types: partnerTypes,
         stats: partnerStats,
         moves: withJudgment(myMoves?.length ? myMoves : basicMoves(partnerTypes), plateType),
