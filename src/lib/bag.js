@@ -418,7 +418,7 @@ export function describeGift(gift) {
   if (gift.money) parts.push(formatMoney(gift.money))
   for (const [id, n] of Object.entries(gift.items ?? {})) {
     const name = ITEMS[id]?.name ?? id
-    parts.push(n === 1 ? `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}` : `${n} ${name.replace(/Ball$/, 'Balls').replace(/Potion$/, 'Potions').replace(/Revive$/, 'Revives')}`)
+    parts.push(n === 1 ? `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}` : `${n} ${name.replace(/(Ball|Potion|Revive|Ticket|Cap)$/, '$1s')}`)
   }
   return parts.join(' and ')
 }

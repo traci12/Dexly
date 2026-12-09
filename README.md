@@ -311,7 +311,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   its stat (or the total) is maxed. **Hyper Training**: a Silver Bottle Cap makes one stat's IV 31 (Lv. 50
   and up). Stats now use the games' formula with IVs (0 until Hyper Trained) and EVs (every 4 EVs is +1
   at Lv. 100) — in battle and on the partner's stats card. (Live friend battles still use max stats for
-  everyone.) Tickets and caps are in the Bag's **Training** pocket.
+  everyone.) Tickets and caps are in the Bag's **Training** pocket. Mystery Gift (via the internet, from
+  Dec 9, 2026): a training pack of 100 Training Tickets and 50 Silver Bottle Caps.
 - **Title defense** (`holdsTitle` / `loseTitle` in `lib/league.js`): once you're a region's Champion,
   your run (the 8 Gyms, then the Elite Four) ends with **you** as the reigning Champion — and the
   former Champion(s) come to challenge you (Hoenn: Steven, then Wallace; Galar: Leon, then Mustard…),

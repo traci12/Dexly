@@ -145,6 +145,14 @@
       },
       "from": "2026-12-07",
       "until": null
+    },
+    {
+      "id": "training-pack-2026",
+      "title": "100 Training Tickets & 50 Silver Bottle Caps",
+      "message": "A training pack arrived via the internet: 100 Training Tickets and 50 Silver Bottle Caps! Train your partner on the PC’s Training tab — one ticket a session at the gym — and Hyper Train its stats with the Bottle Caps (Lv. 50 and up).",
+      "items": { "training-ticket": 100, "bottle-cap": 50 },
+      "from": "2026-12-09",
+      "until": null
     }
   ]
 }
