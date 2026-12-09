@@ -911,3 +911,73 @@
   font-style: normal;
   color: #7a2a1a;
 }
+
+/* tapping a station: train once, or max train */
+.train-ask {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px 16px 16px;
+  border: 3px solid #3b0a10;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--station) 22%, #fff));
+  box-shadow: 0 6px 0 #3b0a10;
+  color: #3b0a10;
+  text-align: center;
+  animation: gym-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.train-ask > b {
+  font: 400 1.4rem/1.1 'Lilita One', system-ui, sans-serif;
+}
+
+.train-ask > small {
+  font-weight: 700;
+  color: #6b4a30;
+}
+
+.train-ask__opt {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 2.5px solid #3b0a10;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 0 #3b0a10;
+  color: #3b0a10;
+  cursor: pointer;
+}
+
+.train-ask__opt span {
+  font: 400 1.2rem/1.1 'Lilita One', system-ui, sans-serif;
+}
+
+.train-ask__opt small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6b4a30;
+}
+
+.train-ask__opt.is-max {
+  background: linear-gradient(180deg, #ff6a48, #e3350d);
+  color: #fff;
+}
+
+.train-ask__opt.is-max span {
+  text-shadow: 0 2px 0 #3b0a10;
+}
+
+.train-ask__opt.is-max small {
+  color: #fff3c4;
+}
+
+.train-ask__opt:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #3b0a10;
+}
+
+.train-ask__opt:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

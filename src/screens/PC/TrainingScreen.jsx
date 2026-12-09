@@ -9,7 +9,7 @@ import { hpAt, statAt } from '../../lib/battle.js'
 import { itemSprite } from '../../lib/bag.js'
 import { buzzPhone } from '../../lib/buzz.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
-import { partnerName } from '../../lib/partner.js'
+import { getPartner, partnerName } from '../../lib/partner.js'
 import { battleSprite, SPRITES } from '../../lib/pokeapi.js'
 import { sfxBlip, sfxClick, sfxFire, sfxGrumble, sfxHeal, sfxHit, sfxLevelUp, sfxShiny, sfxSplash, sfxStat, sfxWind } from '../../lib/sfx.js'
 import {
@@ -30,6 +30,8 @@ import {
   IV_MAX,
   ivsOf,
   MAIN_GAIN,
+  maxPlan,
+  maxTrain,
   REEL,
   STAT_LABELS,
   stationOf,
@@ -73,6 +75,7 @@ export default function TrainingScreen() {
   const [line, setLine] = useState(null)
   const [capPick, setCapPick] = useState(null) // the stat you're about to Hyper Train
   const [hyperFx, setHyperFx] = useState(null)
+  const [asking, setAsking] = useState(null) // the station you tapped: train once, or max train?
   const [ribbonFx, setRibbonFx] = useState(null) // a ribbon just earned here: its id
   const timers = useRef([])
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
@@ -143,7 +146,8 @@ export default function TrainingScreen() {
   const allDone = total >= EV_TOTAL_MAX
   const valueOf = (i, list = evs) => (base ? valueAt(base[i], i, partner.level, ivs[i], list[i]) : null)
 
-  const start = (stat) => {
+  // a station tapped: Rotom asks — one session (with a Bonus Try after), or max train it?
+  const pick = (stat) => {
     if (session) return
     if (tickets < 1) {
       sfxGrumble()
@@ -151,19 +155,29 @@ export default function TrainingScreen() {
       return
     }
     if (!canTrain(partner, stat)) return
-    const result = train(stat)
+    sfxClick()
+    setAsking(stat)
+  }
+
+  // `max`: every session it takes to max the stat (or all your tickets), at once — no Bonus Try
+  const start = (stat, max = false) => {
+    setAsking(null)
+    if (session || !canTrain(partner, stat)) return
+    const result = max ? maxTrain(stat) : train(stat)
     if (!result) return
     const st = stationOf(stat)
     sfxClick()
-    setLine(`${name} ${st.verb}! Bzzt!`)
-    setSession({ key: Date.now(), stat, stage: 'train', ...result, mult: 1 })
+    setLine(max ? `Max training! ${name} ${st.verb} — ${result.sessions} sessions in a row! Bzzt!` : `${name} ${st.verb}! Bzzt!`)
+    setSession({ key: Date.now(), stat, stage: 'train', ...result, mult: 1, max })
     for (let i = 0; i < 4; i++) later(() => TRAIN_SFX[stat](), 350 + i * 600)
     later(() => {
       sfxStat(true)
       buzzPhone([40, 40, 80])
-      setSession((s) => s && { ...s, stage: 'result' })
+      setSession((s) => s && { ...s, stage: max ? 'done' : 'result' })
       setLine(
-        `${name}’s ${STAT_LABELS[stat]} EVs +${result.main}! Try the Bonus Try? Three of a kind multiplies it — a miss halves it! Zzt!`,
+        max
+          ? `${result.sessions} Training Ticket${result.sessions > 1 ? 's' : ''} used — ${name}’s ${STAT_LABELS[stat]} EVs +${result.main}${evsOf(getPartner())[stat] >= EV_STAT_MAX ? ' — maxed!' : '!'} (No Bonus Try with max training.) Zzt!`
+          : `${name}’s ${STAT_LABELS[stat]} EVs +${result.main}! Try the Bonus Try? Three of a kind multiplies it — a miss halves it! Zzt!`,
       )
     }, TRAIN_MS)
   }
@@ -279,7 +293,7 @@ export default function TrainingScreen() {
                 className="station"
                 style={{ '--station': s.color }}
                 disabled={!open || !tickets || Boolean(session)}
-                onClick={() => start(s.stat)}
+                onClick={() => pick(s.stat)}
               >
                 <span className="station__icon" aria-hidden="true">
                   {s.icon}
@@ -343,6 +357,41 @@ export default function TrainingScreen() {
         )}
       </section>
 
+      {asking !== null && !session && (
+        <div className="gym" role="dialog" aria-modal="true" aria-label={`${stationOf(asking).name}: how to train`}>
+          {(() => {
+            const s = stationOf(asking)
+            const plan = maxPlan(partner, asking, tickets)
+            const reach =
+              evs[asking] + plan.gain >= EV_STAT_MAX ? ' — maxed' : total + plan.gain >= EV_TOTAL_MAX ? ` — all ${EV_TOTAL_MAX} EVs used` : ' (all your tickets)'
+            return (
+              <div className="train-ask" style={{ '--station': s.color }}>
+                <span className="station__icon" aria-hidden="true">
+                  {s.icon}
+                </span>
+                <b>{s.name}</b>
+                <small>
+                  {STAT_LABELS[asking]} EVs {evs[asking]}/{EV_STAT_MAX} · {tickets} ticket{tickets === 1 ? '' : 's'}
+                </small>
+                <button type="button" className="train-ask__opt" onClick={() => start(asking)}>
+                  <span>Train once</span>
+                  <small>1 ticket · +{Math.min(MAIN_GAIN, plan.gain)} EVs · Bonus Try after</small>
+                </button>
+                <button type="button" className="train-ask__opt is-max" onClick={() => start(asking, true)} disabled={plan.sessions < 2}>
+                  <span>Max train</span>
+                  <small>
+                    {plan.sessions} ticket{plan.sessions === 1 ? '' : 's'} · +{plan.gain} EVs{reach} · no Bonus Try
+                  </small>
+                </button>
+                <button type="button" className="training-btn is-ghost" onClick={() => setAsking(null)}>
+                  Cancel
+                </button>
+              </div>
+            )
+          })()}
+        </div>
+      )}
+
       {ribbonFx && !session && (
         <button type="button" className="gym ribbon-won" onClick={() => setRibbonFx(null)} aria-label="Close">
           <span className="ribbon-won__card">
@@ -380,12 +429,22 @@ export default function TrainingScreen() {
                 <b>
                   {STAT_LABELS[session.stat]} +{session.main}
                 </b>
-                {session.stage === 'done' && <em className={session.mult > 1 ? 'is-win' : 'is-miss'}>×{session.mult}</em>}
+                {session.stage === 'done' && !session.max && <em className={session.mult > 1 ? 'is-win' : 'is-miss'}>×{session.mult}</em>}
+                {session.max && <small>{session.sessions} sessions</small>}
               </span>
             )}
           </div>
 
-          {session.stage === 'bonus' || session.stage === 'done' ? (
+          {session.max && session.stage === 'done' ? (
+            <div className="gym__actions">
+              <p>
+                {STAT_LABELS[session.stat]} {valueOf(session.stat, session.before)} → <b>{valueOf(session.stat)}</b>
+              </p>
+              <button type="button" className="training-btn gym__done" onClick={finish}>
+                Done
+              </button>
+            </div>
+          ) : session.stage === 'bonus' || session.stage === 'done' ? (
             <div className="bonus" aria-label="Bonus Try">
               <div className="bonus__reels">
                 {[0, 1, 2].map((reel) => (

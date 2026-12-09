@@ -1,4 +1,4 @@
-import { countOf, spendItem } from './bag.js'
+import { countOf, spendItem, spendItems } from './bag.js'
 import { getPartner, updateOwned } from './partner.js'
 
 // Training (the PC's Training tab): your partner trains at the gym — like the Green Gym of Digimon
@@ -69,6 +69,33 @@ export function train(stat) {
   const result = gainFrom(before, stat, 1)
   updateOwned(p.uid, { evs: result.evs })
   return { before, ...result }
+}
+
+/**
+ * Max training: what training a stat as far as it goes would take — { sessions, gain }: the tickets
+ * needed (or as many as you have) and the EVs they'd add (no Bonus Try).
+ */
+export function maxPlan(p, stat, tickets = countOf(TICKET)) {
+  const room = evRoom(p, stat)
+  const sessions = Math.min(tickets, Math.ceil(room / MAIN_GAIN))
+  return { sessions, gain: Math.min(room, sessions * MAIN_GAIN) }
+}
+
+/**
+ * Max train a stat: all those sessions at once — one ticket each, +12 EVs each (no Bonus Try), until
+ * the stat (or the 510 total) is maxed or the tickets run out. Returns { before, evs, main, sessions },
+ * or null.
+ */
+export function maxTrain(stat) {
+  const p = getPartner()
+  if (!p || !canTrain(p, stat)) return null
+  const { sessions, gain } = maxPlan(p, stat)
+  if (sessions < 1 || !spendItems(TICKET, sessions)) return null
+  const before = evsOf(p)
+  const evs = [...before]
+  evs[stat] += gain
+  updateOwned(p.uid, { evs })
+  return { before, evs, main: gain, sessions }
 }
 
 /** The Bonus Try's result: the session counts ×`mult` instead (from its EVs `before` it). */

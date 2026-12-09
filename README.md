@@ -303,7 +303,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   your partner's gym, like Digimon World's Green Gym. Six stations — Punching Log (Attack), Boulder Block
   (Defense), Target Range (Sp. Atk), Waterfall Focus (Sp. Def), Sprint Track (Speed), Hot Spring Feast (HP),
   each with its own animation and sound. A session takes **one Training Ticket** and raises **only that
-  station's stat** by +12 **EVs** (Speed training is Speed alone — nothing else goes up). Then the **Bonus Try** slot machine,
+  station's stat** by +12 **EVs** (Speed training is Speed alone — nothing else goes up). Tapping a station
+  asks: **Train once** (one ticket, Bonus Try after) or **Max train** — every session it takes to max that
+  stat (252, or the 510 total) at once, or as many as your tickets allow, with no Bonus Try. Then the **Bonus Try** slot machine,
   if you dare: tap STOP on three reels — three of the station's symbol ×4, of another station ×2, three
   gold Big Nuggets ×10, no match ×0.5 (secretly decided as it starts, like the original: half the time a
   match can't happen). EVs cap at 252 a stat and 510 in all, as in the games; a station is closed once
