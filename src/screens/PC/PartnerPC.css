@@ -5481,6 +5481,20 @@
   animation: wild-in 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both, dexnav-trainer 1.8s ease-in-out 600ms infinite;
 }
 
+/* a legendary's trial or Arceus, waiting before the battle: its (square) artwork stands inside the
+   field, on the right — not hanging off its edge (Zacian's and Zamazenta's Crowned forms are wide) */
+.field__trainer.is-pokemon {
+  right: 8px;
+  left: auto;
+  bottom: 126px;
+}
+
+.field__trainer.is-pokemon .trainer-sprite {
+  max-width: min(126px, 40vw);
+  height: auto !important;
+  object-fit: contain;
+}
+
 /* a Trainer's Pokémon: Gigantamaxed (huge, red glow) or Terastallized (glowing in its Tera Type) */
 .field__wild.is-giant-foe {
   --s: 2.1;

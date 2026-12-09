@@ -3187,7 +3187,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         )}
 
         {phase === 'trainer' && trainer && (
-          <span className="field__trainer" aria-label={trainer.name}>
+          <span className={`field__trainer${trainer.trial || trainer.origin ? ' is-pokemon' : ''}`} aria-label={trainer.name}>
             <TrainerSprite cls={trainer.cls} art={trainer.art} size={trainer.art ? 106 : 96} />
             {speech && !speech.after && <SpeechBubble who={speech.name} text={speech.text} />}
           </span>
