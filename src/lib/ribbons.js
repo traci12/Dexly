@@ -23,7 +23,8 @@ export const RIBBONS = [
 ]
 
 // Marks: a legendary or mythical Pokémon you caught carries its own one-of-a-kind mark (`for`: the
-// trial's id in lib/trials.js, 'origin' for Arceus, 'roam-<id>' for a roaming legendary, 'shaymin').
+// trial's id in lib/trials.js, 'origin' for Arceus, 'roam-<id>' for a roaming legendary, 'shaymin',
+// 'noble-<index>' for Hisui's Noble Pokémon in lib/nobles.js).
 // colors: [background, ring, symbol]; `symbol`: what's drawn in the middle.
 const mark = (key, id, name, symbol, colors, story, how) => ({ id: `mark-${id}`, kind: 'mark', for: key, name, symbol, colors, story, how })
 export const MARKS = [
@@ -41,6 +42,11 @@ export const MARKS = [
   mark('xerneas', 'life', 'Mark of Life', '🌳', ['#ebfbee', '#2f9e44', '#2f9e44'], 'The Life Pokémon, who healed Kalos.', 'Only the Xerneas you awakened in Team Flare’s Lab carries it.'),
   mark('zygarde', 'order', 'Order Mark', '⬢', ['#1d1b20', '#40c057', '#40c057'], 'The guardian of the ecosystem’s order.', 'Only the Zygarde 10% that joined you in Lumiose City carries it.'),
   mark('shaymin', 'gratitude', 'Gratitude Mark', '🌸', ['#fff0f6', '#51cf66', '#f783ac'], 'It came out of hiding to thank you.', 'Only the Shaymin that came out of hiding in Sinnoh’s Hall of Origin carries it.'),
+  mark('noble-0', 'woods', 'Lord of the Woods Mark', '🪓', ['#fff4e6', '#a0522d', '#a0522d'], 'The frenzied Noble of the Obsidian Fieldlands, calmed at last.', 'Only the Kleavor you calmed in Hisui’s Obsidian Fieldlands carries it.'),
+  mark('noble-1', 'ridge', 'Lady of the Ridge Mark', '💮', ['#fff0f6', '#2f9e44', '#e64980'], 'The graceful Noble of the Crimson Mirelands, calmed at last.', 'Only the Lilligant you calmed in Hisui’s Crimson Mirelands carries it.'),
+  mark('noble-2', 'hollow', 'Lord of the Hollow Mark', '🔥', ['#fff4e6', '#d9480f', '#495057'], 'The blazing Noble of the Cobalt Coastlands, calmed at last.', 'Only the Arcanine you calmed in Hisui’s Cobalt Coastlands carries it.'),
+  mark('noble-3', 'isles', 'Lord of the Isles Mark', '⚡', ['#f8f0e3', '#8c6a43', '#e03131'], 'The explosive Noble of the Coronet Highlands, calmed at last.', 'Only the Electrode you calmed in Hisui’s Coronet Highlands carries it.'),
+  mark('noble-4', 'tundra', 'Lord of the Tundra Mark', '🧊', ['#e7f5ff', '#4dabf7', '#1971c2'], 'The towering Noble of the Alabaster Icelands, calmed at last.', 'Only the Avalugg you calmed in Hisui’s Alabaster Icelands carries it.'),
   mark('roam-144', 'frost', 'Frozen Wing Mark', '❄️', ['#e3fafc', '#15aabf', '#15aabf'], 'The legendary bird of ice.', 'Only the Articuno you caught roaming Kanto carries it.'),
   mark('roam-145', 'thunder', 'Thunder Wing Mark', '⚡', ['#fff9db', '#f59f00', '#f59f00'], 'The legendary bird of lightning.', 'Only the Zapdos you caught roaming Kanto carries it.'),
   mark('roam-146', 'flame', 'Flame Wing Mark', '🔥', ['#fff4e6', '#e8590c', '#e8590c'], 'The legendary bird of fire.', 'Only the Moltres you caught roaming Kanto carries it.'),
@@ -49,7 +55,7 @@ export const MARKS = [
   mark('roam-245', 'aurora', 'Aurora Mark', '💧', ['#e7f5ff', '#1098ad', '#7048e8'], 'It came with the rain that put out the Brass Tower’s fire.', 'Only the Suicune you caught roaming Johto carries it.'),
 ]
 /** The mark a legendary caught from `key` (a trial's id, 'origin', 'roam-<id>', 'shaymin') carries — or null. */
-export const markFor = (key) => MARKS.find((m) => m.for === key) ?? null
+export const markFor = (key) => MARKS.find((m) => m.for === (typeof key === 'number' ? `noble-${key}` : key)) ?? null
 
 export const ribbonById = (id) => RIBBONS.find((r) => r.id === id) ?? MARKS.find((m) => m.id === id) ?? null
 export const championRibbon = (region) => RIBBONS.find((r) => r.region === region) ?? null
@@ -60,6 +66,6 @@ export const ribbonsOf = (p) => [...RIBBONS, ...MARKS].filter((r) => p?.ribbons?
 export function ribbonStory(r) {
   if (!r) return ''
   if (r.kind === 'mark')
-    return `Bzzt! The ${r.name.toUpperCase()}! ${r.story} ${r.how} A legendary’s mark is one of a kind — no other Pokémon can ever earn it. Zzt!`
+    return `Bzzt! The ${r.name.toUpperCase()}! ${r.story} ${r.how} ${r.for.startsWith('noble-') ? 'A Noble’s mark' : 'A legendary’s mark'} is one of a kind — no other Pokémon can ever earn it. Zzt!`
   return `Bzzt! The ${r.name.toUpperCase()}! Beat ${r.name.replace(' Champion Ribbon', '')}’s Elite Four and Champion, and every Pokémon on your team gets it as they enter the Hall of Fame. Proof they helped you become the Champion! Zzt!`
 }

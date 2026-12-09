@@ -1,4 +1,4 @@
-import { useNobles } from './nobles.js'
+import { NOBLES, useNobles } from './nobles.js'
 import { awardRibbon, getBox, getPartner } from './partner.js'
 import { MARKS } from './ribbons.js'
 import { isRoamKey, ROAMERS } from './roamers.js'
@@ -27,7 +27,9 @@ export const useLegendToCatch = () => legendToCatch(useNobles())
 // ---------- marks for legendaries caught before marks existed ----------
 // (the Pokémon a mark belongs to: its species and form — and the ball it was caught in, if only one works)
 const markTarget = (key) =>
-  key === 'origin'
+  key.startsWith('noble-')
+    ? { id: NOBLES[Number(key.slice(6))]?.species, ball: 'laorigin-ball' }
+    : key === 'origin'
     ? { id: 493, ball: 'laorigin-ball' }
     : key === 'shaymin'
       ? { id: 492 }
@@ -49,7 +51,12 @@ export function markCaughtLegends(nobles) {
   const owned = [getPartner(), ...getBox()].filter(Boolean)
   let given = 0
   for (const mark of MARKS) {
-    const caught = mark.for === 'shaymin' ? shayminCame(nobles) : nobles[mark.for] === 'caught'
+    const caught =
+      mark.for === 'shaymin'
+        ? shayminCame(nobles)
+        : mark.for.startsWith('noble-')
+          ? nobles[mark.for.slice(6)] === 'caught'
+          : nobles[mark.for] === 'caught'
     if (!caught || owned.some((p) => p.ribbons?.includes(mark.id))) continue
     const target = markTarget(mark.for)
     if (!target) continue

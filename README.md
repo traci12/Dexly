@@ -506,7 +506,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Zacian the Hero's Sword Mark, Zamazenta the Hero's Shield Mark, Giratina the Renegade Mark, Dialga the
   Mark of Time, Palkia the Mark of Space, Yveltal the Mark of Destruction, Xerneas the Mark of Life,
   Zygarde the Order Mark, Shaymin the Gratitude Mark, and the roaming birds and beasts their own (Frozen,
-  Thunder and Flame Wing; Thunderclap, Volcano and Aurora). The Trainer card's **Ribbons & Marks** lists
+  Thunder and Flame Wing; Thunderclap, Volcano and Aurora) — and Hisui's five **Nobles** theirs: Kleavor
+  the Lord of the Woods Mark 🪓, Lilligant the Lady of the Ridge Mark 💮, Arcanine the Lord of the Hollow
+  Mark 🔥, Electrode the Lord of the Isles Mark ⚡ and Avalugg the Lord of the Tundra Mark 🧊. The Trainer card's **Ribbons & Marks** lists
   them, with a Legendary Marks count. Legendaries caught before marks existed get theirs too
   (`markCaughtLegends`): the one you caught there — not a Mystery Gift — in the ball it needed.
 - **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the

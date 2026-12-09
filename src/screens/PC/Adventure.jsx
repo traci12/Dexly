@@ -1402,7 +1402,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         if (TRIALS[noble.noble]?.then === 'shaymin') later(shayminJoins, 1500)
         if (next.length) later(() => trialNews(next.slice(0, 1)), 1600)
       }
-      else say(`Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box. KZZZT!`)
+      else
+        say(
+          `Gotcha! The Noble ${noble.name} was caught! It's been sent to your PC Box${mark ? ` — and it carries the ${mark.name.toUpperCase()}!` : '.'} KZZZT!`,
+        )
     }, 3200)
   }
 
