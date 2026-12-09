@@ -597,3 +597,62 @@ button.team-slot__link {
   margin: 0;
   font: 400 24px/1.1 'Lilita One', system-ui, sans-serif;
 }
+
+/* ---------- Dragging to change the order ---------- */
+.team-slot {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.team-slot__grip {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: rgb(29 27 32 / 0.45);
+  font-size: 16px;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none; /* (grab it and drag right away) */
+}
+
+.team-slot__order {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  color: rgb(29 27 32 / 0.35);
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.team-slot.is-dragged {
+  z-index: 10;
+  scale: 1.06;
+  box-shadow: 0 14px 30px rgb(29 27 32 / 0.28);
+  opacity: 0.95;
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+.team-slot.is-drop {
+  outline: 3px dashed var(--red);
+  outline-offset: 2px;
+  background: #fff6d6;
+}
+
+.team-slots.is-dragging .team-slot:not(.is-dragged) {
+  transition: background 120ms;
+}
+
+.team-hint {
+  margin: -2px 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}

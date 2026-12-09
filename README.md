@@ -518,6 +518,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the
   partner card, in the PC Box and on the Trainer card — Rotom's pop-up shows it big, with its name and
   what it means (a Champion Ribbon: how it's earned; a mark: its legendary's story and where it was caught).
+- **Drag to reorder your team** (My Team; `moveInTeam` in `lib/team.js`): hold a Pokémon a moment (or grab
+  its ⠿ right away; with a mouse, just drag) and drop it on another slot to move it there — the slots are
+  numbered, and No. 1 leads in Trainer battles. A quick swipe still scrolls the page.
 - **Revive in battle** and more medicine: in a battle with your team, the Bag has a **Revive** section — a
   **Revive** (half its HP) or **Max Revive** (all of it) brings a fainted teammate back (it takes your
   turn; in the League its HP carries on). The Poké Mart's Medicine shelf adds **Max Revive** (₽4,000),

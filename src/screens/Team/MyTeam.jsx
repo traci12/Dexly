@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import AppTabBar from '../../components/AppTabBar.jsx'
 import Icon from '../../components/Icon.jsx'
@@ -11,7 +11,7 @@ import { queueCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { ALL_TYPES, loadDexList, SPRITES } from '../../lib/pokeapi.js'
 import { partnerName } from '../../lib/partner.js'
-import { addToTeam, memberOwned, ownedMember, removeFromTeam, TEAM_MAX } from '../../lib/team.js'
+import { addToTeam, memberOwned, moveInTeam, ownedMember, removeFromTeam, TEAM_MAX } from '../../lib/team.js'
 import { analyzeTeam, loadTypeChart, suggestMembers } from '../../lib/teamAnalysis.js'
 import { battleTypes, coverageOf, gimmicksOf, weaknessesOf } from '../../lib/teamGimmicks.js'
 import { typeStyle } from '../../lib/types.js'
@@ -139,6 +139,7 @@ export default function MyTeam() {
   }
 
   const slots = Array.from({ length: TEAM_MAX }, (_, i) => members[i] ?? null)
+  const drag = useTeamDrag(moveInTeam)
   const chosen = members.find((m) => m.member.key === selected) ?? null
 
   return (
@@ -165,20 +166,33 @@ export default function MyTeam() {
         </div>
 
         {/* The six slots */}
-        <ul className="team-slots">
+        <ul className={`team-slots${drag.state ? ' is-dragging' : ''}`} ref={drag.listRef}>
           {slots.map((entry, i) =>
             entry ? (
-              <li key={entry.member.key} className={`team-slot${selected === entry.member.key ? ' is-selected' : ''}`}>
+              <li
+                key={entry.member.key}
+                data-key={entry.member.key}
+                className={`team-slot${selected === entry.member.key ? ' is-selected' : ''}${drag.state?.key === entry.member.key ? ' is-dragged' : ''}${drag.state && drag.state.over === entry.member.key && drag.state.key !== entry.member.key ? ' is-drop' : ''}`}
+                style={drag.state?.key === entry.member.key ? { translate: `${drag.state.dx}px ${drag.state.dy}px` } : undefined}
+                onPointerDown={(event) => drag.down(event, entry.member.key)}
+              >
+                {members.length > 1 && (
+                  <span className="team-slot__grip" aria-hidden="true" title="Drag to move">
+                    ⠿
+                  </span>
+                )}
+                <span className="team-slot__order">{i + 1}</span>
                 <button
                   type="button"
                   className="team-slot__link"
                   onClick={() => {
+                    if (drag.justDropped()) return
                     setSelected((key) => (key === entry.member.key ? null : entry.member.key))
                     queueCry(entry.p.form ?? entry.p.id)
                   }}
                   aria-pressed={selected === entry.member.key}
                 >
-                  <img src={art(entry.p)} alt="" crossOrigin="anonymous" />
+                  <img src={art(entry.p)} alt="" crossOrigin="anonymous" draggable="false" />
                   <span className="team-slot__name">
                     {partnerName(entry.p)}
                     {entry.p.shiny ? ' ✨' : ''}
@@ -231,6 +245,10 @@ export default function MyTeam() {
             ),
           )}
         </ul>
+
+        {members.length > 1 && (
+          <p className="team-hint">Hold a Pokémon (or its ⠿) and drag it to change the order — No. 1 leads in battle.</p>
+        )}
 
         {/* The selected member: its held items, forms, weaknesses and coverage */}
         {chosen && chart && <MemberDetail entry={chosen} chart={chart} onClose={() => setSelected(null)} />}
@@ -601,4 +619,84 @@ function TeamPicker({ candidates, dexStats, full, onClose }) {
       </div>
     </div>
   )
+}
+
+/**
+ * Drag a team slot onto another to move it there. Touch: hold it a moment (or grab its ⠿ right
+ * away) then drag; a quick swipe still scrolls the page. Mouse: just drag. `onMove(fromKey, toKey)`.
+ */
+function useTeamDrag(onMove) {
+  const [state, setState] = useState(null) // { key, dx, dy, over } while dragging
+  const listRef = useRef(null)
+  const live = useRef(null) // the drag (or a press that may become one), for the window listeners
+  const dropped = useRef(false)
+
+  const start = () => {
+    const d = live.current
+    if (!d || d.started) return
+    d.started = true
+    try {
+      navigator.vibrate?.(15)
+    } catch {
+      // (no vibration)
+    }
+    setState({ key: d.key, dx: 0, dy: 0, over: d.key })
+  }
+  const end = (commit) => {
+    const d = live.current
+    live.current = null
+    clearTimeout(d?.timer)
+    if (d?.started) {
+      dropped.current = true
+      setTimeout(() => (dropped.current = false), 0)
+      if (commit && d.over && d.over !== d.key) onMove(d.key, d.over)
+    }
+    setState(null)
+  }
+
+  useEffect(() => {
+    const move = (event) => {
+      const d = live.current
+      if (!d || event.pointerId !== d.id) return
+      const dx = event.clientX - d.x0
+      const dy = event.clientY - d.y0
+      if (!d.started) {
+        const far = Math.hypot(dx, dy)
+        if (d.mouse && far > 6) start()
+        else if (!d.mouse && far > 10) end(false) // (a swipe: let the page scroll)
+        if (!d.started) return
+      }
+      const under = document
+        .elementsFromPoint(event.clientX, event.clientY)
+        .map((el) => el.closest?.('[data-key]'))
+        .find((el) => el && el.dataset.key !== d.key)
+      d.over = under?.dataset.key ?? d.key
+      setState({ key: d.key, dx, dy, over: d.over })
+    }
+    const up = (event) => live.current && event.pointerId === live.current.id && end(true)
+    const cancel = (event) => live.current && event.pointerId === live.current.id && end(false)
+    // while dragging, a finger on the screen moves the Pokémon, not the page
+    const touch = (event) => live.current?.started && event.preventDefault()
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+    window.addEventListener('touchmove', touch, { passive: false })
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('touchmove', touch)
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const down = (event, key) => {
+    if (event.button !== 0 || event.target.closest('.team-slot__remove')) return
+    const mouse = event.pointerType === 'mouse'
+    const grip = Boolean(event.target.closest('.team-slot__grip'))
+    live.current = { key, id: event.pointerId, x0: event.clientX, y0: event.clientY, mouse: mouse || grip, started: false, over: key }
+    if (grip) start()
+    else if (!mouse) live.current.timer = setTimeout(start, 350) // (touch: hold it a moment)
+  }
+
+  return { state, listRef, down, justDropped: () => dropped.current }
 }

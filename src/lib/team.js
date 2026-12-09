@@ -62,6 +62,17 @@ export function removeFromTeam(key) {
   save(team.filter((m) => m.key !== key))
 }
 
+/** Move the member `fromKey` to where `toKey` is (the ones between shift over). */
+export function moveInTeam(fromKey, toKey) {
+  const from = team.findIndex((m) => m.key === fromKey)
+  const to = team.findIndex((m) => m.key === toKey)
+  if (from < 0 || to < 0 || from === to) return
+  const next = [...team]
+  const [moved] = next.splice(from, 1)
+  next.splice(to, 0, moved)
+  save(next)
+}
+
 /** Released Pokémon (by uid) leave the team too. */
 export function dropFromTeam(uids) {
   const gone = new Set(uids)
