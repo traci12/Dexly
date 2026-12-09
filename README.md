@@ -549,15 +549,15 @@ search by name or number and filter by generation. Each Pokémon's page has:
   button is **🗺 Back to the map** instead; and while a beaten Noble (or legendary) is calm and waiting
   there's no Scan at all — just **Catch** and a card saying it's waiting (Nobles: an Origin Ball).
 - **Cloud save** (`lib/cloud.js`, `screens/Trainer/CloudSave.jsx`, on the Trainer page): a Dexly account
-  by email — Firebase Authentication and Firestore over their REST APIs (no SDK). **Register** is
-  verify-first: type your email and Rotom emails you a link; opening it confirms your email, and only
-  then do you choose a password, which creates the account — and Rotom's pop-up asks to back up your
-  adventure to it. **Sign in** (email + password, "Forgot password?" sends a reset link) and, if your
-  account has a backup, Rotom offers to restore it to this phone. Signed in: **Back up now**,
-  **Restore** and the last backup's time. A backup is every `dexly:pref:*` key (partner, Box, bag,
-  badges, Pokédex…) in one Firestore document, `saves/{uid}`, readable and writable only by you
-  (`firestore.rules`). Needs, once, in the Firebase console: Authentication → Email/Password with
-  **Email link** on, and a Firestore database with these rules.
+  by email — Firebase Authentication and Firestore over their REST APIs (no SDK). **Register**: your email
+  and a password; Rotom emails you a verification link, and the account is ready only once your email is
+  verified (open the link — it brings you back to the Trainer page — or tap "I've verified it"; "Send the
+  link again" if it's lost). Then Rotom's pop-up asks to back up your adventure. **Sign in** (email +
+  password, "Forgot password?" sends a reset link): if your account has a backup, Rotom offers to restore it
+  to this phone. Signed in: **Back up now**, **Restore** and the last backup's time. A backup is every
+  `dexly:pref:*` key (partner, Box, bag, badges, Pokédex…) in one Firestore document, `saves/{uid}`, readable
+  and writable only by you with a verified email (`firestore.rules`). Set up in Firebase: Email/Password
+  sign-in and a Firestore database (asia-southeast1) with those rules (`firebase.json`).
 - **Housekeeping** (Dec 2026): lint is clean (no warnings); the evolution scene's store moved to
   `lib/evolveScene.js` and badge art to `lib/badgeArt.js` (component files export only components);
   and dead code removed (the old My Team legendary/mythical checkboxes' store and hook, the offline

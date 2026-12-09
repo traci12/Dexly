@@ -188,3 +188,7 @@
     transform: rotate(360deg);
   }
 }
+
+.cloud__actions.is-stack {
+  flex-direction: column;
+}

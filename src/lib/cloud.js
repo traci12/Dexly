@@ -1,16 +1,16 @@
 import { useSyncExternalStore } from 'react'
 
-// Cloud save: a Dexly account (Firebase Authentication, email) and your save in Firestore — over
-// their REST APIs, no SDK. Registering is verify-first: Rotom emails you a sign-in link, and only
-// once you've opened it (your email is confirmed) do you create the account by choosing a
-// password. After that you sign in with email + password on any device.
+// Cloud save: a Dexly account (Firebase Authentication, email + password) and your save in
+// Firestore — over their REST APIs, no SDK. Registering is verify-first: you choose your email and
+// password, Rotom emails you a verification link, and only once you've opened it (your email is
+// confirmed) is the account ready — then your save can go to the cloud. Sign in with email +
+// password on any device.
 // Your save: every `dexly:pref:*` key in localStorage (your partner, Box, bag, badges, Pokédex…)
-// in one Firestore document, saves/{uid}. The session lives in `dexly:cloud:*` (never backed up).
+// in one Firestore document, saves/{uid} (readable and writable only by you, with your email
+// verified: firestore.rules). The session lives in `dexly:cloud:*` (never backed up).
 
 const FALLBACK = { apiKey: 'AIzaSyCu10v3VsLQ_4_3HVUIhONVTJMLpBS6hTs', projectId: 'dexly-web' }
 const SESSION_KEY = 'dexly:cloud:session'
-const EMAIL_KEY = 'dexly:cloud:email' // (the email a verification link was sent to, on this device)
-const LINK_KEY = 'dexly-cloud-link' // (sessionStorage: the sign-in link you arrived with)
 const PREF_PREFIX = 'dexly:pref:'
 const MAX_BYTES = 950_000 // (a Firestore document holds up to 1 MiB)
 
@@ -40,6 +40,7 @@ const MESSAGES = {
   INVALID_ID_TOKEN: 'Please sign in again.',
   USER_NOT_FOUND: 'Please sign in again.',
   OPERATION_NOT_ALLOWED: 'Email sign-in isn’t switched on for Dexly yet (Firebase console → Authentication).',
+  EMAIL_NOT_VERIFIED: 'Verify your email first — open the link Rotom sent you.',
   CONFIGURATION_NOT_FOUND: 'Dexly accounts aren’t set up yet (Firebase console → Authentication).',
   UNAUTHORIZED_DOMAIN: 'This website isn’t allowed to send Dexly sign-in links.',
   PERMISSION_DENIED: 'The cloud said no — its security rules may not be set up yet.',
@@ -102,17 +103,15 @@ const write = (storage, key, value) => {
   }
 }
 let state = {
-  session: read(localStorage, SESSION_KEY), // { uid, email, idToken, refreshToken, expiresAt, lastBackup }
-  pendingEmail: read(localStorage, EMAIL_KEY),
+  session: read(localStorage, SESSION_KEY), // { uid, email, idToken, refreshToken, expiresAt, verified, lastBackup }
 }
 const listeners = new Set()
 const set = (patch) => {
   state = { ...state, ...patch }
   if ('session' in patch) write(localStorage, SESSION_KEY, state.session)
-  if ('pendingEmail' in patch) write(localStorage, EMAIL_KEY, state.pendingEmail)
   listeners.forEach((listener) => listener())
 }
-/** { session, pendingEmail } — re-renders when it changes. */
+/** { session } — re-renders when it changes. */
 export const useCloud = () =>
   useSyncExternalStore(
     (listener) => {
@@ -135,11 +134,11 @@ const startSession = (data, extra = {}) =>
     },
   })
 
-// a fresh ID token (they last an hour)
-async function idToken() {
+// a fresh ID token (they last an hour; `force`: now — e.g. to pick up a just-verified email)
+async function idToken(force = false) {
   const s = state.session
   if (!s) throw new CloudError('TOKEN_EXPIRED')
-  if (s.expiresAt > Date.now()) return s.idToken
+  if (!force && s.expiresAt > Date.now()) return s.idToken
   const { apiKey } = await config()
   let res
   try {
@@ -168,72 +167,58 @@ async function idToken() {
 }
 
 // ---------- registering: verify your email first ----------
+const VERIFIED_KEY = 'dexly-cloud-verified' // (sessionStorage: arrived back from the verification link)
+const verifyLink = () => auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: state.session.idToken, continueUrl: `${window.location.origin}/?cloud=verified` })
 
-/** Register, step 1: Rotom emails you a link — opening it confirms your email. */
-export async function sendVerifyLink(email) {
-  const address = email.trim()
-  await auth('sendOobCode', {
-    requestType: 'EMAIL_SIGNIN',
-    email: address,
-    continueUrl: `${window.location.origin}/?cloud=verify`,
-    canHandleCodeInApp: true,
-  })
-  set({ pendingEmail: address })
+/**
+ * Register: your account is made with your email and password, and Rotom emails you a link —
+ * it's ready once you've opened it (session.verified).
+ */
+export async function register(email, password) {
+  const data = await auth('signUp', { email: email.trim(), password, returnSecureToken: true })
+  startSession(data, { verified: false, lastBackup: null })
+  await verifyLink()
 }
-export const forgetPendingEmail = () => set({ pendingEmail: null })
-
-/** The sign-in link you arrived with (its code), if this page was opened from one. */
-function linkCode(href) {
-  try {
-    const url = new URL(href)
-    const inner = url.searchParams.get('link') ?? url.searchParams.get('deep_link_id')
-    const target = inner ? new URL(inner) : url
-    return target.searchParams.get('mode') === 'signIn' ? target.searchParams.get('oobCode') : null
-  } catch {
-    return null
-  }
+/** Send the verification link again. */
+export const resendVerify = async () => {
+  await idToken()
+  await verifyLink()
+}
+/** Has your email been verified yet? (true: your account is ready) */
+export async function checkVerified() {
+  const token = await idToken(true) // (a fresh token knows about the verification)
+  const look = await auth('lookup', { idToken: token })
+  const verified = Boolean(look?.users?.[0]?.emailVerified)
+  set({ session: { ...state.session, verified } })
+  return verified
 }
 /**
- * Opened from Rotom's email: keep the link for the Trainer page (where you finish registering) and
- * tidy the address bar. Call once, at start-up. Returns true if there was one.
+ * Back from the verification link (it opens Dexly with ?cloud=verified): on to the Trainer page,
+ * where Rotom checks it and says your account is ready. Call once, at start-up.
  */
 export function captureEmailLink() {
-  if (typeof window === 'undefined' || !linkCode(window.location.href)) return false
-  write(sessionStorage, LINK_KEY, window.location.href)
+  if (typeof window === 'undefined') return false
+  const url = new URL(window.location.href)
+  if (url.searchParams.get('cloud') !== 'verified') return false
+  write(sessionStorage, VERIFIED_KEY, true)
   window.history.replaceState(null, '', `${window.location.pathname}#/trainer`)
   return true
 }
-/** The sign-in link waiting to be finished (from captureEmailLink), or null. */
-export const waitingLink = () => {
-  const href = read(sessionStorage, LINK_KEY)
-  return href && linkCode(href) ? href : null
-}
-export const dropLink = () => write(sessionStorage, LINK_KEY, null)
-
-/**
- * Register, step 2: the link was opened — your email is confirmed and you're signed in.
- * Returns { needsPassword } (true: a new account — choose its password next).
- */
-export async function finishVerify(email, href) {
-  const data = await auth('signInWithEmailLink', { email: email.trim(), oobCode: linkCode(href) })
-  dropLink()
-  set({ pendingEmail: null })
-  startSession(data)
-  const look = await auth('lookup', { idToken: data.idToken }).catch(() => null)
-  const user = look?.users?.[0]
-  return { needsPassword: !user?.passwordUpdatedAt, isNewUser: Boolean(data.isNewUser) }
-}
-
-/** Register, step 3: choose your password — the account is created. */
-export async function createPassword(password) {
-  const data = await auth('update', { idToken: await idToken(), password, returnSecureToken: true })
-  startSession(data)
+/** Did you just come back from the verification link? (asks once) */
+export function cameFromVerify() {
+  const yes = read(sessionStorage, VERIFIED_KEY)
+  write(sessionStorage, VERIFIED_KEY, null)
+  return Boolean(yes)
 }
 
 // ---------- signing in ----------
+/** Sign in. Returns { verified } (false: verify your email first — the link can be sent again). */
 export async function signIn(email, password) {
   const data = await auth('signInWithPassword', { email: email.trim(), password, returnSecureToken: true })
-  startSession(data, { lastBackup: null })
+  const look = await auth('lookup', { idToken: data.idToken }).catch(() => null)
+  const verified = Boolean(look?.users?.[0]?.emailVerified)
+  startSession(data, { verified, lastBackup: null })
+  return { verified }
 }
 export const resetPassword = (email) => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email: email.trim() })
 export const signOut = () => set({ session: null })

@@ -4,17 +4,16 @@ import { createPortal } from 'react-dom'
 import RotomNews from '../../components/RotomNews.jsx'
 import {
   backup,
-  createPassword,
+  cameFromVerify,
+  checkVerified,
   fetchBackup,
-  finishVerify,
-  forgetPendingEmail,
+  register,
+  resendVerify,
   resetPassword,
   restore,
-  sendVerifyLink,
   signIn,
   signOut,
   useCloud,
-  waitingLink,
 } from '../../lib/cloud.js'
 import { sfxZap } from '../../lib/sfx.js'
 import './CloudSave.css'
@@ -25,20 +24,19 @@ const when = (iso) =>
     : 'never'
 
 /**
- * Cloud save, on the Trainer page: register (verify your email first, then choose a password),
- * sign in, back up and restore — Rotom talks you through it in its pop-up.
+ * Cloud save, on the Trainer page: register (your email and a password — then verify your email
+ * from Rotom's link before the account is ready), sign in, back up and restore — Rotom talks you
+ * through it in its pop-up.
  */
 export default function CloudSave({ trainer }) {
-  const { session, pendingEmail } = useCloud()
-  const [tab, setTab] = useState(pendingEmail ? 'register' : 'signin')
-  const [email, setEmail] = useState(pendingEmail ?? '')
+  const { session } = useCloud()
+  const [tab, setTab] = useState('signin')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
   const [busy, setBusy] = useState(null) // what's happening ('Sending…'), or null
   const [error, setError] = useState(null)
-  const [link] = useState(() => waitingLink()) // (arrived from Rotom's email: finish registering)
-  const [step, setStep] = useState(link ? 'verify' : null) // 'verify' | 'password' | null
-  const [news, setNews] = useState(null) // Rotom's pop-up: { ...RotomNews news, onGo, onOk }
+  const [news, setNews] = useState(null) // Rotom's pop-up: { ...RotomNews news, onGo }
   const started = useRef(false)
 
   const rotom = (n) => {
@@ -69,10 +67,10 @@ export default function CloudSave({ trainer }) {
       })
     })
   // Rotom asks: back up what's on this phone to your account?
-  const offerBackup = (title, intro) =>
+  const offerBackup = (title, intro, address) =>
     rotom({
       title,
-      sub: session?.email ?? email,
+      sub: address,
       text: `${intro} Want Rotom to back up your adventure to your account now — your partner, your Box, bag, badges and Pokédex? Then nothing's lost, even if this phone is. Zzt!`,
       go: 'Back up now',
       ok: 'Later',
@@ -88,71 +86,60 @@ export default function CloudSave({ trainer }) {
       ok: 'Not now',
       onGo: () => restore(save),
     })
-  // signed in: if your account has a backup, offer it — otherwise, offer to make one
-  const afterSignIn = (intro) =>
+  // signed in and verified: if your account has a backup, offer it — otherwise, offer to make one
+  const afterSignIn = (intro, address) =>
     run('Checking your cloud save…', async () => {
       const save = await fetchBackup()
       if (save) offerRestore(save)
-      else offerBackup('Signed in!', intro)
+      else offerBackup('Signed in!', intro, address)
     })
 
-  const verify = (address) =>
-    run('Verifying your email…', async () => {
-      const { needsPassword } = await finishVerify(address, link)
-      if (needsPassword) {
-        setStep('password')
-        rotom({
-          title: 'Email verified!',
-          sub: address,
-          text: `Bzzt! Your email ${address} is confirmed! One more step: choose a password to create your Dexly account. Zzt!`,
-          ok: 'Choose a password',
-        })
-      } else {
-        setStep(null)
-        afterSignIn('Bzzt! Welcome back — you’re signed in!')
-      }
-    }).then((r) => {
-      if (r === undefined) setStep((s) => (s === 'verify' ? 'verify-failed' : s))
+  // Is the email verified now? (your account is ready: Rotom asks to back up)
+  const verifyNow = (quiet = false) =>
+    run('Checking your email…', async () => {
+      const ok = await checkVerified()
+      if (ok)
+        offerBackup(`Welcome, ${trainer || 'Trainer'}!`, `Bzzt! Your email is verified — your Dexly account is ready!`, session?.email)
+      else if (!quiet) setError('Not verified yet — open the link in Rotom’s email first (check your spam folder too).')
     })
 
-  // opened from Rotom's email on this phone: finish verifying right away
+  // back from the verification link: check it right away
   useEffect(() => {
-    if (step !== 'verify' || !link || !pendingEmail || started.current) return
+    if (started.current) return
     started.current = true
-    verify(pendingEmail)
+    if (!cameFromVerify() || !session || session.verified) return undefined
+    const timer = setTimeout(() => verifyNow(), 0)
+    return () => clearTimeout(timer)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sendLink = (event) => {
-    event.preventDefault()
-    run('Sending…', async () => {
-      await sendVerifyLink(email)
-      rotom({
-        title: 'Check your inbox!',
-        sub: email.trim(),
-        text: `Bzzt! Rotom sent a link to ${email.trim()}. Open it on this phone to verify your email — then you'll choose a password and your account is ready. (No email? Check your spam folder.) Zzt!`,
-      })
-    })
-  }
-
-  const makeAccount = (event) => {
+  const doRegister = (event) => {
     event.preventDefault()
     if (password.length < 6) return setError('Pick a password with at least 6 characters.')
     if (password !== again) return setError('The two passwords don’t match.')
     run('Creating your account…', async () => {
-      await createPassword(password)
+      await register(email, password)
       setPassword('')
       setAgain('')
-      setStep(null)
-      offerBackup(`Welcome, ${trainer || 'Trainer'}!`, 'Bzzt! Your Dexly account is ready!')
+      rotom({
+        title: 'Check your inbox!',
+        sub: email.trim(),
+        text: `Bzzt! Rotom sent a verification link to ${email.trim()}. Open it to verify your email — then your account is ready and Rotom can back up your adventure. (No email? Check your spam folder.) Zzt!`,
+      })
     })
   }
 
   const doSignIn = (event) => {
     event.preventDefault()
     run('Signing in…', async () => {
-      await signIn(email, password)
+      const { verified } = await signIn(email, password)
       setPassword('')
-      afterSignIn('Bzzt! You’re signed in!')
+      if (verified) afterSignIn('Bzzt! You’re signed in!', email.trim())
+      else
+        rotom({
+          title: 'Verify your email',
+          sub: email.trim(),
+          text: `Bzzt! You're signed in, but your email isn't verified yet. Open the link Rotom sent to ${email.trim()} — or tap "Send the link again". Zzt!`,
+        })
     })
   }
 
@@ -179,8 +166,45 @@ export default function CloudSave({ trainer }) {
         })
     })
 
+  const out = () => {
+    signOut()
+    setTab('signin')
+    setError(null)
+  }
+
   let body
-  if (session && step !== 'password') {
+  if (session && !session.verified) {
+    // registered (or signed in) — the account is ready once the email is verified
+    body = (
+      <div className="cloud__form">
+        <p className="cloud__step">
+          <b>Verify your email</b> · Rotom sent a link to <b>{session.email}</b>. Open it, then come back here — your
+          account is ready once it’s verified.
+        </p>
+        <div className="cloud__actions is-stack">
+          <button type="button" className="cloud__go" onClick={() => verifyNow()} disabled={Boolean(busy)}>
+            I’ve verified it
+          </button>
+          <button
+            type="button"
+            className="cloud__ghost"
+            disabled={Boolean(busy)}
+            onClick={() =>
+              run('Sending…', async () => {
+                await resendVerify()
+                rotom({ title: 'Sent again!', sub: session.email, text: `Bzzt! A fresh link is on its way to ${session.email}. Zzt!` })
+              })
+            }
+          >
+            Send the link again
+          </button>
+        </div>
+        <button type="button" className="cloud__link" onClick={out} disabled={Boolean(busy)}>
+          Use another email
+        </button>
+      </div>
+    )
+  } else if (session) {
     body = (
       <>
         <p className="cloud__who">
@@ -198,50 +222,10 @@ export default function CloudSave({ trainer }) {
             Restore
           </button>
         </div>
-        <button
-          type="button"
-          className="cloud__link"
-          onClick={() => {
-            signOut()
-            setTab('signin')
-          }}
-          disabled={Boolean(busy)}
-        >
+        <button type="button" className="cloud__link" onClick={out} disabled={Boolean(busy)}>
           Sign out
         </button>
       </>
-    )
-  } else if (step === 'password') {
-    body = (
-      <form className="cloud__form" onSubmit={makeAccount}>
-        <p className="cloud__step">
-          <b>Step 2 of 2</b> · Your email <b>{session?.email}</b> is verified ✓ Choose a password to create your account.
-        </p>
-        <input type="password" autoComplete="new-password" placeholder="Password (6+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <input type="password" autoComplete="new-password" placeholder="Password again" value={again} onChange={(e) => setAgain(e.target.value)} />
-        <button type="submit" className="cloud__go" disabled={Boolean(busy)}>
-          Create account
-        </button>
-      </form>
-    )
-  } else if ((step === 'verify' || step === 'verify-failed') && link) {
-    // opened the link on another device (or verifying failed): which email was it?
-    body = (
-      <form
-        className="cloud__form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          verify(email)
-        }}
-      >
-        <p className="cloud__step">
-          <b>Finish verifying</b> · Type the email you registered with.
-        </p>
-        <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <button type="submit" className="cloud__go" disabled={Boolean(busy)}>
-          Verify my email
-        </button>
-      </form>
     )
   } else {
     body = (
@@ -267,41 +251,17 @@ export default function CloudSave({ trainer }) {
           ))}
         </div>
         {tab === 'register' ? (
-          pendingEmail ? (
-            <div className="cloud__form">
-              <p className="cloud__step">
-                <b>Step 1 of 2</b> · Rotom sent a link to <b>{pendingEmail}</b>. Open it on this phone to verify your email.
-              </p>
-              <div className="cloud__actions">
-                <button
-                  type="button"
-                  className="cloud__go"
-                  disabled={Boolean(busy)}
-                  onClick={() =>
-                    run('Sending…', async () => {
-                      await sendVerifyLink(pendingEmail)
-                      rotom({ title: 'Sent again!', sub: pendingEmail, text: `Bzzt! A fresh link is on its way to ${pendingEmail}. Zzt!` })
-                    })
-                  }
-                >
-                  Resend link
-                </button>
-                <button type="button" className="cloud__ghost" onClick={forgetPendingEmail} disabled={Boolean(busy)}>
-                  Other email
-                </button>
-              </div>
-            </div>
-          ) : (
-            <form className="cloud__form" onSubmit={sendLink}>
-              <p className="cloud__step">
-                <b>Step 1 of 2</b> · Verify your email first: Rotom emails you a link. Open it, then choose a password.
-              </p>
-              <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <button type="submit" className="cloud__go" disabled={Boolean(busy)}>
-                Send verification link
-              </button>
-            </form>
-          )
+          <form className="cloud__form" onSubmit={doRegister}>
+            <p className="cloud__step">
+              Choose your email and a password. Rotom emails you a link — <b>verify your email</b> and your account is ready.
+            </p>
+            <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input type="password" autoComplete="new-password" placeholder="Password (6+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input type="password" autoComplete="new-password" placeholder="Password again" value={again} onChange={(e) => setAgain(e.target.value)} required />
+            <button type="submit" className="cloud__go" disabled={Boolean(busy)}>
+              Register &amp; verify email
+            </button>
+          </form>
         ) : (
           <form className="cloud__form" onSubmit={doSignIn}>
             <input type="email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -322,7 +282,7 @@ export default function CloudSave({ trainer }) {
     <section className="cloud" aria-label="Cloud save">
       <h2 className="trainer-stats__title">Cloud save</h2>
       <div className="cloud__card">
-        {!session && step !== 'password' && (
+        {!session && (
           <p className="cloud__intro">Keep your adventure safe: back it up to a Dexly account and restore it on any phone.</p>
         )}
         {body}
