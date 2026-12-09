@@ -548,7 +548,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **"Scan again" is only for the DexNav**: after a Gym, the League, a Hisui Noble or a legendary, the
   button is **🗺 Back to the map** instead; and while a beaten Noble (or legendary) is calm and waiting
   there's no Scan at all — just **Catch** and a card saying it's waiting (Nobles: an Origin Ball).
-- **Cloud save** (`lib/cloud.js`, `screens/Trainer/CloudSave.jsx`, on the Trainer page): a Dexly account
+- **Cloud save** (`lib/cloud.js`, `screens/Trainer/CloudSave.jsx`, at the top of the Trainer Card tab, above the card): a Dexly account
   by email — Firebase Authentication and Firestore over their REST APIs (no SDK). **Register**: your email
   and a password; Rotom emails you a verification link, and the account is ready only once your email is
   verified (open the link — it brings you back to the Trainer page — or tap "I've verified it"; "Send the
@@ -560,7 +560,7 @@ search by name or number and filter by generation. Each Pokémon's page has:
   with the email templates' action URL set to `https://dexly-web.web.app/`, a verification link verifies
   your email right on the Trainer page, and a password reset link lets you choose the new password there. Set up in Firebase: Email/Password
   sign-in and a Firestore database (asia-southeast1) with those rules (`firebase.json`).
-- **Friends** (`#/friends`, from the Trainer page; `lib/friends.js`): needs your Dexly account (Cloud save). You
+- **Friends** (`#/friends` — the Trainer page's **Friends** tab, beside **Trainer Card**; `lib/friends.js`): needs your Dexly account (Cloud save). You
   get a 12-digit **Friend Code** (Copy / Share) and a public Trainer card (`profiles/{uid}`: name, partner,
   Badges, Pokédex, Championships — refreshed whenever you open Friends). **Add a friend** by typing their
   Friend Code: Dexly finds their card, and **Add friend** puts them on your list (`friends/{uid}`, private);

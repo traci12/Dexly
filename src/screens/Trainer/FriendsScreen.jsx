@@ -10,6 +10,7 @@ import { sfxZap } from '../../lib/sfx.js'
 import { trainerArt } from '../../lib/trainerProfile.js'
 import '../Dex/Dex.css'
 import '../PC/PartnerPC.css'
+import TrainerTabs from './TrainerTabs.jsx'
 import './TrainerScreen.css'
 import './CloudSave.css'
 import './FriendsScreen.css'
@@ -123,12 +124,10 @@ export default function FriendsScreen() {
   return (
     <div className="app pc-app">
       <header className="quiz-bar">
-        <h1 className="quiz-bar__title">Friends</h1>
+        <h1 className="quiz-bar__title">Trainer</h1>
       </header>
       <main className="quiz-body pc-body trainer-body friends-body">
-        <a className="friends-back" href="#/trainer">
-          ← Trainer
-        </a>
+        <TrainerTabs active="friends" />
         {!signedIn ? (
           <section className="friends-card friends-signin">
             <b>Sign in to add friends</b>

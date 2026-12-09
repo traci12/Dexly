@@ -400,17 +400,11 @@
   text-align: left;
 }
 
-/* Friends: a link to the Friends page, styled like Ask Rotom (in red) */
-.trainer-friends {
-  background: linear-gradient(135deg, #ffd6a5, #ff8a65);
-  text-decoration: none;
+/* the Trainer page's tabs (TrainerTabs): the PC's switch, with two tabs */
+.pc-tabs.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.trainer-friends__icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  font-size: 36px;
+.pc-tabs.is-two .pc-tabs__slider {
+  width: calc((100% - 10px) / 2);
 }

@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react'
 import rotomPhone from '../../assets/icons/rotom-phone.webp'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import CloudSave from './CloudSave.jsx'
+import TrainerTabs from './TrainerTabs.jsx'
 import BadgeIcon from '../../components/BadgeIcon.jsx'
 import { HallOfFameCase } from '../../components/HallOfFame.jsx'
 import LeaderDex from '../../components/LeaderDex.jsx'
 import RibbonButton from '../../components/RibbonButton.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
-import { useFriends } from '../../lib/friends.js'
 import { MARKS, RIBBONS } from '../../lib/ribbons.js'
 import RotomPick from '../../components/RotomPick.jsx'
 import TrainerNameDialog from '../../components/TrainerNameDialog.jsx'
@@ -57,7 +57,6 @@ export default function TrainerScreen() {
   const [renaming, setRenaming] = useState(false)
   const [asking, setAsking] = useState(false)
   const [items, setItems] = useState(null)
-  const friendCount = useFriends().friends.length
 
   useEffect(() => {
     let alive = true
@@ -138,6 +137,9 @@ export default function TrainerScreen() {
         <h1 className="quiz-bar__title">Trainer</h1>
       </header>
       <main className="quiz-body pc-body trainer-body">
+        <TrainerTabs active="card" />
+        {/* your account: back up and restore your adventure (on top) */}
+        <CloudSave trainer={name} />
         {/* the Trainer card */}
         <section className="trainer-card" aria-label="Trainer card">
           <span className="trainer-card__label">Trainer Card</span>
@@ -207,19 +209,6 @@ export default function TrainerScreen() {
         <StatGrid title="Pokémon League" stats={leagueStats} />
         <HallOfFameCase league={league} />
         <LeaderDex />
-        {/* your account: back up and restore your adventure */}
-        <CloudSave trainer={name} />
-
-        {/* Friends: other Trainers, by Friend Code */}
-        <a className="trainer-rotom trainer-friends" href="#/friends">
-          <span className="trainer-friends__icon" aria-hidden="true">
-            👥
-          </span>
-          <span>
-            <b>Friends{friendCount ? ` (${friendCount})` : ''}</b>
-            <small>Your Friend Code, add friends by theirs, and see their Trainer cards.</small>
-          </span>
-        </a>
 
         <section className="badge-case" aria-label="Badge case">
           <h2 className="trainer-stats__title">Badge case</h2>
