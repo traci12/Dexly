@@ -42,6 +42,7 @@ export default function PartnerStats({ partner }) {
   const level = partner.level
   const ivs = ivsOf(partner)
   const evs = evsOf(partner)
+  const evTotal = evs.reduce((a, c) => a + c, 0)
   // bar scale: the highest a stat can be at this level (base 255)
   const top = (i) => valueAt(255, i, level)
   const total = shown.reduce((a, b) => a + b, 0)
@@ -64,6 +65,14 @@ export default function PartnerStats({ partner }) {
         </button>
       )}
       <ul className="partner-stats__list">
+        <li className="partner-stats__cols" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span title="IVs (0–31) — Hyper Training makes one 31">IV</span>
+          <span title="EVs (0–252) — from Training">EV</span>
+          <span title="Base stat">Base</span>
+        </li>
         {shown.map((b, i) => {
           const value = valueAt(b, i, level, ivs[i], evs[i])
           const before = showMega && megaBase ? valueAt(base[i], i, level, ivs[i], evs[i]) : value
@@ -78,18 +87,32 @@ export default function PartnerStats({ partner }) {
               <span className="partner-stats__bar" aria-hidden="true">
                 <span style={{ width: `${Math.min(100, (value / top(i)) * 100)}%`, background: barColor(b) }} />
               </span>
+              <span className={`partner-stats__iv${ivs[i] >= 31 ? ' is-max' : ''}`} title={`IV ${ivs[i]} of 31`}>
+                {ivs[i]}
+              </span>
+              <span className={`partner-stats__ev${evs[i] >= 252 ? ' is-max' : ''}`} title={`EV ${evs[i]} of 252`}>
+                {evs[i]}
+              </span>
               <span className="partner-stats__base" title="Base stat">
                 {b}
               </span>
             </li>
           )
         })}
+        <li className="partner-stats__totals">
+          <span className="partner-stats__label">Total</span>
+          <span />
+          <span />
+          <span className="partner-stats__iv">{ivs.reduce((a, c) => a + c, 0)}</span>
+          <span className={`partner-stats__ev${evTotal >= 510 ? ' is-max' : ''}`} title={`${evTotal} of 510 EVs`}>
+            {evTotal}
+          </span>
+          <span className="partner-stats__base">{total}</span>
+        </li>
       </ul>
       <p className="partner-stats__note">
-        Base stat total {total} · right column: base stats. Bond adds Speed and critical hits in battle.
-        {evs.some(Boolean) || ivs.some(Boolean)
-          ? ` Training: ${evs.reduce((a, b) => a + b, 0)} EVs${ivs.some(Boolean) ? `, Hyper Trained ${ivs.map((v, i) => (v ? LABELS[i] : null)).filter(Boolean).join(', ')}` : ''} (PC → Training).`
-          : ''}
+        IV: 0–31 (Hyper Training with a Silver Bottle Cap makes it 31). EV: 0–252 a stat, {evTotal}/510 used — raise them on
+        the PC’s Training tab. Bond adds Speed and critical hits in battle.
       </p>
     </div>
   )

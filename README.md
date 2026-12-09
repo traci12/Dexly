@@ -310,7 +310,8 @@ search by name or number and filter by generation. Each Pokémon's page has:
   match can't happen). EVs cap at 252 a stat and 510 in all, as in the games; a station is closed once
   its stat (or the total) is maxed. **Hyper Training**: a Silver Bottle Cap makes one stat's IV 31 (Lv. 50
   and up). Stats now use the games' formula with IVs (0 until Hyper Trained) and EVs (every 4 EVs is +1
-  at Lv. 100) — in battle and on the partner's stats card. (Live friend battles still use max stats for
+  at Lv. 100) — in battle and on the partner's stats card, which shows each stat's **IV** and **EV** columns
+  (IV 31 in silver, EV 252 in gold) and their totals (EVs out of 510). (Live friend battles still use max stats for
   everyone.) Tickets and caps are in the Bag's **Training** pocket. Mystery Gift (via the internet, from
   Dec 9, 2026): a training pack of 100 Training Tickets and 50 Silver Bottle Caps.
 - **Title defense** (`holdsTitle` / `loseTitle` in `lib/league.js`): once you're a region's Champion,
