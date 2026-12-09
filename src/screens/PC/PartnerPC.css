@@ -6127,3 +6127,201 @@
   font-size: 11px;
   font-weight: 800;
 }
+
+/* After its Z-Move: the Z-Power stays — an aura in its Z-Crystal's color, for the rest of the battle */
+.field__zaura {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  translate: -50% 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--z) 55%, transparent) 0 30%, color-mix(in srgb, var(--z) 25%, transparent) 55%, transparent 70%);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--z) 60%, transparent);
+  animation: zaura-pulse 1.4s ease-in-out infinite;
+}
+
+.field__zaura::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 3px dashed color-mix(in srgb, var(--z) 80%, #fff);
+  opacity: 0.7;
+  animation: aura-spin 4s linear infinite;
+}
+
+.field__zaura.is-partner {
+  z-index: 3; /* behind your Pokémon (4) */
+  left: calc(50% - 90px);
+  bottom: 14px;
+}
+
+.field__zaura.is-wild {
+  z-index: 1;
+  left: calc(50% + 90px);
+  bottom: 122px;
+}
+
+@keyframes zaura-pulse {
+  50% {
+    scale: 1.12;
+    opacity: 0.8;
+  }
+}
+
+/* Max affection: your Pokémon hops with excitement in battle (and little hearts float up) */
+.field__partner.is-excited:not(.is-hit, .is-lunge, .is-fainted, .is-sending, .is-up, .is-down) {
+  animation: excited-hop 2.6s ease-in-out infinite;
+}
+
+@keyframes excited-hop {
+  0%,
+  55%,
+  100% {
+    transform: translateY(0);
+  }
+  62% {
+    transform: translateY(-14px);
+  }
+  70% {
+    transform: translateY(0);
+  }
+  78% {
+    transform: translateY(-9px);
+  }
+  86% {
+    transform: translateY(0);
+  }
+}
+
+.field__excite {
+  position: absolute;
+  z-index: 5;
+  left: calc(50% - 90px);
+  bottom: 120px;
+  width: 90px;
+  height: 60px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.field__excite span {
+  position: absolute;
+  bottom: 0;
+  color: #ff5c8a;
+  font-size: 16px;
+  text-shadow: 0 1px 0 #fff;
+  opacity: 0;
+  animation: excite-heart 2.6s ease-out infinite;
+}
+
+.field__excite span:nth-child(1) {
+  left: 10px;
+  animation-delay: 1.6s;
+}
+
+.field__excite span:nth-child(2) {
+  left: 40px;
+  animation-delay: 1.8s;
+  font-size: 20px;
+}
+
+.field__excite span:nth-child(3) {
+  left: 68px;
+  animation-delay: 2s;
+}
+
+@keyframes excite-heart {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0;
+    translate: 0 -40px;
+  }
+}
+
+/* Experimentchu joins the battle: a warning bubble — it's an illegal experiment */
+.exp-intro {
+  position: absolute;
+  z-index: 20;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  gap: 4px;
+  width: min(88%, 300px);
+  padding: 16px 14px 12px;
+  overflow: hidden;
+  border: 3px solid #1d1b20;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 0 #1d1b20, 0 0 0 4px #ffd23f;
+  color: #1d1b20;
+  text-align: center;
+  translate: -50% -50%;
+  animation: exp-intro 3.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.exp-intro__tape {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 8px;
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 10px, #1d1b20 10px 20px);
+}
+
+.exp-intro b {
+  color: #e3350d;
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  animation: exp-blink 0.5s steps(2) 4;
+}
+
+.exp-intro small {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+@keyframes exp-intro {
+  0% {
+    opacity: 0;
+    scale: 0.3;
+    rotate: -8deg;
+  }
+  12% {
+    opacity: 1;
+    scale: 1;
+    rotate: 2deg;
+  }
+  16%,
+  88% {
+    rotate: 0deg;
+    scale: 1;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+@keyframes exp-blink {
+  50% {
+    color: #1d1b20;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field__zaura,
+  .field__zaura::before,
+  .field__partner.is-excited,
+  .field__excite span {
+    animation: none;
+  }
+}

@@ -34,9 +34,9 @@ export default function RibbonButton({ id, size = 26, className = '', children }
         createPortal(
           <RotomNews
             news={{
-              tag: mark ? (ribbon.for.startsWith('noble-') ? 'Noble mark' : 'Legendary mark') : 'Ribbon',
+              tag: mark ? (ribbon.for.startsWith('experimentchu-') ? 'Experiment mark' : ribbon.for.startsWith('noble-') ? 'Noble mark' : 'Legendary mark') : 'Ribbon',
               title: ribbon.name,
-              sub: mark ? ribbon.story : 'Given in the Hall of Fame',
+              sub: mark ? ribbon.story : (ribbon.sub ?? 'Given in the Hall of Fame'),
               icon: <RibbonIcon id={id} size={mark ? 84 : 90} />,
               text: ribbonStory(ribbon),
             }}

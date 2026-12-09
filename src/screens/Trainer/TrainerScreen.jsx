@@ -110,8 +110,8 @@ export default function TrainerScreen() {
   // (and the legendaries' own marks)
   const ribbonCounts = [...RIBBONS, ...MARKS].map((r) => ({ ...r, count: owned.filter((p) => p.ribbons?.includes(r.id)).length }))
   const ribbonTotal = ribbonCounts.reduce((sum, r) => sum + r.count, 0)
-  const championTotal = ribbonCounts.filter((r) => r.kind !== 'mark').reduce((sum, r) => sum + r.count, 0)
-  const markTotal = ribbonTotal - championTotal
+  const championTotal = ribbonCounts.filter((r) => r.id.startsWith('champion-')).reduce((sum, r) => sum + r.count, 0)
+  const markTotal = ribbonCounts.filter((r) => r.kind === 'mark').reduce((sum, r) => sum + r.count, 0)
   leagueStats.push({ label: 'Champion Ribbons', value: count(championTotal), icon: '🎀', hint: 'On the Pokémon you own' })
   leagueStats.push({ label: 'Marks', value: count(markTotal), icon: '✦', hint: 'Each legendary and Hisui Noble you catch carries its own' })
   const collection = [

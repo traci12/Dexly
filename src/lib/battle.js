@@ -305,9 +305,12 @@ export function carryOver(battle, saved) {
   const lead = Math.max(0, myParty.findIndex((f) => f.hp > 0))
   return { ...battle, myParty, myIndex: lead, me: myParty[lead] }
 }
+// After its Z-Move, a Pokémon's Z-Power stays with it for the rest of the battle: all its stats ×1.25
+export const Z_BOOST = 1.25
+const zMult = (f) => (f.zBoost ? Z_BOOST : 1)
 // (paralysis halves Speed; Quick Feet: ×1.5 with a status instead)
 const speedOf = (f) =>
-  f.stats.speed * stageMult(f.stages.speed) * (f.ability === 'quick-feet' && f.status ? 1.5 : f.status === 'par' ? 0.5 : 1)
+  f.stats.speed * zMult(f) * stageMult(f.stages.speed) * (f.ability === 'quick-feet' && f.status ? 1.5 : f.status === 'par' ? 0.5 : 1)
 
 /** How well a move hits a Pokémon of these types (1 when the type chart isn't loaded). */
 export function effectiveness(chart, move, types) {
@@ -600,9 +603,8 @@ export function resolveTurn(state, action, random = Math.random) {
     me.dynamax.turns -= 1
     if (me.dynamax.turns <= 0) {
       me.dynamax = null
-      me.hp = Math.max(1, Math.ceil(me.hp / 2))
-      me.maxHp /= 2
-      push({ by: 'partner', kind: 'gmax-end', formId: me.megaUsed ? me.mega.id : null, text: `${me.name} returned to its normal size!` })
+      // (its Dynamax HP stays till the end of the battle)
+      push({ by: 'partner', kind: 'gmax-end', formId: me.megaUsed ? me.mega.id : null, text: `${me.name} returned to its normal size — but its Dynamax HP stays!` })
     }
   }
   // (a Trainer's Gigantamaxed Pokémon too)
@@ -610,9 +612,7 @@ export function resolveTurn(state, action, random = Math.random) {
     foe.dynamax.turns -= 1
     if (foe.dynamax.turns <= 0) {
       foe.dynamax = null
-      foe.hp = Math.max(1, Math.ceil(foe.hp / 2))
-      foe.maxHp /= 2
-      push({ by: 'wild', kind: 'gmax-end', formId: foe.megaUsed ? foe.mega.id : null, text: `${foe.name} returned to its normal size!` })
+      push({ by: 'wild', kind: 'gmax-end', formId: foe.megaUsed ? foe.mega.id : null, text: `${foe.name} returned to its normal size — but its Dynamax HP stays!` })
     }
   }
   afterTurn()
@@ -709,6 +709,8 @@ export function resolveTurn(state, action, random = Math.random) {
       f.zUsed = true
       used.z = true
       if (move.ppLeft > 0) move.ppLeft -= 1
+      // …and its Z-Power stays: all its stats up for the rest of the battle, an aura in its crystal's color
+      f.zBoost = zCrystalOf(f).zType
       move = { ...zMoveFor(zCrystalOf(f), move), ppLeft: 1 }
       // Experimentchu, Dynamaxed: its Z-Move becomes a Max Z-Move of its own
       if (f.stackAll && f.dynamax) move = maxZMove(move)
@@ -721,11 +723,8 @@ export function resolveTurn(state, action, random = Math.random) {
   function switchIn(by, index) {
     const party = by === 'partner' ? battle.myParty : battle.foeParty
     const leaving = by === 'partner' ? me : foe
-    if (leaving.dynamax) {
-      leaving.dynamax = null
-      leaving.hp = Math.ceil(leaving.hp / 2)
-      leaving.maxHp /= 2
-    }
+    // (Dynamax ends when it leaves — its Dynamax HP stays till the end of the battle)
+    if (leaving.dynamax) leaving.dynamax = null
     for (const stat of Object.keys(leaving.stages)) leaving.stages[stat] = 0
     leaving.confused = 0
     leaving.flinch = false
@@ -922,7 +921,14 @@ export function resolveTurn(state, action, random = Math.random) {
     if (move.maxMove) {
       // (its PP already went down)
     } else if (move.zMove)
-      push({ by, kind: 'zmove', moveType: move.type, zEffect: move.zEffect ?? null, text: `${user.name} surrounded itself with its Z-Power! ${user.name} unleashes its full-force Z-Move!` })
+      push({
+        by,
+        kind: 'zmove',
+        moveType: move.type,
+        zEffect: move.zEffect ?? null,
+        zAura: user.zBoost ?? move.type,
+        text: `${user.name} surrounded itself with its Z-Power! ${user.name} unleashes its full-force Z-Move! Its Z-Power stays — all its stats rose for the rest of the battle!`,
+      })
     else if (move.id !== 'struggle') move.ppLeft = Math.max(0, move.ppLeft - 1)
     // Terastallized: Tera Blast (and Terapagos's Tera Starstorm) take its Tera Type
     move = teraMove(move, user)
@@ -1045,8 +1051,8 @@ export function resolveTurn(state, action, random = Math.random) {
           : move.minHits + Math.floor(random() * ((move.maxHits ?? move.minHits) - move.minHits + 1))
         : 1
     const physical = move.category === 'physical'
-    const attack = user.stats[physical ? 'attack' : 'special-attack'] * stageMult(user.stages[physical ? 'attack' : 'special-attack'])
-    const defense = target.stats[physical ? 'defense' : 'special-defense'] * stageMult(target.stages[physical ? 'defense' : 'special-defense'])
+    const attack = user.stats[physical ? 'attack' : 'special-attack'] * zMult(user) * stageMult(user.stages[physical ? 'attack' : 'special-attack'])
+    const defense = target.stats[physical ? 'defense' : 'special-defense'] * zMult(target) * stageMult(target.stages[physical ? 'defense' : 'special-defense'])
     // (Adaptability: its same-type bonus is ×2)
     const stab = stabOf(user, move.type) * (user.ability === 'adaptability' && stabOf(user, move.type) === 1.5 ? 4 / 3 : 1)
     // (Super Luck: crits more; Battle Armor / Shell Armor: never takes one; Sniper: they hit harder)
@@ -1312,8 +1318,8 @@ export function resolveTurn(state, action, random = Math.random) {
       push({ by, kind: 'skip', statusFx: 'confusion', statusOn: on, text: `${user.name} is confused!` })
       if (random() < 1 / 3) {
         // it hits itself: a 40-power typeless physical hit
-        const attack = user.stats.attack * stageMult(user.stages.attack)
-        const defense = user.stats.defense * stageMult(user.stages.defense)
+        const attack = user.stats.attack * zMult(user) * stageMult(user.stages.attack)
+        const defense = user.stats.defense * zMult(user) * stageMult(user.stages.defense)
         const damage = Math.max(1, Math.floor(Math.floor((Math.floor((2 * user.level) / 5 + 2) * 40 * attack) / defense) / 50) + 2)
         user.hp = Math.max(0, user.hp - damage)
         push({ by, kind: 'move', m: 1, recoilOn: by, text: 'It hurt itself in its confusion!' })

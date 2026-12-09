@@ -1,4 +1,5 @@
 import { readPref, writePref } from './prefs.js'
+import { BEST_FRIEND, MARKS } from './ribbons.js'
 
 // Your partner Pokémon, kept in the PC (saved on the device).
 //
@@ -69,6 +70,11 @@ export const hearts = (affection) => Math.min(5, Math.floor(affection / 20))
 
 const clamp = (n) => Math.max(0, Math.min(100, n))
 
+// Max affection (5 hearts): the Best Friend Ribbon (lib/ribbons.js), kept for good
+const withBestFriend = (p) =>
+  p && (p.affection ?? 0) >= 100 && !p.ribbons?.includes(BEST_FRIEND) ? { ...p, ribbons: [...(p.ribbons ?? []), BEST_FRIEND] } : p
+const EXPERIMENTCHU_MARKS = MARKS.filter((m) => m.for.startsWith('experimentchu-')).map((m) => m.id)
+
 // Partners chosen before levels existed start at Lv. 3 too.
 const withLevel = (p) => (p ? { level: START_LEVEL, exp: 0, ...p } : p)
 
@@ -85,6 +91,10 @@ const withAbility = (p) => {
   if (p && !p.uid) p = { ...p, uid: newUid() }
   if (p?.form === 10116) p = { ...p, form: null, ability: 'battle-bond' }
   if (p?.special === 'experimentchu' && !p.shiny) p = { ...p, shiny: true }
+  // (Experimentchu: Lv. 100 and max affection, with its marks — one for every region)
+  if (p?.special === 'experimentchu' && (p.level < MAX_LEVEL || (p.affection ?? 0) < 100 || EXPERIMENTCHU_MARKS.some((id) => !p.ribbons?.includes(id))))
+    p = { ...p, level: MAX_LEVEL, exp: 0, affection: 100, ribbons: [...new Set([...(p.ribbons ?? []), ...EXPERIMENTCHU_MARKS])] }
+  p = withBestFriend(p)
   if (p?.id === 150 && /Mewtwo with Mewtwonite/.test(p.gift ?? '') && !p.shiny) p = { ...p, shiny: true }
   return p && !p.abilitySlot ? { ...p, abilitySlot: p.gift && p.id === 150 ? 3 : randomAbilitySlot() } : p
 }
@@ -92,10 +102,12 @@ const withAbility = (p) => {
 const savedPartner = readPref('partner', null)
 let state = withAbility(withLevel(savedPartner))
 // (keep the ids given to Pokémon from before they had one)
-if (state && !savedPartner?.uid) writePref('partner', state)
+// (and anything the migrations changed: Experimentchu's level and marks, a Best Friend Ribbon…)
+if (state && JSON.stringify(state) !== JSON.stringify(savedPartner)) writePref('partner', state)
 const listeners = new Set()
 
 function save(next) {
+  next = withBestFriend(next)
   state = next
   writePref('partner', next)
   listeners.forEach((listener) => listener(next))
@@ -255,10 +267,11 @@ export function releasePartner() {
 
 const savedBox = readPref('box', [])
 let box = savedBox.map(withAbility)
-if (savedBox.some((p) => !p?.uid)) writePref('box', box)
+if (JSON.stringify(box) !== JSON.stringify(savedBox)) writePref('box', box)
 const boxListeners = new Set()
 
 function saveBox(next) {
+  next = next.map(withBestFriend)
   box = next
   writePref('box', next)
   boxListeners.forEach((listener) => listener(next))

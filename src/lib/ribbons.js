@@ -20,7 +20,17 @@ export const RIBBONS = [
   champion('alola', 'Alola', ['#f76707', '#ffe066', '#fff9db']),
   champion('galar', 'Galar', ['#7048e8', '#ff6b9a', '#fff0f6']),
   champion('paldea', 'Paldea', ['#c92a2a', '#b197fc', '#f3f0ff']),
+  // max affection (5 hearts): your Pokémon's best friend
+  {
+    id: 'best-friend',
+    name: 'Best Friend Ribbon',
+    colors: ['#f06595', '#ffdeeb', '#fff0f6'],
+    sub: 'Max affection',
+    story: 'Bzzt! The BEST FRIEND RIBBON! It loves you as much as a Pokémon can — five full hearts of affection. Every Pokémon that reaches max affection gets one, and keeps it. Zzt!',
+  },
 ]
+/** The Best Friend Ribbon (lib/partner.js gives it at max affection). */
+export const BEST_FRIEND = 'best-friend'
 
 // Marks: a legendary or mythical Pokémon you caught carries its own one-of-a-kind mark (`for`: the
 // trial's id in lib/trials.js, 'origin' for Arceus, 'roam-<id>' for a roaming legendary, 'shaymin',
@@ -47,6 +57,21 @@ export const MARKS = [
   mark('noble-2', 'hollow', 'Lord of the Hollow Mark', '🔥', ['#fff4e6', '#d9480f', '#495057'], 'The blazing Noble of the Cobalt Coastlands, calmed at last.', 'Only the Arcanine you calmed in Hisui’s Cobalt Coastlands carries it.'),
   mark('noble-3', 'isles', 'Lord of the Isles Mark', '⚡', ['#f8f0e3', '#8c6a43', '#e03131'], 'The explosive Noble of the Coronet Highlands, calmed at last.', 'Only the Electrode you calmed in Hisui’s Coronet Highlands carries it.'),
   mark('noble-4', 'tundra', 'Lord of the Tundra Mark', '🧊', ['#e7f5ff', '#4dabf7', '#1971c2'], 'The towering Noble of the Alabaster Icelands, calmed at last.', 'Only the Avalugg you calmed in Hisui’s Alabaster Icelands carries it.'),
+  // Experimentchu (the illegal experiment from Mystery Gift): a mark for every region, all its own
+  ...[
+    ['kanto', 'Subject 026 Mark', '🧪', 'Kanto: a secret lab’s Subject 026 — a Raichu no one was ever meant to see.'],
+    ['johto', 'Overcharge Mark', '⚡', 'Johto: its cells were overcharged until its fur glowed gold.'],
+    ['hoenn', 'Psychic Surge Mark', '🔮', 'Hoenn: the lab forced Alolan psychic power into it.'],
+    ['sinnoh', 'Spacetime Rift Mark', '🕳️', 'Sinnoh: powered by a rift in space and time, hidden under the lab.'],
+    ['unova', 'Gene Splice Mark', '🧬', 'Unova: its genes spliced with both Raichunites at once.'],
+    ['kalos', 'Mega Core Mark', '💠', 'Kalos: a stolen Mega core that lets it Mega Evolve and Dynamax together.'],
+    ['alola', 'Tail Surf Escape Mark', '🏄', 'Alola: it surfed away from the lab on its own tail and never looked back.'],
+    ['galar', 'Max Voltage Mark', '🌩️', 'Galar: Dynamax energy pumped straight into its cheeks.'],
+    ['paldea', 'Tera Fusion Mark', '💎', 'Paldea: Tera shards fused into its fur.'],
+    ['hisui', 'Ancient Spark Mark', '✴️', 'Hisui: a spark from long ago, sealed in the lab’s vault — now part of it.'],
+  ].map(([region, name, symbol, story]) =>
+    mark(`experimentchu-${region}`, `experimentchu-${region}`, name, symbol, ['#1d1b20', '#ffd23f', '#ffd23f'], story, 'Only Experimentchu, the illegal experiment, carries it.'),
+  ),
   mark('roam-144', 'frost', 'Frozen Wing Mark', '❄️', ['#e3fafc', '#15aabf', '#15aabf'], 'The legendary bird of ice.', 'Only the Articuno you caught roaming Kanto carries it.'),
   mark('roam-145', 'thunder', 'Thunder Wing Mark', '⚡', ['#fff9db', '#f59f00', '#f59f00'], 'The legendary bird of lightning.', 'Only the Zapdos you caught roaming Kanto carries it.'),
   mark('roam-146', 'flame', 'Flame Wing Mark', '🔥', ['#fff4e6', '#e8590c', '#e8590c'], 'The legendary bird of fire.', 'Only the Moltres you caught roaming Kanto carries it.'),
@@ -66,6 +91,7 @@ export const ribbonsOf = (p) => [...RIBBONS, ...MARKS].filter((r) => p?.ribbons?
 export function ribbonStory(r) {
   if (!r) return ''
   if (r.kind === 'mark')
-    return `Bzzt! The ${r.name.toUpperCase()}! ${r.story} ${r.how} ${r.for.startsWith('noble-') ? 'A Noble’s mark' : 'A legendary’s mark'} is one of a kind — no other Pokémon can ever earn it. Zzt!`
+    return `Bzzt! The ${r.name.toUpperCase()}! ${r.story} ${r.how} ${r.for.startsWith('experimentchu-') ? 'Experimentchu has one for every region' : r.for.startsWith('noble-') ? 'A Noble’s mark is one of a kind' : 'A legendary’s mark is one of a kind'} — no other Pokémon can ever earn it. Zzt!`
+  if (r.story) return r.story
   return `Bzzt! The ${r.name.toUpperCase()}! Beat ${r.name.replace(' Champion Ribbon', '')}’s Elite Four and Champion, and every Pokémon on your team gets it as they enter the Hall of Fame. Proof they helped you become the Champion! Zzt!`
 }

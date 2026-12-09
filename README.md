@@ -518,6 +518,18 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the
   partner card, in the PC Box and on the Trainer card — Rotom's pop-up shows it big, with its name and
   what it means (a Champion Ribbon: how it's earned; a mark: its legendary's story and where it was caught).
+- **Experimentchu, maxed out**: Lv. 100 and max affection, with a **mark for every region** all its own (Kanto's
+  Subject 026 Mark 🧪, Johto's Overcharge ⚡, Hoenn's Psychic Surge 🔮, Sinnoh's Spacetime Rift 🕳️, Unova's
+  Gene Splice 🧬, Kalos's Mega Core 💠, Alola's Tail Surf Escape 🏄, Galar's Max Voltage 🌩️, Paldea's Tera
+  Fusion 💎, Hisui's Ancient Spark ✴️). When it's sent into battle (once per battle) a warning bubble pops
+  up — "⚠ EXPERIMENTCHU joins the battle! Warning: an illegal experiment — Subject 026" — while the phone
+  shakes and vibrates.
+- **Dynamax HP lasts the battle**: Dynamaxing / Gigantamaxing doubles its HP as before, and now the extra HP
+  stays after it shrinks back (and if it switches out) until the battle ends — then it's back to normal.
+- **Z-Power stays**: after its Z-Move, a Pokémon keeps its Z-Power for the rest of the battle — all its stats
+  ×1.25 (`Z_BOOST` in `lib/battle.js`) and an aura in its Z-Crystal's color around it (`.field__zaura`).
+- **Max affection**: your Pokémon hops with excitement in battle (little hearts float up), and every Pokémon
+  that reaches max affection gets the **Best Friend Ribbon** 🎀 (kept for good).
 - **Drag to reorder your team** (My Team; `moveInTeam` in `lib/team.js`): hold a Pokémon a moment (or grab
   its ⠿ right away; with a mouse, just drag) and drop it on another slot to move it there — the slots are
   numbered, and No. 1 leads in Trainer battles. A quick swipe still scrolls the page.

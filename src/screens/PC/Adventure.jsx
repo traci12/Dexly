@@ -81,7 +81,7 @@ import { ableIn, battleExp, carryOver, createBattle, effectiveness, enterBattle,
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
-import { heldIds, isExperimentchu, megaFits, OGERPON, ZYGARDE, zFits, zMatches, zMoveFor } from '../../lib/held.js'
+import { heldIds, isExperimentchu, MAX_AFFECTION, megaFits, OGERPON, ZYGARDE, zFits, zMatches, zMoveFor } from '../../lib/held.js'
 import { moveStyle } from '../../lib/moveFx.js'
 import { abilityAt, abilityList, abilityName, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
@@ -638,6 +638,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const [gmaxFx, setGmaxFx] = useState(null) // the Gigantamax scene: { key, ending }
   const [allyFx, setAllyFx] = useState(null) // a legendary striking on your side (Zacian, Zamazenta): { id, key }
   const [giant, setGiant] = useState(false) // your partner is Gigantamaxed (shown huge)
+  // Experimentchu enters the battle: its warning bubble (a key), once per battle
+  const [expIntro, setExpIntro] = useState(null)
+  const expShown = useRef(false)
   const [maxFx, setMaxFx] = useState(null) // a Max Move's animation: { anim, by, key }
   const [shinyBurst, setShinyBurst] = useState(null) // a shiny just appeared (a key)
   const [sendOut, setSendOut] = useState(null) // you're throwing your Pokémon's ball: { key, ball }
@@ -727,6 +730,19 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     })
   }
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
+  // Experimentchu joins the battle: a warning bubble (it's an illegal experiment!) while the phone
+  // shakes and vibrates — once per battle, when it's first sent out
+  const experimentchuEnters = (p) => {
+    const owned = p?.uid ? (findOwned(p.uid) ?? p) : p
+    if (!isExperimentchu(owned) || expShown.current) return
+    expShown.current = true
+    later(() => {
+      setExpIntro(roll())
+      rumblePhone()
+      sfxZPower()
+    }, 700)
+    later(() => setExpIntro(null), 4200)
+  }
   // Go! You throw your Pokémon's ball (SendOutEffect); it pops out of the light ~750 ms later and
   // is fully there at 1100 ms — a shiny one only sparkles then (its burst of stars and sound)
   const throwOut = (ball, shiny = false) => {
@@ -1556,7 +1572,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setCond({ partner: start.me.status ?? null, wild: null })
     activeRef.current = lead.display
     setShown(lead.display)
+    expShown.current = false
     throwOut(lead.display.ball, lead.display.shiny)
+    experimentchuEnters(lead.display)
     setWild(foes[0].display)
     say(`${t.name} sent out ${foes[0].name}! Go, ${lead.name}!`)
     later(() => playPokemonCry({ id: foes[0].display.speciesId, form: foes[0].display.form }), 400)
@@ -1912,7 +1930,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setTeraOn(null)
     setMegaLook(null)
     setGiant(false)
+    expShown.current = false
     throwOut(ballOf(partner), partner.shiny)
+    experimentchuEnters(partner)
     later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
     // Tera Shift (Terapagos): it transforms into its Terastal Form as the battle starts; then
     // abilities that work right away (Intimidate, Pressure…)
@@ -2028,6 +2048,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         megaRef.current = info.megaId ?? null
         setShown(info)
         throwOut(info.ball, info.shiny)
+        experimentchuEnters(info)
         setMegaLook(info.megaId ?? null)
         setGiant(false)
         setTeraOn(info.terastal ?? null)
@@ -2603,6 +2624,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const showWild = wild && phase !== 'idle' && phase !== 'scanning' && phase !== 'nothing' && phase !== 'evolving'
   // a frenzied Pokémon — a Hisui Noble, Arceus in the Hall of Origin, a frenzied trial's legendary
   // (Giratina, Ho-Oh, Lugia) — has a dark aura around it until it's calmed (or faints, or is in a ball)
+  // your Pokémon in battle at max affection: it hops with excitement (little hearts)
+  const inBattle = shown?.uid ? (findOwned(shown.uid) ?? partner) : partner
+  const excited = Boolean(fight) && !fight.over && hp.partner > 0 && (inBattle?.affection ?? 0) >= MAX_AFFECTION
   const frenzied =
     showWild &&
     !wild.calmed &&
@@ -2718,6 +2742,13 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
           />
         )}
         {armorFx && <ArmorShatter key={armorFx} />}
+        {expIntro && (
+          <div key={expIntro} className="exp-intro" role="alert">
+            <span className="exp-intro__tape" aria-hidden="true" />
+            <b>⚠ EXPERIMENTCHU joins the battle!</b>
+            <small>Warning: an illegal experiment — Subject 026. Handle with care. Bzzt!</small>
+          </div>
+        )}
         {hallFx && <HallOfFameScene {...hallFx} onClose={() => setHallFx(null)} />}
         {badgeFx && (
           <div className="badge-get" aria-live="polite">
@@ -2846,6 +2877,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               <TypeChips types={foeTypes} />
               <HpBar value={hp.wild} />
             </div>
+            {fight?.foe?.zBoost && hp.wild > 0 && (
+              <span className="field__zaura is-wild" style={{ '--z': typeStyle(fight.foe.zBoost).background }} aria-hidden="true" />
+            )}
             {frenzied && (
               <span className="field__aura" aria-hidden="true">
                 <span />
@@ -2875,9 +2909,21 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         ) : waiting ? (
           <TrainerStanding gender={gender} label={trainerName} />
         ) : (
+          <>
+          {/* after its Z-Move: its Z-Power's aura, in its crystal's color, for the rest of the battle */}
+          {fight?.me?.zBoost && hp.partner > 0 && (
+            <span className="field__zaura is-partner" style={{ '--z': typeStyle(fight.me.zBoost).background }} aria-hidden="true" />
+          )}
+          {excited && (
+            <span className="field__excite" aria-hidden="true">
+              <span>♥</span>
+              <span>♥</span>
+              <span>♥</span>
+            </span>
+          )}
           <img
             key={megaLook ?? shown?.id ?? look}
-            className={`field__partner${cond.partner === 'frz' ? ' is-frozen' : ''}${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${sendOut ? ' is-sending' : ''}${myShiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
+            className={`field__partner${excited ? ' is-excited' : ''}${cond.partner === 'frz' ? ' is-frozen' : ''}${styleFx ? ` is-${styleFx.style}-style` : ''}${still.partner ? ' is-still' : ''}${sendOut ? ' is-sending' : ''}${myShiny ? ' is-shiny' : ''}${giant ? ' is-giant' : ''}${teraOn ? ' is-tera' : ''}${hit === 'partner' ? ' is-hit' : ''}${lunge === 'partner' ? ' is-lunge' : ''}${hp.partner === 0 ? ' is-fainted' : ''}${statFx?.on === 'partner' ? (statFx.up ? ' is-up' : ' is-down') : ''}`}
             src={back(megaLook ?? shown?.id ?? (fight ? battleLook : look), myShiny)}
             onLoad={onSprite('partner')}
             style={giant ? GIANT_STYLE : sizeStyle(stillSize(spriteHeight(heights, shown?.speciesId ?? partner.id, true), still.partner, true))}
@@ -2892,6 +2938,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               else if (src.includes('/back/')) event.currentTarget.src = front(id, myShiny)
             }}
           />
+          </>
         )}
 
         {waiting ? (
