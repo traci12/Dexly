@@ -556,7 +556,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   password, "Forgot password?" sends a reset link): if your account has a backup, Rotom offers to restore it
   to this phone. Signed in: **Back up now**, **Restore** and the last backup's time. A backup is every
   `dexly:pref:*` key (partner, Box, bag, badges, Pokédex…) in one Firestore document, `saves/{uid}`, readable
-  and writable only by you with a verified email (`firestore.rules`). Set up in Firebase: Email/Password
+  and writable only by you with a verified email (`firestore.rules`). Dexly can finish Rotom's email links itself:
+  with the email templates' action URL set to `https://dexly-web.web.app/`, a verification link verifies
+  your email right on the Trainer page, and a password reset link lets you choose the new password there. Set up in Firebase: Email/Password
   sign-in and a Firestore database (asia-southeast1) with those rules (`firebase.json`).
 - **Housekeeping** (Dec 2026): lint is clean (no warnings); the evolution scene's store moved to
   `lib/evolveScene.js` and badge art to `lib/badgeArt.js` (component files export only components);

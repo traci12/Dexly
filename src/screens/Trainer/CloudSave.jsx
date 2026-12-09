@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 
 import RotomNews from '../../components/RotomNews.jsx'
 import {
+  applyNewPassword,
+  applyVerifyCode,
   backup,
   cameFromVerify,
   checkVerified,
@@ -13,6 +15,7 @@ import {
   restore,
   signIn,
   signOut,
+  takeEmailAction,
   useCloud,
 } from '../../lib/cloud.js'
 import { sfxZap } from '../../lib/sfx.js'
@@ -38,6 +41,7 @@ export default function CloudSave({ trainer }) {
   const [error, setError] = useState(null)
   const [news, setNews] = useState(null) // Rotom's pop-up: { ...RotomNews news, onGo }
   const started = useRef(false)
+  const [resetCode, setResetCode] = useState(null) // (opened a password reset link: choose a new one here)
 
   const rotom = (n) => {
     sfxZap(0.7)
@@ -103,14 +107,49 @@ export default function CloudSave({ trainer }) {
       else if (!quiet) setError('Not verified yet — open the link in Rotom’s email first (check your spam folder too).')
     })
 
-  // back from the verification link: check it right away
+  // opened from one of Rotom's emails: finish it here — verify the email (Dexly applies the link's
+  // code itself), or choose a new password; or, back from Firebase's own page, check it
+  const finishVerify = (oobCode) =>
+    run('Verifying your email…', async () => {
+      const address = await applyVerifyCode(oobCode)
+      if (session) offerBackup(`Welcome, ${trainer || 'Trainer'}!`, 'Bzzt! Your email is verified — your Dexly account is ready!', address)
+      else {
+        setTab('signin')
+        setEmail(address)
+        rotom({
+          title: 'Email verified!',
+          sub: address,
+          text: `Bzzt! ${address} is verified — your Dexly account is ready! Sign in here to back up your adventure. Zzt!`,
+        })
+      }
+    })
   useEffect(() => {
-    if (started.current) return
+    if (started.current) return undefined
     started.current = true
-    if (!cameFromVerify() || !session || session.verified) return undefined
-    const timer = setTimeout(() => verifyNow(), 0)
+    const action = takeEmailAction()
+    const back = cameFromVerify()
+    const timer = setTimeout(() => {
+      if (action?.mode === 'verifyEmail') finishVerify(action.oobCode)
+      else if (action?.mode === 'resetPassword') setResetCode(action.oobCode)
+      else if (back && session && !session.verified) verifyNow()
+    }, 0)
     return () => clearTimeout(timer)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const doReset = (event) => {
+    event.preventDefault()
+    if (password.length < 6) return setError('Pick a password with at least 6 characters.')
+    if (password !== again) return setError('The two passwords don’t match.')
+    run('Changing your password…', async () => {
+      const address = await applyNewPassword(resetCode, password)
+      setResetCode(null)
+      setPassword('')
+      setAgain('')
+      setTab('signin')
+      if (address) setEmail(address)
+      rotom({ title: 'Password changed!', sub: address, text: 'Bzzt! Your new password is set — sign in with it here. Zzt!' })
+    })
+  }
 
   const doRegister = (event) => {
     event.preventDefault()
@@ -173,7 +212,23 @@ export default function CloudSave({ trainer }) {
   }
 
   let body
-  if (session && !session.verified) {
+  if (resetCode) {
+    body = (
+      <form className="cloud__form" onSubmit={doReset}>
+        <p className="cloud__step">
+          <b>Choose a new password</b> · for your Dexly account.
+        </p>
+        <input type="password" autoComplete="new-password" placeholder="New password (6+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <input type="password" autoComplete="new-password" placeholder="New password again" value={again} onChange={(e) => setAgain(e.target.value)} required />
+        <button type="submit" className="cloud__go" disabled={Boolean(busy)}>
+          Set new password
+        </button>
+        <button type="button" className="cloud__link" onClick={() => setResetCode(null)} disabled={Boolean(busy)}>
+          Cancel
+        </button>
+      </form>
+    )
+  } else if (session && !session.verified) {
     // registered (or signed in) — the account is ready once the email is verified
     body = (
       <div className="cloud__form">

@@ -192,17 +192,39 @@ export async function checkVerified() {
   set({ session: { ...state.session, verified } })
   return verified
 }
+const ACTION_KEY = 'dexly-cloud-action' // (sessionStorage: an email link's action to finish here)
 /**
- * Back from the verification link (it opens Dexly with ?cloud=verified): on to the Trainer page,
- * where Rotom checks it and says your account is ready. Call once, at start-up.
+ * Opened from one of Rotom's emails: on to the Trainer page to finish it there. Either Dexly
+ * handles the link itself (the email templates' action URL is Dexly: ?mode=verifyEmail|resetPassword
+ * &oobCode=…) or Firebase's page did and sent you back (?cloud=verified). Call once, at start-up.
  */
 export function captureEmailLink() {
   if (typeof window === 'undefined') return false
   const url = new URL(window.location.href)
-  if (url.searchParams.get('cloud') !== 'verified') return false
-  write(sessionStorage, VERIFIED_KEY, true)
+  const mode = url.searchParams.get('mode')
+  const oobCode = url.searchParams.get('oobCode')
+  if (oobCode && (mode === 'verifyEmail' || mode === 'resetPassword')) write(sessionStorage, ACTION_KEY, { mode, oobCode })
+  else if (url.searchParams.get('cloud') === 'verified') write(sessionStorage, VERIFIED_KEY, true)
+  else return false
   window.history.replaceState(null, '', `${window.location.pathname}#/trainer`)
   return true
+}
+/** An email link's action waiting to be finished here ({ mode, oobCode }), asked once — or null. */
+export function takeEmailAction() {
+  const action = read(sessionStorage, ACTION_KEY)
+  write(sessionStorage, ACTION_KEY, null)
+  return action
+}
+/** Verify your email with the code from Rotom's link (Dexly does it itself). Returns the email. */
+export async function applyVerifyCode(oobCode) {
+  const data = await auth('update', { oobCode })
+  if (state.session) await checkVerified().catch(() => null)
+  return data.email ?? state.session?.email ?? ''
+}
+/** Choose a new password with the code from a reset link. Returns the email. */
+export async function applyNewPassword(oobCode, newPassword) {
+  const data = await auth('resetPassword', { oobCode, newPassword })
+  return data.email ?? ''
 }
 /** Did you just come back from the verification link? (asks once) */
 export function cameFromVerify() {
