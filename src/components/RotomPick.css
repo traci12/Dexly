@@ -349,3 +349,23 @@
 .ribbon-button:active {
   transform: scale(0.92);
 }
+
+/* a legendary's new location: Rotom's pop-up shakes with the phone (rumblePhone) */
+.is-rumbling .rotom-pick.is-news .rotom-pick__panel {
+  animation:
+    pick-up 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    phone-rumble 1.4s linear 250ms;
+}
+
+.is-rumbling .rotom-pick.is-news .rotom-pick__rotom {
+  animation:
+    pick-rotom 1.6s ease-in-out infinite,
+    rotom-alarm 0.18s linear 8;
+}
+
+@keyframes rotom-alarm {
+  50% {
+    translate: 0 -4px;
+    filter: drop-shadow(0 0 14px rgb(255 80 80 / 0.9));
+  }
+}

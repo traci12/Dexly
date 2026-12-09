@@ -490,7 +490,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Raid Den, Turnback Cave, the Hall of Origin, Team Flare's Lab…), the Zygarde Reassembly Unit, and Shaymin
   joining you — comes as Rotom over a red panel with the legendary (a glowing silhouette until you've met
   it), the news typed out in Rotom's dialogue box, and **Show me on the map!** (the region map, with that
-  place picked) or **Got it!**.
+  place picked) or **Got it!**. When it's a legendary's **new location** (and the Hall of Origin, the Reassembly
+  Unit), the phone **rumbles**: a long vibration (`rumblePhone` in `lib/buzz.js`) while the phone and
+  Rotom's pop-up shake hard and Rotom flashes red.
 - **Legendary encounters in Rotom's pop-up**: challenging a legendary (a trial's, Arceus in the Hall of
   Origin) or running into a roaming legendary — Rotom's intro comes in its pop-up, the legendary in color,
   with **Let's go!**.

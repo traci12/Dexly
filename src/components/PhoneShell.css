@@ -409,3 +409,46 @@ html::-webkit-scrollbar {
     rotate: 0deg;
   }
 }
+
+/* ---------- Rumble: a legendary's new location — the phone shakes hard (rumblePhone) ---------- */
+.is-rumbling .shell-part,
+.is-rumbling .welcome {
+  animation: phone-rumble 1.6s linear;
+}
+
+@keyframes phone-rumble {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  5%,
+  25%,
+  45%,
+  65% {
+    translate: -6px 2px;
+    rotate: -1deg;
+  }
+  15%,
+  35%,
+  55%,
+  75% {
+    translate: 6px -2px;
+    rotate: 1deg;
+  }
+  85% {
+    translate: -3px 1px;
+    rotate: -0.4deg;
+  }
+  92% {
+    translate: 2px 0;
+    rotate: 0.2deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-rumbling .shell-part,
+  .is-rumbling .welcome {
+    animation: none;
+  }
+}

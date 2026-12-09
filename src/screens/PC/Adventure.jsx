@@ -86,7 +86,7 @@ import { moveStyle } from '../../lib/moveFx.js'
 import { abilityAt, abilityList, abilityName, abilityOf, wildAbilitySlot } from '../../lib/abilities.js'
 import { caughtExactly, markSeen } from '../../lib/dexProgress.js'
 import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
-import { buzzPhone } from '../../lib/buzz.js'
+import { buzzPhone, rumblePhone } from '../../lib/buzz.js'
 import { playCry, playPokemonCry } from '../../lib/cry.js'
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { loadHeights, savedHeights } from '../../lib/heights.js'
@@ -721,6 +721,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       silhouette: true,
       go: 'Show me on the map!',
       pick: ids[0],
+      quake: true,
     })
   }
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
@@ -788,6 +789,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         art: [{ src: artworkUrl(718), fallback: `${SPRITES}/718.png` }],
         go: 'Show me on the map!',
         pick: 'reassembly',
+        quake: true,
       })
     }, 1200)
     return () => clearTimeout(timer)
@@ -2432,6 +2434,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 silhouette: true,
                 go: 'Show me on the map!',
                 pick: 'origin',
+                quake: true,
               }),
             7000,
           )
@@ -2518,7 +2521,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   useEffect(() => {
     if (!showingNews || !broadcast) return
     if (broadcast.sound === 'legendary') {
-      buzzPhone([60, 40, 60, 40, 300])
+      // (a legendary's new location: the phone rumbles hard)
+      if (broadcast.quake) rumblePhone()
+      else buzzPhone([60, 40, 60, 40, 300])
       sfxEncounter('legendary')
     } else if (broadcast.sound === 'shiny') {
       buzzPhone([60, 40, 60, 40, 300])
