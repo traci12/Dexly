@@ -3,7 +3,8 @@ import ScreenErrorBoundary from './components/ScreenErrorBoundary.jsx'
 import { useEffect } from 'react'
 
 import { replaceRoute, useHashRoute } from './hooks/useHashRoute.js'
-import { captureEmailLink } from './lib/cloud.js'
+import { captureEmailLink, cloudUid } from './lib/cloud.js'
+import { syncFriends } from './lib/friends.js'
 import { markCaughtLegends, useLegendToCatch } from './lib/legendCatch.js'
 import { useNobles } from './lib/nobles.js'
 import { leagueRunOf, useLeague } from './lib/league.js'
@@ -31,6 +32,10 @@ export default function App() {
   // the app) until you beat the Champion or lose
   // — or a legendary you've beaten is waiting to be caught: until you catch it
   const legend = useLegendToCatch()
+  // signed in: friend requests and battle challenges are checked when the app opens (a dot on Trainer)
+  useEffect(() => {
+    if (cloudUid()) syncFriends().catch(() => {})
+  }, [])
   // legendaries caught before marks existed get theirs (Mewtwo's Team Rocket Mark…)
   const nobles = useNobles()
   useEffect(() => {

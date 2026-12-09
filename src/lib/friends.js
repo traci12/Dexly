@@ -3,13 +3,22 @@ import { useSyncExternalStore } from 'react'
 import { CloudError, cloudUid, firestoreDoc } from './cloud.js'
 import { getDexProgress } from './dexProgress.js'
 import { championships, getLeague, totalBadges } from './league.js'
+import { heldIds } from './held.js'
 import { getBox, getPartner, partnerName } from './partner.js'
+import { savedDexStats } from './dexStats.js'
+import { getTeam, memberOwned } from './team.js'
 import { readPref, writePref } from './prefs.js'
 
-// Friends: other Trainers with a Dexly account, added by their Friend Code (12 digits, like
+// Friends: other Trainers with a Dexly account, found by their Friend Code (12 digits, like
 // 1234-5678-9012). Each account has a public Trainer profile in Firestore, profiles/{uid} (name,
 // gender, partner, Badges, Pokédex…) and its Friend Code in codes/{code} → { uid }; your friend
 // list is private, friends/{uid} → { list: [uid…] } (firestore.rules).
+// Friend requests and battle challenges go through each Trainer's inbox, inbox/{uid}/items/{id}
+// (id: '<kind>-<sender uid>'; only the sender writes it, only the two of them read or delete it):
+//   friend-…  { type: 'request' | 'accepted' | 'removed' } — becoming (or no longer being) friends
+//   battle-…  a battle challenge, with the challenger's team
+//   ready-…   your challenge was accepted: their team, ready for you to battle
+//   result-…  how your team did when they battled it
 
 
 // ---------- Firestore values ----------
@@ -44,14 +53,23 @@ export const parseCode = (text) => {
 }
 
 // ---------- your friends (kept here too, so the page shows them at once) ----------
-let state = { friends: readPref('friends', []), code: readPref('friendCode', null) }
+let state = {
+  friends: readPref('friends', []),
+  code: readPref('friendCode', null),
+  sent: readPref('friendRequestsSent', []), // [profile] — friend requests you sent, not answered yet
+  inbox: [], // { id, type, from, …profile, team? } — friend requests, challenges, results
+  challenged: readPref('battlesSent', []), // [uid] — battle challenges you sent, not answered yet
+  battle: null, // a friend battle to start in the Adventure: { friend, team }
+}
 const listeners = new Set()
 const set = (patch) => {
   state = { ...state, ...patch }
   if ('friends' in patch) writePref('friends', state.friends)
+  if ('sent' in patch) writePref('friendRequestsSent', state.sent)
+  if ('challenged' in patch) writePref('battlesSent', state.challenged)
   listeners.forEach((listener) => listener())
 }
-/** { friends: [profile…], code } — re-renders when it changes. */
+/** { friends, code, sent, inbox, challenged, battle } — re-renders when it changes. */
 export const useFriends = () =>
   useSyncExternalStore(
     (listener) => {
@@ -123,7 +141,8 @@ export async function syncFriends() {
   ).filter(Boolean)
   set({ friends, code })
   writePref('friendCode', code)
-  return { code, friends }
+  const news = await readInbox(uid)
+  return { code, friends: state.friends, news }
 }
 
 /** The Trainer with this Friend Code (their profile), or null. */
@@ -139,27 +158,182 @@ export async function findByCode(text) {
 }
 
 const saveList = (uid, uids) => firestoreDoc(`friends/${uid}`, { method: 'PATCH', fields: { list: arr(uids) } })
+const card = (p) => ({
+  name: p.name ?? '',
+  gender: p.gender ?? '',
+  code: p.code ?? '',
+  partner: p.partner ?? '',
+  partnerId: p.partnerId ?? 0,
+  partnerShiny: Boolean(p.partnerShiny),
+  partnerLevel: p.partnerLevel ?? 0,
+  badges: p.badges ?? 0,
+  champion: p.champion ?? 0,
+  dex: p.dex ?? 0,
+  updated: p.updated ?? null,
+})
+// your Trainer card, Firestore-typed, for an inbox item (who it's from)
+const fromMe = (uid, extra = {}) => {
+  const me = myProfile(state.code)
+  return { from: str(uid), ...me, ...extra }
+}
+const send = (to, kind, uid, fields) => firestoreDoc(`inbox/${to}/items/${kind}-${uid}`, { method: 'PATCH', fields })
+const drop = (to, id) => firestoreDoc(`inbox/${to}/items/${id}`, { method: 'DELETE' }).catch(() => null)
 
-/** Add a friend (their profile, from findByCode). */
+/**
+ * Your inbox: answers to your friend requests and challenges are applied (accepted → a new friend;
+ * removed → gone from your list), and what needs you — friend requests, challenges, battles ready,
+ * results — is kept for the Friends tab. Returns the news ([{ kind, profile, won? }]) to tell you.
+ */
+async function readInbox(uid) {
+  const listed = await firestoreDoc(`inbox/${uid}/items`)
+  const items = (listed?.documents ?? []).map((d) => {
+    const f = plain(d.fields)
+    let team = null
+    try {
+      team = f.team ? JSON.parse(f.team) : null
+    } catch {
+      team = null
+    }
+    return { ...f, id: d.name.split('/').pop(), uid: f.from, team }
+  })
+  const news = []
+  let friends = state.friends
+  let sent = state.sent
+  const keep = []
+  for (const item of items) {
+    const kind = item.id.split('-')[0]
+    if (kind === 'friend' && item.type === 'accepted') {
+      // they accepted your friend request
+      if (!friends.some((f) => f.uid === item.uid)) friends = [...friends, { uid: item.uid, ...card(item) }]
+      sent = sent.filter((p) => p.uid !== item.uid)
+      news.push({ kind: 'accepted', profile: item })
+      await drop(uid, item.id)
+    } else if (kind === 'friend' && item.type === 'removed') {
+      friends = friends.filter((f) => f.uid !== item.uid)
+      sent = sent.filter((p) => p.uid !== item.uid)
+      await drop(uid, item.id)
+    } else if (kind === 'friend' && item.type === 'request' && sent.some((p) => p.uid === item.uid)) {
+      // you both sent requests: you're friends
+      if (!friends.some((f) => f.uid === item.uid)) friends = [...friends, { uid: item.uid, ...card(item) }]
+      sent = sent.filter((p) => p.uid !== item.uid)
+      await send(item.uid, 'friend', uid, fromMe(uid, { type: str('accepted') }))
+      news.push({ kind: 'accepted', profile: item })
+      await drop(uid, item.id)
+    } else if (kind === 'result') {
+      news.push({ kind: 'result', profile: item, won: item.won })
+      await drop(uid, item.id)
+    } else keep.push(item)
+  }
+  if (friends !== state.friends) await saveList(uid, friends.map((f) => f.uid))
+  const answered = keep.filter((i) => i.id.startsWith('ready-')).map((i) => i.uid)
+  set({ friends, sent, inbox: keep, challenged: state.challenged.filter((u) => !answered.includes(u)) })
+  return news
+}
+
+/** Send a friend request (to the Trainer from findByCode). They're your friend once they accept. */
 export async function addFriend(profile) {
   const uid = need()
   if (profile.uid === uid) throw new CloudError('SELF')
   if (state.friends.some((f) => f.uid === profile.uid)) throw new CloudError('ALREADY')
-  const friends = [...state.friends, profile]
-  await saveList(
-    uid,
-    friends.map((f) => f.uid),
-  )
-  set({ friends })
+  if (state.sent.some((p) => p.uid === profile.uid)) throw new CloudError('ALREADY_SENT')
+  // (they already asked you: accept it instead)
+  const theirs = state.inbox.find((i) => i.id === `friend-${profile.uid}`)
+  if (theirs) return acceptFriend(theirs)
+  await send(profile.uid, 'friend', uid, fromMe(uid, { type: str('request') }))
+  set({ sent: [...state.sent, { uid: profile.uid, ...card(profile) }] })
 }
-
-/** Remove a friend. */
+/** Take back a friend request you sent. */
+export async function cancelRequest(friendUid) {
+  const uid = need()
+  await drop(friendUid, `friend-${uid}`)
+  set({ sent: state.sent.filter((p) => p.uid !== friendUid) })
+}
+/** Accept a friend request (an inbox item): you're friends, on both lists. */
+export async function acceptFriend(item) {
+  const uid = need()
+  const friends = state.friends.some((f) => f.uid === item.uid) ? state.friends : [...state.friends, { uid: item.uid, ...card(item) }]
+  await saveList(uid, friends.map((f) => f.uid))
+  await send(item.uid, 'friend', uid, fromMe(uid, { type: str('accepted') }))
+  await drop(uid, item.id)
+  set({ friends, inbox: state.inbox.filter((i) => i.id !== item.id) })
+}
+/** Decline a friend request. */
+export async function declineFriend(item) {
+  const uid = need()
+  await drop(uid, item.id)
+  set({ inbox: state.inbox.filter((i) => i.id !== item.id) })
+}
+/** Remove a friend — from both lists. */
 export async function removeFriend(friendUid) {
   const uid = need()
   const friends = state.friends.filter((f) => f.uid !== friendUid)
-  await saveList(
-    uid,
-    friends.map((f) => f.uid),
-  )
+  await saveList(uid, friends.map((f) => f.uid))
+  await send(friendUid, 'friend', uid, fromMe(uid, { type: str('removed') })).catch(() => null)
   set({ friends })
+}
+
+// ---------- friend battles ----------
+/** Your team as it battles (your Team — or your partner alone), for a friend to battle against. */
+export function teamSnapshot() {
+  const dexStats = savedDexStats()
+  const owned = getTeam()
+    .map((m) => memberOwned(m))
+    .filter(Boolean)
+  const list = owned.length ? owned : [getPartner()].filter(Boolean)
+  return list.slice(0, 6).map((p) => {
+    const shape = p.form ?? p.id
+    return {
+      speciesId: p.id,
+      form: p.form ?? null,
+      shape,
+      name: partnerName(p),
+      level: p.level ?? 50,
+      types: dexStats?.types?.[shape] ?? dexStats?.types?.[p.id] ?? ['normal'],
+      held: heldIds(p),
+      abilitySlot: p.abilitySlot ?? 1,
+      ...(p.ability ? { ability: p.ability } : {}),
+      ...(p.moves?.length ? { moveSet: p.moves.slice(0, 4) } : {}),
+      shiny: Boolean(p.shiny),
+    }
+  })
+}
+/** Challenge a friend to a battle: they battle your team, and then you battle theirs. */
+export async function challengeFriend(friend) {
+  const uid = need()
+  await send(friend.uid, 'battle', uid, fromMe(uid, { team: str(JSON.stringify(teamSnapshot())) }))
+  set({ challenged: [...new Set([...state.challenged, friend.uid])] })
+}
+/**
+ * Accept a challenge (an inbox item): you battle their team now — and your team goes back to them,
+ * ready for them to battle.
+ */
+export async function acceptChallenge(item) {
+  const uid = need()
+  await send(item.uid, 'ready', uid, fromMe(uid, { team: str(JSON.stringify(teamSnapshot())) }))
+  await drop(uid, item.id)
+  set({ inbox: state.inbox.filter((i) => i.id !== item.id), battle: { friend: { uid: item.uid, ...card(item) }, team: item.team } })
+}
+/** Decline a challenge. */
+export async function declineChallenge(item) {
+  const uid = need()
+  await drop(uid, item.id)
+  set({ inbox: state.inbox.filter((i) => i.id !== item.id) })
+}
+/** Your challenge was accepted (a 'ready' item): battle their team now. */
+export async function battleReady(item) {
+  const uid = need()
+  await drop(uid, item.id)
+  set({ inbox: state.inbox.filter((i) => i.id !== item.id), battle: { friend: { uid: item.uid, ...card(item) }, team: item.team } })
+}
+/** The friend battle waiting to start in the Adventure (taken once), or null. */
+export function takeFriendBattle() {
+  const b = state.battle
+  if (b) set({ battle: null })
+  return b
+}
+/** You battled a friend's team: they hear how it went (won: you won). */
+export async function reportBattle(friendUid, won) {
+  const uid = cloudUid()
+  if (!uid) return
+  await send(friendUid, 'result', uid, fromMe(uid, { won: bool(!won) })).catch(() => null)
 }

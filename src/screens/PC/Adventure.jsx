@@ -17,6 +17,8 @@ import RegionMap from './RegionMap.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { championRibbon, markFor } from '../../lib/ribbons.js'
 import { legendRegion, legendToCatch, roamRegion } from '../../lib/legendCatch.js'
+import { reportBattle, takeFriendBattle, useFriends } from '../../lib/friends.js'
+import { trainerArt } from '../../lib/trainerProfile.js'
 import {
   advanceElite,
   enterLeague,
@@ -1507,7 +1509,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       mastery: has('seed-of-mastery') && masteryFits(dexStats, p),
       shift: shiftOf(p, dexStats),
       ability: m.ability ?? abilityAt(abilityList(dexStats, m.speciesId, m.form), m.abilitySlot ?? 1)?.name ?? null,
-      display: { ...m, item: { id: m.speciesId }, rarity: 'normal', shiny: false, held: m.held, ball: trainerBall },
+      display: { ...m, item: { id: m.speciesId }, rarity: 'normal', shiny: Boolean(m.shiny), held: m.held, ball: trainerBall },
     }
   }
 
@@ -1613,6 +1615,21 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setWildTera(null)
     setPartyOpen(false)
     setWild(null)
+    // a friendly battle with a friend's team: no prize, no EXP, no resting — and they hear how it went
+    if (t?.friend) {
+      reportBattle(t.friend.uid, won)
+      setPhase(won ? 'won' : 'lost')
+      if (won) sfxWin()
+      else sfxLose()
+      buzzPhone(won ? [60, 40, 60, 40, 200] : [80])
+      say(
+        won
+          ? `${trainerName} beat ${t.name}'s team! What a battle! Rotom told ${t.name} how it went. KZZZT!`
+          : `${t.name}'s team won this time… Good battle, though! Your team's fine — it was just for fun. Rotom told ${t.name}. Zzt.`,
+      )
+      setTrainer(null)
+      return
+    }
     if (won) {
       // (an Amulet Coin held by any Pokémon that battled: twice the prize money)
       const coin = battled(final).some((p) => heldIds(p).some((id) => ITEMS[id]?.effect === 'amulet-coin'))
@@ -2568,6 +2585,37 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     return () => clearTimeout(timer)
   }, [catchKey, catchRegion, region, phase, fight, trainer, broadcast, resting, dexStats, items, learning]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A friend battle (accepted on the Trainer page's Friends tab): their team, here, ready to battle
+  const friendBattle = useFriends().battle
+  useEffect(() => {
+    if (!friendBattle || lockRegion || trainer || fight || resting || learning || !dexStats || !items) return undefined
+    if (!['idle', 'won', 'lost', 'nothing'].includes(phase)) return undefined
+    const timer = setTimeout(() => {
+      const b = takeFriendBattle()
+      if (!b?.team?.length) return
+      setMapOpen(false)
+      setRegionOpen(false)
+      setWild(null)
+      setNearby([])
+      setLastFrom('map')
+      const who = b.friend.name || 'Your friend'
+      meetTrainer(
+        {
+          key: roll(),
+          cls: 'ace',
+          art: trainerArt(b.friend.gender),
+          title: 'Friend',
+          name: who,
+          team: b.team,
+          ball: 'poke-ball',
+          friend: b.friend,
+        },
+        `Bzzt! A friendly battle with ${who}! Their team of ${b.team.length} — up to Lv. ${Math.max(...b.team.map((m) => m.level))}. No prize, no EXP, nothing to lose — just show them what your team can do! Zzt!`,
+      )
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [friendBattle, lockRegion, trainer, fight, resting, learning, dexStats, items, phase]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // A new move with all 4 slots full: ask which to forget.
   // In the League: straight on to its next battle — after a win, and when you come back (the app
   // reopens here) — the next of the Elite Four, or the Champion. No maps, no walking away.
@@ -3394,7 +3442,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                     ))}
                   </span>
                   <small>
-                    Win: {formatMoney(prizeOf(trainer))}
+                    {trainer.friend ? 'Friendly battle — no prize, nothing to lose' : `Win: ${formatMoney(prizeOf(trainer))}`}
                     {trainer.league?.rematch
                       ? ' · Rematch'
                       : trainer.league?.badge

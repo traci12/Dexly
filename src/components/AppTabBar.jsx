@@ -1,6 +1,7 @@
 import usePartner from '../hooks/usePartner.js'
 import { leagueRunOf, useLeague } from '../lib/league.js'
 import { useLegendToCatch } from '../lib/legendCatch.js'
+import { useFriends } from '../lib/friends.js'
 import { canPetToday } from '../lib/partner.js'
 import Icon from './Icon.jsx'
 
@@ -16,6 +17,8 @@ export default function AppTabBar({ active }) {
   // (in the middle of the Pokémon League — or with a legendary to catch: the other tabs are locked)
   const legend = useLegendToCatch()
   const locked = Boolean(leagueRunOf(useLeague())) || Boolean(legend)
+  // (a dot on Trainer: a friend request, a battle challenge, or a battle ready for you)
+  const friendNews = useFriends().inbox.length > 0
   return (
     <nav className={`tab-bar${locked ? ' is-locked' : ''}`} aria-label="Dexly">
       <a
@@ -72,7 +75,10 @@ export default function AppTabBar({ active }) {
         href="#/trainer"
         aria-current={active === 'trainer' ? 'page' : undefined}
       >
-        <Icon name="trainer" size={22} />
+        <span className="tab-bar__icon">
+          <Icon name="trainer" size={22} />
+          {friendNews && <span className="tab-bar__dot" aria-label="Friend requests or battles" />}
+        </span>
         Trainer
       </a>
     </nav>

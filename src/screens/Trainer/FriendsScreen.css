@@ -198,3 +198,67 @@
   font-size: 14px;
   white-space: nowrap;
 }
+
+/* what needs you: friend requests, challenges, battles ready */
+.friends-inbox {
+  display: grid;
+  gap: 10px;
+}
+
+.friends-inbox .friend-card {
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 3px rgb(255 210 63 / 0.5), var(--shadow-card);
+}
+
+.friends-inbox__what {
+  color: var(--red);
+  font-size: 13px;
+}
+
+.friends-sent {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friends-sent li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+}
+
+.friends-sent small {
+  color: var(--muted);
+}
+
+.friends-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+}
+
+.friends-battle {
+  flex: none;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+.friends-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.friends-title .cloud__link {
+  margin-left: auto;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+}

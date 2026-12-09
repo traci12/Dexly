@@ -4,7 +4,22 @@ import { createPortal } from 'react-dom'
 import AppTabBar from '../../components/AppTabBar.jsx'
 import RotomNews from '../../components/RotomNews.jsx'
 import { useCloud } from '../../lib/cloud.js'
-import { addFriend, findByCode, removeFriend, showCode, syncFriends, useFriends } from '../../lib/friends.js'
+import {
+  acceptChallenge,
+  acceptFriend,
+  addFriend,
+  battleReady,
+  cancelRequest,
+  challengeFriend,
+  declineChallenge,
+  declineFriend,
+  findByCode,
+  removeFriend,
+  showCode,
+  syncFriends,
+  useFriends,
+} from '../../lib/friends.js'
+import { navigate } from '../../hooks/useHashRoute.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 import { sfxZap } from '../../lib/sfx.js'
 import { trainerArt } from '../../lib/trainerProfile.js'
@@ -52,7 +67,10 @@ function TrainerCard({ t, children }) {
 export default function FriendsScreen() {
   const { session } = useCloud()
   const signedIn = Boolean(session?.verified)
-  const { friends, code } = useFriends()
+  const { friends, code, sent, inbox, challenged } = useFriends()
+  const requests = inbox.filter((i) => i.id.startsWith('friend-') && i.type === 'request')
+  const challenges = inbox.filter((i) => i.id.startsWith('battle-'))
+  const readyBattles = inbox.filter((i) => i.id.startsWith('ready-'))
   const [typed, setTyped] = useState('')
   const [found, setFound] = useState(null) // the Trainer whose code you typed
   const [busy, setBusy] = useState(null)
@@ -77,10 +95,37 @@ export default function FriendsScreen() {
     }
   }
 
+  // what happened while you were away: friend requests accepted, how your team did in battles
+  const tell = (news = []) => {
+    const lines = news.map((n) =>
+      n.kind === 'accepted'
+        ? `${n.profile.name || 'A Trainer'} accepted your friend request — you're friends now!`
+        : `${n.profile.name || 'A friend'} battled your team… and ${n.won ? 'YOUR TEAM WON' : 'won'}!`,
+    )
+    if (lines.length) rotom({ title: 'News from your friends', text: `Bzzt! ${lines.join(' ')} Zzt!` })
+  }
+  const refresh = () =>
+    run('Updating your friends…', async () => {
+      const { news } = await syncFriends()
+      tell(news)
+    })
+  const battle = (job, item) =>
+    run('Getting ready…', async () => {
+      await job(item)
+      navigate('/adventure')
+    })
+
   // signed in: your Friend Code, your profile up to date, your friends' latest
   useEffect(() => {
     if (!signedIn) return undefined
-    const timer = setTimeout(() => run('Updating your friends…', syncFriends), 0)
+    const timer = setTimeout(
+      () =>
+        run('Updating your friends…', async () => {
+          const { news } = await syncFriends()
+          tell(news)
+        }),
+      0,
+    )
     return () => clearTimeout(timer)
   }, [signedIn]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -95,12 +140,17 @@ export default function FriendsScreen() {
   }
   const add = () =>
     run('Adding…', async () => {
+      const already = requests.some((r) => r.uid === found.uid)
       await addFriend(found)
-      rotom({
-        title: `${found.name || 'Trainer'} is your friend!`,
-        sub: `Friend Code ${showCode(found.code)}`,
-        text: `Bzzt! ${found.name || 'That Trainer'} is on your friend list now! Rotom will keep their Trainer card up to date — their partner, Badges and Pokédex. Zzt!`,
-      })
+      rotom(
+        already
+          ? { title: `${found.name || 'Trainer'} is your friend!`, sub: `Friend Code ${showCode(found.code)}`, text: `Bzzt! They'd already asked — you're friends now, on both your lists! Zzt!` }
+          : {
+              title: 'Friend request sent!',
+              sub: `To ${found.name || 'Trainer'} · ${showCode(found.code)}`,
+              text: `Bzzt! Rotom sent ${found.name || 'that Trainer'} your friend request. Once they accept, you'll be on each other's friend lists! Zzt!`,
+            },
+      )
       setFound(null)
       setTyped('')
     })
@@ -172,7 +222,7 @@ export default function FriendsScreen() {
                 <TrainerCard t={found}>
                   <div className="cloud__actions">
                     <button type="button" className="cloud__go" onClick={add} disabled={Boolean(busy)}>
-                      Add friend
+                      Send friend request
                     </button>
                     <button type="button" className="cloud__ghost" onClick={() => setFound(null)}>
                       Cancel
@@ -195,12 +245,74 @@ export default function FriendsScreen() {
           </p>
         )}
 
+        {signedIn && (requests.length > 0 || challenges.length > 0 || readyBattles.length > 0) && (
+          <section className="friends-inbox" aria-label="For you">
+            {requests.map((r) => (
+              <TrainerCard key={r.id} t={r}>
+                <b className="friends-inbox__what">👋 Wants to be your friend</b>
+                <div className="cloud__actions">
+                  <button type="button" className="cloud__go" disabled={Boolean(busy)} onClick={() => run('Accepting…', () => acceptFriend(r))}>
+                    Accept
+                  </button>
+                  <button type="button" className="cloud__ghost" disabled={Boolean(busy)} onClick={() => run('Declining…', () => declineFriend(r))}>
+                    Decline
+                  </button>
+                </div>
+              </TrainerCard>
+            ))}
+            {challenges.map((c) => (
+              <TrainerCard key={c.id} t={c}>
+                <b className="friends-inbox__what">⚔️ Challenges you to a battle! ({c.team?.length ?? 0} Pokémon)</b>
+                <div className="cloud__actions">
+                  <button type="button" className="cloud__go" disabled={Boolean(busy)} onClick={() => battle(acceptChallenge, c)}>
+                    Accept &amp; battle
+                  </button>
+                  <button type="button" className="cloud__ghost" disabled={Boolean(busy)} onClick={() => run('Declining…', () => declineChallenge(c))}>
+                    Decline
+                  </button>
+                </div>
+              </TrainerCard>
+            ))}
+            {readyBattles.map((r) => (
+              <TrainerCard key={r.id} t={r}>
+                <b className="friends-inbox__what">⚔️ Accepted your challenge — battle their team!</b>
+                <button type="button" className="cloud__go" disabled={Boolean(busy)} onClick={() => battle(battleReady, r)}>
+                  Battle now
+                </button>
+              </TrainerCard>
+            ))}
+          </section>
+        )}
+
+        {signedIn && sent.length > 0 && (
+          <section aria-label="Friend requests sent">
+            <h2 className="trainer-stats__title">Requests sent</h2>
+            <ul className="friends-sent">
+              {sent.map((p) => (
+                <li key={p.uid}>
+                  <span>
+                    <b>{p.name || 'Trainer'}</b> <small>{showCode(p.code)} · waiting…</small>
+                  </span>
+                  <button type="button" className="cloud__link" disabled={Boolean(busy)} onClick={() => run('Cancelling…', () => cancelRequest(p.uid))}>
+                    Cancel
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section aria-label="Your friends">
-          <h2 className="trainer-stats__title">
+          <h2 className="trainer-stats__title friends-title">
             Your friends <span className="team-count">{friends.length}</span>
+            {signedIn && (
+              <button type="button" className="cloud__link" onClick={refresh} disabled={Boolean(busy)}>
+                ↻ Refresh
+              </button>
+            )}
           </h2>
           {friends.length === 0 ? (
-            <p className="friends-empty">No friends yet — share your Friend Code, or add a friend by theirs!</p>
+            <p className="friends-empty">No friends yet — share your Friend Code, or send a friend request with theirs!</p>
           ) : (
             <ul className="friends-list">
               {friends.map((t) => (
@@ -217,9 +329,28 @@ export default function FriendsScreen() {
                         </button>
                       </div>
                     ) : (
-                      <button type="button" className="cloud__link friends-remove" onClick={() => setRemoving(t.uid)} disabled={!signedIn}>
-                        Remove friend
-                      </button>
+                      <div className="friends-row">
+                        <button
+                          type="button"
+                          className="cloud__go friends-battle"
+                          disabled={Boolean(busy) || !signedIn || challenged.includes(t.uid)}
+                          onClick={() =>
+                            run('Sending your challenge…', async () => {
+                              await challengeFriend(t)
+                              rotom({
+                                title: 'Challenge sent!',
+                                sub: `To ${t.name || 'your friend'}`,
+                                text: `Bzzt! Rotom sent ${t.name || 'your friend'} your battle challenge — with your team! When they accept, they battle your team, and then you get to battle theirs. Zzt!`,
+                              })
+                            })
+                          }
+                        >
+                          {challenged.includes(t.uid) ? '⚔️ Challenge sent' : '⚔️ Battle'}
+                        </button>
+                        <button type="button" className="cloud__link friends-remove" onClick={() => setRemoving(t.uid)} disabled={!signedIn}>
+                          Remove friend
+                        </button>
+                      </div>
                     )}
                   </TrainerCard>
                 </li>

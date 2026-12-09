@@ -560,13 +560,19 @@ search by name or number and filter by generation. Each Pokémon's page has:
   with the email templates' action URL set to `https://dexly-web.web.app/`, a verification link verifies
   your email right on the Trainer page, and a password reset link lets you choose the new password there. Set up in Firebase: Email/Password
   sign-in and a Firestore database (asia-southeast1) with those rules (`firebase.json`).
-- **Friends** (`#/friends` — the Trainer page's **Friends** tab, beside **Trainer Card**; `lib/friends.js`): needs your Dexly account (Cloud save). You
-  get a 12-digit **Friend Code** (Copy / Share) and a public Trainer card (`profiles/{uid}`: name, partner,
-  Badges, Pokédex, Championships — refreshed whenever you open Friends). **Add a friend** by typing their
-  Friend Code: Dexly finds their card, and **Add friend** puts them on your list (`friends/{uid}`, private);
-  each friend's card shows their partner and record, with **Remove friend** (asks first). Firestore rules:
-  profiles readable by signed-in Trainers and writable only by their owner; Friend Codes (`codes/{code}`)
-  claimed once.
+- **Friends** (`#/friends` — the Trainer page's **Friends** tab, beside **Trainer Card**; `lib/friends.js`): needs
+  your Dexly account (Cloud save). You get a 12-digit **Friend Code** (Copy / Share) and a public Trainer card
+  (`profiles/{uid}`: name, partner, Badges, Pokédex, Championships). **Friend requests**: type a Trainer's
+  Friend Code → **Send friend request**; they see it on their Friends tab (and a dot on Trainer) with
+  **Accept** / **Decline**, and once they accept you're on each other's lists (if you both send one, you're
+  friends at once). Requests you've sent wait under "Requests sent" (Cancel). **Remove friend** takes you off
+  both lists. **Friend battles**: **⚔️ Battle** on a friend's card sends a challenge with your team; when they
+  **Accept & battle**, they battle your team in the Adventure (Rotom plays your side), and your challenge
+  comes back "ready" with their team — **Battle now** and you battle theirs. Friendly battles have no prize,
+  no EXP and no resting afterwards; each of you hears how the other's battle with your team went. It all goes
+  through each Trainer's inbox (`inbox/{uid}/items`), checked when the app opens and on the Friends tab
+  (↻ Refresh). Firestore rules: profiles readable by signed-in Trainers and writable by their owner; friend
+  lists private; inbox items written only by their sender.
 - **Housekeeping** (Dec 2026): lint is clean (no warnings); the evolution scene's store moved to
   `lib/evolveScene.js` and badge art to `lib/badgeArt.js` (component files export only components);
   and dead code removed (the old My Team legendary/mythical checkboxes' store and hook, the offline

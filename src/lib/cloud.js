@@ -50,6 +50,7 @@ const MESSAGES = {
   BAD_CODE: 'A Friend Code has 12 digits, like 1234-5678-9012.',
   SELF: 'That’s your own Friend Code!',
   ALREADY: 'You’re already friends!',
+  ALREADY_SENT: 'You already sent them a friend request — waiting for them to accept.',
   OFFLINE: 'No connection — check your internet and try again.',
 }
 export class CloudError extends Error {

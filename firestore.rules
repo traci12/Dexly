@@ -5,6 +5,8 @@ rules_version = '2';
 //  - profiles/{uid}: your public Trainer card (name, partner, Badges…) — friends can read it, only you write it
 //  - codes/{code}: Friend Codes → { uid } — anyone signed in can look one up; you claim your own
 //  - friends/{uid}: your friend list — only you
+//  - inbox/{uid}/items/{kind-sender}: friend requests, battle challenges, results — only the sender
+//    writes one (its id ends with their uid); only the two of them read or delete it
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -24,6 +26,15 @@ service cloud.firestore {
     }
     match /friends/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+    match /inbox/{to}/items/{item} {
+      allow read, delete: if signedIn() && (request.auth.uid == to || resource.data.from == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && item.matches('^[a-z]+-' + request.auth.uid + '$');
+      allow update: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && resource.data.from == request.auth.uid;
     }
   }
 }
