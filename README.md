@@ -514,6 +514,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the
   partner card, in the PC Box and on the Trainer card — Rotom's pop-up shows it big, with its name and
   what it means (a Champion Ribbon: how it's earned; a mark: its legendary's story and where it was caught).
+- **Frenzied Pokémon have a dark aura** (`.field__aura`): a Hisui Noble, Arceus in the Hall of Origin, and a
+  frenzied trial's legendary (Giratina; Ho-Oh and Lugia "in a frenzy") — dark purple flames swirl around it
+  and wisps rise off it until it's calmed (or faints, or is in a ball). Its guardians don't have one.
 - **"Scan again" is only for the DexNav**: after a Gym, the League, a Hisui Noble or a legendary, the
   button is **🗺 Back to the map** instead; and while a beaten Noble (or legendary) is calm and waiting
   there's no Scan at all — just **Catch** and a card saying it's waiting (Nobles: an Origin Ball).

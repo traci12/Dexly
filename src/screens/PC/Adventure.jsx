@@ -61,6 +61,7 @@ import {
   TRIAL_FINAL_HP,
   TRIAL_PRIZE,
   TRIALS,
+  trialFrenzied,
   trialHeard,
   trialOpen,
   trialsAfter,
@@ -2581,6 +2582,16 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const myTypes = teraOn ? [teraOn] : (formTypes(megaLook) ?? shown?.types ?? partnerTypes)
   const foeTypes = wildTera ? [wildTera] : (formTypes(wildLook) ?? wild?.types ?? [])
   const showWild = wild && phase !== 'idle' && phase !== 'scanning' && phase !== 'nothing' && phase !== 'evolving'
+  // a frenzied Pokémon — a Hisui Noble, Arceus in the Hall of Origin, a frenzied trial's legendary
+  // (Giratina, Ho-Oh, Lugia) — has a dark aura around it until it's calmed (or faints, or is in a ball)
+  const frenzied =
+    showWild &&
+    !wild.calmed &&
+    hp.wild > 0 &&
+    !(ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage)) &&
+    (typeof wild.noble === 'number' ||
+      Boolean(trainer?.origin) ||
+      (Boolean(trainer?.trial) && trialFrenzied(trainer.trial) && (wild.speciesId ?? wild.item?.id) === TRIALS[trainer.trial]?.species))
 
   return (
     <div className="adventure">
@@ -2816,9 +2827,16 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               <TypeChips types={foeTypes} />
               <HpBar value={hp.wild} />
             </div>
+            {frenzied && (
+              <span className="field__aura" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+            )}
             <img
               key={wildLook ?? wild.shape}
-              className={`field__wild${wildGiant ? ' is-giant-foe' : ''}${wildTera ? ' is-tera-foe' : ''}${fight && cond.wild === 'frz' ? ' is-frozen' : ''}${still.wild ? ' is-still' : ''}${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
+              className={`field__wild${frenzied ? ' is-frenzied' : ''}${wildGiant ? ' is-giant-foe' : ''}${wildTera ? ' is-tera-foe' : ''}${fight && cond.wild === 'frz' ? ' is-frozen' : ''}${still.wild ? ' is-still' : ''}${wild.shiny ? ' is-shiny' : ''}${hit === 'wild' ? ' is-hit' : ''}${lunge === 'wild' ? ' is-lunge' : ''}${hp.wild === 0 ? ' is-fainted' : ''}${statFx?.on === 'wild' ? (statFx.up ? ' is-up' : ' is-down') : ''}${ballFx && ['throw', 'shake', 'caught'].includes(ballFx.stage) ? ' is-in-ball' : ''}${ballFx?.stage === 'break' ? ' is-out-of-ball' : ''}`}
               src={wild.sprite ?? front(wildLook ?? wild.shape, wild.shiny)}
               onLoad={onSprite('wild')}
               style={{ ...sizeStyle(stillSize(spriteHeight(heights, wild.item.id, false), still.wild)), ...(wildTera ? { '--tera-glow': typeStyle(wildTera === 'stellar' ? 'fairy' : wildTera).background } : {}) }}

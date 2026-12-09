@@ -338,6 +338,8 @@ export const TRIAL_FINAL_HP = 2 // (the legendary itself: twice the HP)
 export const TRIAL_PRIZE = 200_000
 
 /** The trials in `region`. */
+/** A trial whose legendary fights frenzied (Giratina; Ho-Oh and Lugia "in a frenzy"): its dark aura. */
+export const trialFrenzied = (id) => Boolean(TRIALS[id]?.frenzied || /frenz/i.test(TRIALS[id]?.intro ?? ''))
 export const trialsIn = (region) =>
   Object.entries(TRIALS)
     .filter(([, t]) => t.region === region)
