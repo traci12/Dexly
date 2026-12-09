@@ -230,6 +230,38 @@ async function readInbox(uid) {
   return news
 }
 
+// ---------- checking for news while the app is open ----------
+const NOTIFIED_KEY = 'dexly-friend-notified' // (sessionStorage: inbox items already announced)
+let notified = new Set()
+try {
+  notified = new Set(JSON.parse(sessionStorage.getItem(NOTIFIED_KEY) ?? '[]'))
+} catch {
+  notified = new Set()
+}
+/**
+ * Check your inbox now (quick: just the inbox, not every friend's card). Answers are applied as
+ * in syncFriends; returns what's new to tell you, once each: [{ kind: 'request' | 'challenge' |
+ * 'ready' | 'accepted' | 'result', profile, won? }].
+ */
+export async function checkInbox() {
+  const uid = cloudUid()
+  if (!uid) return []
+  const alerts = await readInbox(uid)
+  for (const item of state.inbox) {
+    const key = `${item.id}@${item.updated ?? ''}`
+    if (notified.has(key)) continue
+    notified.add(key)
+    const kind = item.id.startsWith('battle-') ? 'challenge' : item.id.startsWith('ready-') ? 'ready' : item.type === 'request' ? 'request' : null
+    if (kind) alerts.push({ kind, profile: item })
+  }
+  try {
+    sessionStorage.setItem(NOTIFIED_KEY, JSON.stringify([...notified].slice(-200)))
+  } catch {
+    // (not remembered: it may be announced again)
+  }
+  return alerts
+}
+
 /** Send a friend request (to the Trainer from findByCode). They're your friend once they accept. */
 export async function addFriend(profile) {
   const uid = need()

@@ -1,0 +1,66 @@
+/* A friend's news, at the top of the phone's screen (FriendAlerts) */
+.friend-alert {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--screen-top) + 44px);
+  left: calc(var(--screen-x) + 10px);
+  right: calc(var(--screen-x) + 10px);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 3px solid #3b0a10;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fff, #fff3b8);
+  box-shadow: 0 4px 0 #3b0a10, 0 12px 24px rgb(0 0 0 / 0.25);
+  color: #1d1b20;
+  text-align: left;
+  cursor: pointer;
+  animation: friend-alert 6s ease both;
+}
+
+.friend-alert__icon {
+  flex: none;
+  font-size: 28px;
+}
+
+.friend-alert span:last-child {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.friend-alert b {
+  font-family: 'Lilita One', 'Inter Variable', system-ui, sans-serif;
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.friend-alert small {
+  color: #e3350d;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+@keyframes friend-alert {
+  0% {
+    opacity: 0;
+    translate: 0 -40px;
+  }
+  6%,
+  90% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .friend-alert {
+    animation: none;
+  }
+}

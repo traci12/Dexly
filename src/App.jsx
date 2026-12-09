@@ -1,4 +1,5 @@
 import PhoneShell from './components/PhoneShell.jsx'
+import FriendAlerts from './components/FriendAlerts.jsx'
 import ScreenErrorBoundary from './components/ScreenErrorBoundary.jsx'
 import { useEffect } from 'react'
 
@@ -70,6 +71,8 @@ export default function App() {
       <ScreenErrorBoundary resetKey={`${screen}/${id ?? ''}`}>{page}</ScreenErrorBoundary>
       {/* Every screen is shown inside a smartphone */}
       <PhoneShell tone={tone} homeTone={onWelcome ? 'light' : 'dark'} />
+      {/* friend requests, challenges and results, as they come in */}
+      <FriendAlerts />
     </>
   )
 }

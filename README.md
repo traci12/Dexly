@@ -570,8 +570,10 @@ search by name or number and filter by generation. Each Pokémon's page has:
   **Accept & battle**, they battle your team in the Adventure (Rotom plays your side), and your challenge
   comes back "ready" with their team — **Battle now** and you battle theirs. Friendly battles have no prize,
   no EXP and no resting afterwards; each of you hears how the other's battle with your team went. It all goes
-  through each Trainer's inbox (`inbox/{uid}/items`), checked when the app opens and on the Friends tab
-  (↻ Refresh). Firestore rules: profiles readable by signed-in Trainers and writable by their owner; friend
+  through each Trainer's inbox (`inbox/{uid}/items`), which Dexly checks every 12 seconds while the app is
+  open and on screen (and as soon as you come back to it): a friend request, a challenge, a battle ready or
+  a result shows up by itself — a Rotom notice slides in at the top of any screen (tap it for the Friends
+  tab; `FriendAlerts`), and the Friends tab updates on its own (↻ Refresh still checks right away). Firestore rules: profiles readable by signed-in Trainers and writable by their owner; friend
   lists private; inbox items written only by their sender.
 - **Housekeeping** (Dec 2026): lint is clean (no warnings); the evolution scene's store moved to
   `lib/evolveScene.js` and badge art to `lib/badgeArt.js` (component files export only components);
