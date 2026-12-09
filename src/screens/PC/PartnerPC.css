@@ -1724,6 +1724,8 @@
 
 .battle-moves__bottom > * {
   flex: 1;
+  min-width: 0;
+  padding-inline: 6px;
 }
 
 .battle-bag {
@@ -6324,4 +6326,64 @@
   .field__excite span {
     animation: none;
   }
+}
+
+/* ---------- A live battle with a friend: waiting for their choice ---------- */
+.live-wait {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #fff8d6;
+  border: 2px solid #f5c400;
+  color: #5a3d00;
+  font: 700 0.9rem/1.25 Inter, system-ui, sans-serif;
+}
+
+.live-wait small {
+  flex-basis: 100%;
+  font-weight: 600;
+  color: #8a5a00;
+}
+
+.live-wait__dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.live-wait__dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e3262f;
+  animation: live-wait 1s ease-in-out infinite;
+}
+
+.live-wait__dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.live-wait__dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes live-wait {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.battle-moves__run.is-forfeit {
+  background: #e3262f;
+  color: #fff;
 }

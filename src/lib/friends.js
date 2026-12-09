@@ -17,8 +17,9 @@ import { readPref, writePref } from './prefs.js'
 // (id: '<kind>-<sender uid>'; only the sender writes it, only the two of them read or delete it):
 //   friend-…  { type: 'request' | 'accepted' | 'removed' } — becoming (or no longer being) friends
 //   battle-…  a battle challenge, with the challenger's team
-//   ready-…   your challenge was accepted: their team, ready for you to battle
-//   result-…  how your team did when they battled it
+//   ready-…   your challenge was accepted: the live battle (match) to join
+//   result-…  (older versions: how your team did when they battled it)
+// Live battles: matches/{id} — see "live battles" below.
 
 
 // ---------- Firestore values ----------
@@ -59,7 +60,7 @@ let state = {
   sent: readPref('friendRequestsSent', []), // [profile] — friend requests you sent, not answered yet
   inbox: [], // { id, type, from, …profile, team? } — friend requests, challenges, results
   challenged: readPref('battlesSent', []), // [uid] — battle challenges you sent, not answered yet
-  battle: null, // a friend battle to start in the Adventure: { friend, team }
+  live: null, // a live friend battle to start (or join) in the Adventure: { id, role: 'host' | 'guest', friend }
 }
 const listeners = new Set()
 const set = (patch) => {
@@ -69,7 +70,7 @@ const set = (patch) => {
   if ('challenged' in patch) writePref('battlesSent', state.challenged)
   listeners.forEach((listener) => listener())
 }
-/** { friends, code, sent, inbox, challenged, battle } — re-renders when it changes. */
+/** { friends, code, sent, inbox, challenged, live } — re-renders when it changes. */
 export const useFriends = () =>
   useSyncExternalStore(
     (listener) => {
@@ -329,21 +330,70 @@ export function teamSnapshot() {
     }
   })
 }
-/** Challenge a friend to a battle: they battle your team, and then you battle theirs. */
+/** Challenge a friend to a live battle: your team goes with it; the battle starts once they accept. */
 export async function challengeFriend(friend) {
   const uid = need()
   await send(friend.uid, 'battle', uid, fromMe(uid, { team: str(JSON.stringify(teamSnapshot())) }))
   set({ challenged: [...new Set([...state.challenged, friend.uid])] })
 }
+
+// ---------- live battles ----------
+// The Trainer who accepts a challenge hosts the battle: matches/{id} holds both Trainers and both
+// teams, then the battle itself as the host's game plays it — `state` (JSON, the host's side as
+// 'partner'), the `events` of the last step and its number, `step`. Each step, both players choose
+// (after a knock-out: whoever lost a Pokémon chooses the next); the other player's choice goes to
+// matches/{id}/choices/{uid} → { step, action }. The host waits for it, plays the turn by speed and
+// priority, and writes the new step; the other player waits for that and sees it from their side.
+const json = (text, fallback) => {
+  try {
+    return text ? JSON.parse(text) : fallback
+  } catch {
+    return fallback
+  }
+}
+const matchOf = (doc) => {
+  if (!doc) return null
+  const f = plain(doc.fields)
+  return {
+    ...f,
+    hostTeam: json(f.hostTeam, []),
+    guestTeam: json(f.guestTeam, []),
+    state: json(f.state, null),
+    events: json(f.events, []),
+  }
+}
+
 /**
- * Accept a challenge (an inbox item): you battle their team now — and your team goes back to them,
- * ready for them to battle.
+ * Accept a challenge (an inbox item): a live battle starts — you host it (your team against
+ * theirs), and they're told to join.
  */
 export async function acceptChallenge(item) {
   const uid = need()
-  await send(item.uid, 'ready', uid, fromMe(uid, { team: str(JSON.stringify(teamSnapshot())) }))
+  const me = myProfile(state.code)
+  const id = `${uid.slice(0, 10)}-${item.uid.slice(0, 10)}-${Date.now().toString(36)}`
+  await firestoreDoc(`matches/${id}`, {
+    method: 'PATCH',
+    ifMissing: true,
+    fields: {
+      host: str(uid),
+      guest: str(item.uid),
+      hostName: me.name,
+      guestName: str(item.name || 'Trainer'),
+      hostGender: me.gender,
+      guestGender: str(item.gender ?? ''),
+      hostTeam: str(JSON.stringify(teamSnapshot())),
+      guestTeam: str(JSON.stringify(item.team ?? [])),
+      status: str('starting'),
+      step: int(0),
+      state: str(''),
+      events: str('[]'),
+      winner: str(''),
+      updated: { timestampValue: new Date().toISOString() },
+    },
+  })
+  await send(item.uid, 'ready', uid, fromMe(uid, { match: str(id) }))
   await drop(uid, item.id)
-  set({ inbox: state.inbox.filter((i) => i.id !== item.id), battle: { friend: { uid: item.uid, ...card(item) }, team: item.team } })
+  set({ inbox: state.inbox.filter((i) => i.id !== item.id), live: { id, role: 'host', friend: { uid: item.uid, ...card(item) } } })
 }
 /** Decline a challenge. */
 export async function declineChallenge(item) {
@@ -351,21 +401,50 @@ export async function declineChallenge(item) {
   await drop(uid, item.id)
   set({ inbox: state.inbox.filter((i) => i.id !== item.id) })
 }
-/** Your challenge was accepted (a 'ready' item): battle their team now. */
+/** Your challenge was accepted (a 'ready' item): join the live battle. False if it's an old one. */
 export async function battleReady(item) {
   const uid = need()
+  // (already joined — from the Friends tab or Rotom's notice)
+  if (!state.inbox.some((i) => i.id === item.id)) return Boolean(item.match)
   await drop(uid, item.id)
-  set({ inbox: state.inbox.filter((i) => i.id !== item.id), battle: { friend: { uid: item.uid, ...card(item) }, team: item.team } })
+  set({
+    inbox: state.inbox.filter((i) => i.id !== item.id),
+    live: item.match ? { id: item.match, role: 'guest', friend: { uid: item.uid, ...card(item) } } : state.live,
+  })
+  return Boolean(item.match)
 }
-/** The friend battle waiting to start in the Adventure (taken once), or null. */
-export function takeFriendBattle() {
-  const b = state.battle
-  if (b) set({ battle: null })
-  return b
+/** The live battle waiting to start in the Adventure (taken once), or null. */
+export function takeLive() {
+  const live = state.live
+  if (live) set({ live: null })
+  return live
 }
-/** You battled a friend's team: they hear how it went (won: you won). */
-export async function reportBattle(friendUid, won) {
-  const uid = cloudUid()
-  if (!uid) return
-  await send(friendUid, 'result', uid, fromMe(uid, { won: bool(!won) })).catch(() => null)
+/** A live battle (matches/{id}); `mask`: just these fields (e.g. ['step', 'status']). Null if gone. */
+export async function readMatch(id, mask = null) {
+  return matchOf(await firestoreDoc(`matches/${id}`, mask ? { mask } : {}))
+}
+/** The host writes the battle's next step: { status, step, state, events, winner } (any of them). */
+export async function writeMatch(id, patch) {
+  const fields = { updated: { timestampValue: new Date().toISOString() } }
+  if ('status' in patch) fields.status = str(patch.status)
+  if ('step' in patch) fields.step = int(patch.step)
+  if ('state' in patch) fields.state = str(JSON.stringify(patch.state))
+  if ('events' in patch) fields.events = str(JSON.stringify(patch.events))
+  if ('winner' in patch) fields.winner = str(patch.winner)
+  await firestoreDoc(`matches/${id}`, { method: 'PATCH', fields, mask: Object.keys(fields) })
+}
+/** Your choice for a step of a live battle: { move, mega, z, gmax, tera } | { switchTo } | { forfeit }. */
+export async function sendChoice(id, step, action) {
+  const uid = need()
+  await firestoreDoc(`matches/${id}/choices/${uid}`, {
+    method: 'PATCH',
+    fields: { from: str(uid), step: int(step), action: str(JSON.stringify(action ?? {})) },
+  })
+}
+/** A player's latest choice in a live battle: { step, action }, or null. */
+export async function readChoice(id, uid) {
+  const doc = await firestoreDoc(`matches/${id}/choices/${uid}`)
+  if (!doc) return null
+  const f = plain(doc.fields)
+  return { step: f.step, action: json(f.action, {}) }
 }

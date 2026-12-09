@@ -100,7 +100,7 @@ export default function FriendsScreen() {
     const lines = news.map((n) =>
       n.kind === 'accepted'
         ? `${n.profile.name || 'A Trainer'} accepted your friend request — you're friends now!`
-        : `${n.profile.name || 'A friend'} battled your team… and ${n.won ? 'YOUR TEAM WON' : 'won'}!`,
+        : `${n.profile.name || 'A friend'} battled you… and ${n.won ? 'YOU WON' : 'won'}!`,
     )
     if (lines.length) rotom({ title: 'News from your friends', text: `Bzzt! ${lines.join(' ')} Zzt!` })
   }
@@ -111,9 +111,18 @@ export default function FriendsScreen() {
     })
   const battle = (job, item) =>
     run('Getting ready…', async () => {
-      await job(item)
-      navigate('/adventure')
+      const ok = (await job(item)) ?? true
+      if (ok) navigate('/adventure')
+      else rotom({ title: 'That battle’s gone', text: 'Bzzt… that challenge was from an older Dexly. Challenge them again for a live battle! Zzt.' })
     })
+
+  // your challenge was accepted while you're here: straight into the live battle
+  const readyNow = readyBattles.find((r) => r.match)
+  useEffect(() => {
+    if (!readyNow || busy) return undefined
+    const timer = setTimeout(() => battle(battleReady, readyNow), 400)
+    return () => clearTimeout(timer)
+  }, [readyNow?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // signed in: your Friend Code, your profile up to date, your friends' latest
   useEffect(() => {
@@ -262,7 +271,7 @@ export default function FriendsScreen() {
             ))}
             {challenges.map((c) => (
               <TrainerCard key={c.id} t={c}>
-                <b className="friends-inbox__what">⚔️ Challenges you to a battle! ({c.team?.length ?? 0} Pokémon)</b>
+                <b className="friends-inbox__what">⚔️ Challenges you to a live battle! ({c.team?.length ?? 0} Pokémon, all Lv. 50)</b>
                 <div className="cloud__actions">
                   <button type="button" className="cloud__go" disabled={Boolean(busy)} onClick={() => battle(acceptChallenge, c)}>
                     Accept &amp; battle
@@ -275,7 +284,7 @@ export default function FriendsScreen() {
             ))}
             {readyBattles.map((r) => (
               <TrainerCard key={r.id} t={r}>
-                <b className="friends-inbox__what">⚔️ Accepted your challenge — battle their team!</b>
+                <b className="friends-inbox__what">⚔️ Accepted your challenge — the battle’s on!</b>
                 <button type="button" className="cloud__go" disabled={Boolean(busy)} onClick={() => battle(battleReady, r)}>
                   Battle now
                 </button>
@@ -340,12 +349,12 @@ export default function FriendsScreen() {
                               rotom({
                                 title: 'Challenge sent!',
                                 sub: `To ${t.name || 'your friend'}`,
-                                text: `Bzzt! Rotom sent ${t.name || 'your friend'} your battle challenge — with your team! When they accept, they battle your team, and then you get to battle theirs. Zzt!`,
+                                text: `Bzzt! Rotom sent ${t.name || 'your friend'} your challenge! When they accept, you battle live — each of you picks a move, and the faster Pokémon goes first. Every Pokémon at Lv. 50 with its best stats. Stay close: Rotom takes you to the battle! Zzt!`,
                               })
                             })
                           }
                         >
-                          {challenged.includes(t.uid) ? '⚔️ Challenge sent' : '⚔️ Battle'}
+                          {challenged.includes(t.uid) ? '⚔️ Waiting for them…' : '⚔️ Battle'}
                         </button>
                         <button type="button" className="cloud__link friends-remove" onClick={() => setRemoving(t.uid)} disabled={!signedIn}>
                           Remove friend

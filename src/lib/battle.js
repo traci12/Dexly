@@ -33,6 +33,59 @@ import {
 export const statAt = (base, level) => Math.floor((2 * base * level) / 100) + 5
 export const hpAt = (base, level) => Math.floor((2 * base * level) / 100) + level + 10
 
+// Live friend battles (like real-world link battles): every Pokémon at Lv. 50 with its best stats —
+// IVs 31 and EVs 252 in every stat, a neutral nature. At Lv. 50 that's its base stat + 52 (HP: + 107),
+// which is the formula above with 47 added to each base stat.
+export const PVP_LEVEL = 50
+const MAX_BONUS = 47
+/** A battle spec (as createBattle takes) at Lv. 50 with max stats — its other forms' stats too. */
+export function maxOut(spec) {
+  const up = (stats) => (Array.isArray(stats) ? stats.map((v) => v + MAX_BONUS) : stats)
+  const form = (f) => (f?.stats ? { ...f, stats: up(f.stats) } : f)
+  return {
+    ...spec,
+    level: PVP_LEVEL,
+    stats: up(spec.stats),
+    mega: form(spec.mega),
+    megas: spec.megas?.map(form) ?? spec.megas,
+    bond: form(spec.bond),
+    shift: form(spec.shift),
+    tera: form(spec.tera),
+    display: spec.display ? { ...spec.display, level: PVP_LEVEL } : spec.display,
+  }
+}
+
+// A live battle is played by the host (its side is 'partner'); the other player sees it the other
+// way round: their side as 'partner'.
+const SIDE = { partner: 'wild', wild: 'partner' }
+/** One event from the other side: 'partner' ↔ 'wild' (hpPartner ↔ hpWild…). */
+export function flipEvent(event) {
+  const out = {}
+  for (const [key, value] of Object.entries(event)) {
+    const k = key.endsWith('Partner') ? `${key.slice(0, -7)}Wild` : key.endsWith('Wild') ? `${key.slice(0, -4)}Partner` : key
+    out[k] = typeof value === 'string' && SIDE[value] ? SIDE[value] : value
+  }
+  return out
+}
+/** A live battle from the other side: their Pokémon are 'me', yours the foe. */
+export function flipBattle(b) {
+  return {
+    ...b,
+    me: b.foeParty[b.foeIndex],
+    foe: b.myParty[b.myIndex],
+    myParty: b.foeParty,
+    foeParty: b.myParty,
+    myIndex: b.foeIndex,
+    foeIndex: b.myIndex,
+    used: { partner: b.used?.wild ?? {}, wild: b.used?.partner ?? {} },
+    needSwitch: Boolean(b.foeNeedSwitch),
+    foeNeedSwitch: Boolean(b.needSwitch),
+    over: b.over === 'won' ? 'lost' : b.over === 'lost' ? 'won' : b.over,
+    trainer: { ...b.trainer, name: b.pvp.host },
+    pvp: { host: b.pvp.guest, guest: b.pvp.host },
+  }
+}
+
 export const STAT_NAMES = {
   attack: 'Attack',
   defense: 'Defense',
@@ -138,10 +191,12 @@ export const zCrystalOf = (f) => f.items.find((i) => i.zType) ?? null
  * (moves from lib/moves.js); the partner may also have `item` (its held item) and `mega` (its
  * Mega Evolution, when it holds the right Mega Stone). `mods` from battleMods() in partner.js.
  */
-export function createBattle({ partner, wild, chart, mods = {}, team = null, trainer = null }) {
+export function createBattle({ partner, wild, chart, mods = {}, team = null, trainer = null, pvp = null }) {
   // a Trainer battle: your team (partner first, with its bond's mods) against the Trainer's
+  // (`pvp`: a live battle with a friend — { host, guest } names; both sides are "Name’s Pokémon")
   if (trainer) {
-    const myParty = team.map((spec, i) => fighter(i === 0 ? { ...spec, speed: mods.speed ?? 1, crit: mods.crit ?? 0.04 } : spec))
+    const own = (spec) => (pvp ? { ...spec, species: spec.name, name: `${pvp.host}’s ${spec.name}`, lower: `${pvp.host}’s ${spec.name}` } : spec)
+    const myParty = team.map((spec, i) => fighter(i === 0 ? { ...own(spec), speed: mods.speed ?? 1, crit: mods.crit ?? 0.04 } : own(spec)))
     // (a legendary's trial or Arceus's Hall of Origin: no Trainer — "the wild Dialga", not "Dialga’s Dialga")
     const wildFoes = Boolean(trainer.trial || trainer.origin)
     const foeParty = trainer.team.map((spec) =>
@@ -164,6 +219,8 @@ export function createBattle({ partner, wild, chart, mods = {}, team = null, tra
       runs: 0,
       turn: 0,
       needSwitch: false, // your Pokémon fainted: choose the next one
+      foeNeedSwitch: false, // (a live battle) theirs fainted: they choose their next one
+      pvp,
       over: null,
     }
   }
@@ -422,6 +479,9 @@ export function resolveTurn(state, action, random = Math.random) {
     return { battle, events }
   }
 
+  // A live battle with a friend: both players chose (action.foe: theirs) — see pvpTurn
+  if (battle.pvp) return pvpTurn()
+
   const wildIndex = chooseWildMove(battle, random)
   const wildMove = wildIndex >= 0 ? foe.moves[wildIndex] : { ...STRUGGLE }
   // Agile Style's second move (or whatever you do instead): it goes first, without a style
@@ -618,6 +678,85 @@ export function resolveTurn(state, action, random = Math.random) {
   afterTurn()
   return { battle, events }
 
+  // A live battle's turn. Both players chose at the same time: `action` (the host's) and
+  // `action.foe` (the other player's) — { move: index, mega, z, gmax, tera } or { switchTo }.
+  // Switching goes first; then the moves, by priority, then Speed (a tie: a coin flip), like the
+  // games. After a knock-out, the next turn is just sending in the next Pokémon (whoever lost one).
+  function pvpTurn() {
+    const theirs = action.foe ?? {}
+    const pick = (party, index) => (party[index]?.hp > 0 ? index : ableIn(party)[0])
+    if (battle.needSwitch || battle.foeNeedSwitch) {
+      const mine = battle.needSwitch ? pick(battle.myParty, action.switchTo) : undefined
+      const their = battle.foeNeedSwitch ? pick(battle.foeParty, theirs.switchTo) : undefined
+      battle.needSwitch = false
+      battle.foeNeedSwitch = false
+      if (mine !== undefined) switchIn('partner', mine)
+      if (their !== undefined) switchIn('wild', their)
+      // (both came in together: the first one's ability works now that the other is here)
+      if (mine !== undefined && their !== undefined) entryAbility(me)
+      return { battle, events }
+    }
+    me.protecting = false
+    foe.protecting = false
+    const switching = [
+      ['partner', action, battle.myParty, battle.myIndex],
+      ['wild', theirs, battle.foeParty, battle.foeIndex],
+    ].filter(([, a, party, now]) => a.switchTo !== undefined && a.switchTo !== now && party[a.switchTo]?.hp > 0)
+    if (switching.length === 2 && speedOf(foe) > speedOf(me)) switching.reverse()
+    for (const [by, a] of switching) switchIn(by, a.switchTo)
+    const switched = new Set(switching.map(([by]) => by))
+    const movesOf = (f) => f.moves.find((m) => m.ppLeft > 0)
+    const chosen = []
+    for (const [by, f, a] of [
+      ['partner', me, action],
+      ['wild', foe, theirs],
+    ]) {
+      if (switched.has(by) || a.switchTo !== undefined) continue
+      let move = f.moves[a.move]?.ppLeft > 0 ? f.moves[a.move] : (movesOf(f) ?? { ...STRUGGLE })
+      if (move.id === 'struggle') push({ by, kind: 'info', text: `${f.name} has no moves left!` })
+      move = gimmicks(by, f, a, move)
+      chosen.push([by, move])
+    }
+    if (chosen.length === 2) {
+      const [mine, their] = chosen
+      const myPriority = priorityOf(me, mine[1])
+      const theirPriority = priorityOf(foe, their[1])
+      const same = myPriority === theirPriority
+      const quickMe = same && has(me, 'quick-claw') && random() < 0.2
+      const quickFoe = same && !quickMe && has(foe, 'quick-claw') && random() < 0.2
+      if (quickMe || quickFoe) push({ by: quickMe ? 'partner' : 'wild', kind: 'info', text: `${(quickMe ? me : foe).name}’s Quick Claw let it move first!` })
+      const meFirst = !same
+        ? myPriority > theirPriority
+        : quickMe || quickFoe
+          ? quickMe
+          : speedOf(me) !== speedOf(foe)
+            ? speedOf(me) > speedOf(foe)
+            : random() < 0.5
+      if (!meFirst) chosen.reverse()
+    }
+    for (const [by, move] of chosen) {
+      if (battle.over || me.hp <= 0 || foe.hp <= 0) break
+      act(by, move)
+    }
+    endOfTurn()
+    // Gigantamax lasts for 3 of its moves
+    for (const [f, by, a] of [
+      [me, 'partner', action],
+      [foe, 'wild', theirs],
+    ]) {
+      if (!f.dynamax || a.move === undefined || battle.over || f.hp <= 0) continue
+      f.dynamax.turns -= 1
+      if (f.dynamax.turns > 0) continue
+      f.dynamax = null
+      push({ by, kind: 'gmax-end', formId: f.megaUsed ? f.mega.id : null, text: `${f.name} returned to its normal size — but its Dynamax HP stays!` })
+    }
+    if (!battle.over) {
+      if (me.hp <= 0 && ableIn(battle.myParty).length) battle.needSwitch = true
+      if (foe.hp <= 0 && ableIn(battle.foeParty).length) battle.foeNeedSwitch = true
+    }
+    return { battle, events }
+  }
+
   // A Trainer's Pokémon's move this turn, after its gimmicks (Mega, Gigantamax, Tera, Z, Strong Style)
   function foeMove(move) {
     if (!trainerBattle || foe.hp <= 0) return move
@@ -633,8 +772,10 @@ export function resolveTurn(state, action, random = Math.random) {
   function gimmicks(by, f, act, move) {
     // (each side once per battle — except your team: every one of your Pokémon can Mega Evolve,
     // Gigantamax, use a Z-Move and Terastallize once each)
-    const used = by === 'partner' ? {} : battle.used[by]
-    const keyStone = by === 'partner' ? 'your Key Stone' : `${battle.trainer?.name ?? 'its Trainer'}’s Key Stone`
+    // (a live battle: each player Mega Evolves, Gigantamaxes, uses a Z-Move and Terastallizes once in all)
+    const used = by === 'partner' && !battle.pvp ? {} : battle.used[by]
+    const keyStone =
+      by === 'partner' ? (battle.pvp ? `${battle.pvp.host}’s Key Stone` : 'your Key Stone') : `${battle.trainer?.name ?? 'its Trainer'}’s Key Stone`
     // Mega Evolution (before it moves): new types and stats (HP stays). With two Mega Stones (X and Y)
     // you pick which.
     const megaPick = f.megas[typeof act.mega === 'number' ? act.mega : 0]
@@ -734,7 +875,7 @@ export function resolveTurn(state, action, random = Math.random) {
     if (by === 'partner') {
       battle.myIndex = index
       me = battle.me = next
-      push({ by, kind: 'switch', sendOut: 'partner', info: switchInfo(next), text: `Go, ${next.name}!` })
+      push({ by, kind: 'switch', sendOut: 'partner', info: switchInfo(next), text: battle.pvp ? `${battle.pvp.host} sent out ${next.species}!` : `Go, ${next.name}!` })
     } else {
       battle.foeIndex = index
       foe = battle.foe = next
@@ -903,7 +1044,7 @@ export function resolveTurn(state, action, random = Math.random) {
       drain: move.drain > 0,
       maxMove: Boolean(move.maxMove),
       style: by === 'partner' ? user.style : null,
-      plus: by === 'partner' && user.megaUsed && move.power > 0 && move.category !== 'status' && (user.stackAll || (!move.zMove && !move.maxMove)),
+      plus: (by === 'partner' || Boolean(battle.pvp)) && user.megaUsed && move.power > 0 && move.category !== 'status' && (user.stackAll || (!move.zMove && !move.maxMove)),
       gmaxFx: move.gmaxFx ?? null,
       hits: used.hits ?? 1,
     }
@@ -937,7 +1078,7 @@ export function resolveTurn(state, action, random = Math.random) {
       move = { ...move, type: ATE[user.ability], ate: true }
     // Mega Evolved: its damaging moves are Plus Moves — extra damage (not Ash-Greninja: Battle
     // Bond isn't Mega Evolution)
-    if (by === 'partner' && user.megaUsed && move.power > 0 && move.category !== 'status' && (user.stackAll || (!move.zMove && !move.maxMove)))
+    if ((by === 'partner' || battle.pvp) && user.megaUsed && move.power > 0 && move.category !== 'status' && (user.stackAll || (!move.zMove && !move.maxMove)))
       move = { ...move, plus: true }
     const styleName = by === 'partner' && user.style ? (user.style === 'strong' ? ' in Strong Style' : ' in Agile Style') : ''
     const used = `${user.name} used ${move.name}${move.plus ? '+' : ''}${styleName}!`
@@ -1089,7 +1230,7 @@ export function resolveTurn(state, action, random = Math.random) {
       const crit = random() < critChance
       const base = Math.floor(Math.floor((Math.floor((2 * user.level) / 5 + 2) * power * attack) / defense) / 50) + 2
       const spread = 0.85 + random() * 0.15
-      let damage = Math.max(1, Math.floor(base * stab * m * spread * (crit ? critMult : 1) * itemBoost * (by === 'partner' ? 1.1 : 1)))
+      let damage = Math.max(1, Math.floor(base * stab * m * spread * (crit ? critMult : 1) * itemBoost * (by === 'partner' && !battle.pvp ? 1.1 : 1)))
       // Sturdy: at full HP, it can't be knocked out in one hit
       if (defAbility(target, user) === 'sturdy' && target.hp === target.maxHp && damage >= target.hp && target.hp > 1) {
         damage = target.hp - 1
@@ -1373,15 +1514,17 @@ export function resolveTurn(state, action, random = Math.random) {
       push({ by: isMe ? 'wild' : 'partner', kind: 'faint', faint: isMe ? 'partner' : 'wild', text: `${f.name} fainted!` })
       // Moxie, Beast Boost, Chilling / Grim Neigh, Soul-Heart: knocking it out raises a stat —
       // kept for the next battle while the DexNav chain lasts
-      if (!isMe && user === me && me.hp > 0 && KO_BOOST[me.ability]) {
+      // (a live battle: either side's)
+      const ko = isMe ? foe : me
+      if ((battle.pvp || !isMe) && user === ko && ko.hp > 0 && KO_BOOST[ko.ability]) {
         const stat =
-          KO_BOOST[me.ability] === 'best'
-            ? ['attack', 'defense', 'special-attack', 'special-defense', 'speed'].reduce((a, b) => (me.stats[b] > me.stats[a] ? b : a))
-            : KO_BOOST[me.ability]
-        if (me.stages[stat] < 6) {
-          me.stages[stat] += 1
-          me.chainBoost[stat] = Math.min(6, (me.chainBoost[stat] ?? 0) + 1)
-          push({ by: 'partner', kind: 'stat-up', statOn: 'partner', text: `${me.name}’s ${STAT_NAMES[stat]} rose!`, ...tag(me) })
+          KO_BOOST[ko.ability] === 'best'
+            ? ['attack', 'defense', 'special-attack', 'special-defense', 'speed'].reduce((a, b) => (ko.stats[b] > ko.stats[a] ? b : a))
+            : KO_BOOST[ko.ability]
+        if (ko.stages[stat] < 6) {
+          ko.stages[stat] += 1
+          if (!battle.pvp) ko.chainBoost[stat] = Math.min(6, (ko.chainBoost[stat] ?? 0) + 1)
+          push({ by: sideOf(ko), kind: 'stat-up', statOn: sideOf(ko), text: `${ko.name}’s ${STAT_NAMES[stat]} rose!`, ...tag(ko) })
         }
       }
     }

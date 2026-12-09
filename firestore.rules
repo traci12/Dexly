@@ -7,6 +7,9 @@ rules_version = '2';
 //  - friends/{uid}: your friend list — only you
 //  - inbox/{uid}/items/{kind-sender}: friend requests, battle challenges, results — only the sender
 //    writes one (its id ends with their uid); only the two of them read or delete it
+//  - matches/{id}: a live battle between two friends — the one who accepted (host) creates it; only
+//    the two of them read or update it (never who's in it); matches/{id}/choices/{uid}: each
+//    player's choice for the next turn — only they write theirs, both of them read it
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -35,6 +38,23 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.resource.data.from == request.auth.uid
         && resource.data.from == request.auth.uid;
+    }
+    match /matches/{id} {
+      function players() {
+        return [resource.data.host, resource.data.guest];
+      }
+      allow read, delete: if signedIn() && request.auth.uid in players();
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid;
+      allow update: if signedIn() && request.auth.uid in players()
+        && request.resource.data.host == resource.data.host
+        && request.resource.data.guest == resource.data.guest;
+      match /choices/{uid} {
+        function game() {
+          return get(/databases/$(database)/documents/matches/$(id)).data;
+        }
+        allow read: if signedIn() && request.auth.uid in [game().host, game().guest];
+        allow write: if signedIn() && request.auth.uid == uid && uid in [game().host, game().guest];
+      }
     }
   }
 }

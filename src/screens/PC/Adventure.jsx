@@ -17,7 +17,8 @@ import RegionMap from './RegionMap.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
 import { championRibbon, markFor } from '../../lib/ribbons.js'
 import { legendRegion, legendToCatch, roamRegion } from '../../lib/legendCatch.js'
-import { reportBattle, takeFriendBattle, useFriends } from '../../lib/friends.js'
+import { readChoice, readMatch, sendChoice, takeLive, useFriends, writeMatch } from '../../lib/friends.js'
+import { cloudUid } from '../../lib/cloud.js'
 import { trainerArt } from '../../lib/trainerProfile.js'
 import {
   advanceElite,
@@ -79,7 +80,7 @@ import { memberOwned } from '../../lib/team.js'
 import useTeam from '../../hooks/useTeam.js'
 import { BALL_IDS, ballBonus, ballWorksIn, caughtAffection, ORIGIN_BALL } from '../../lib/balls.js'
 import { battlePrize, countOf, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
-import { ableIn, battleExp, carryOver, createBattle, effectiveness, enterBattle, hpPct, maxZMove, PLUS_BOOST, resolveTurn, teamCondition, teraShift, zCrystalOf } from '../../lib/battle.js'
+import { ableIn, battleExp, carryOver, createBattle, effectiveness, enterBattle, flipBattle, flipEvent, hpPct, maxOut, maxZMove, PLUS_BOOST, PVP_LEVEL, resolveTurn, teamCondition, teraShift, zCrystalOf } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
@@ -240,24 +241,29 @@ const cry = (id, fallbackId, options) =>
 
 // a random roll (kept out of render)
 const roll = () => Math.random()
+// (a live battle: waiting more than a minute for your friend)
+const nowMs = () => Date.now()
+const waitedLong = (since) => nowMs() - since > 60_000
 
 // Can your partner use a Z-Move with this move / at all, or Mega Evolve, right now?
 // (holding several items, it can do several at once: a Z-Move, Strong / Agile Style or
 // Terastallizing while Mega Evolved or Gigantamaxed — but Mega Evolution and Gigantamax don't mix,
 // except for Experimentchu, which stacks everything)
-const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && zMatches(zCrystalOf(fight.me), move) && move.ppLeft > 0
+// (a live battle with a friend: each gimmick once per battle in all — fight.used.partner)
+const canZ = (fight, move) => Boolean(fight) && !fight.me.zUsed && !fight.used?.partner?.z && zMatches(zCrystalOf(fight.me), move) && move.ppLeft > 0
 const hasZ = (fight) => fight.me.moves.some((m) => canZ(fight, m))
 const canMega = (fight) =>
   fight.me.megas.length > 0 &&
   !fight.me.megaUsed &&
+  !fight.used?.partner?.mega &&
   (fight.me.stackAll || (!fight.me.dynamax && !fight.me.gmaxUsed))
 // Gigantamax: holding Max Soup, with a Gigantamax form, once per battle
 // Terastallize: holding a Tera Shard, once per battle
 // Strong / Agile Style: holding the Seed of Mastery (a Hisuian Pokémon)
 const canStyle = (fight) => Boolean(fight.me.mastery) && !fight.me.agileBonus
-const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed
+const canTera = (fight) => Boolean(fight.me.tera) && !fight.me.teraUsed && !fight.used?.partner?.tera
 const canGmax = (fight) =>
-  Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.me.dynamax && (fight.me.stackAll || !fight.me.megaUsed)
+  Boolean(fight.me.gmax) && !fight.me.gmaxUsed && !fight.used?.partner?.gmax && !fight.me.dynamax && (fight.me.stackAll || !fight.me.megaUsed)
 
 // a status condition on the HP box: BRN, PSN, PAR, SLP, FRZ
 // An ability at work: its name slides out by the Pokémon's HP box, like in the games
@@ -876,6 +882,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       ? `Bzzt! You're in the Pokémon League, ${trainerName}! There's no leaving now — battle on until you beat the Champion… or lose. Zzt!`
       : catchKey
         ? `Bzzt! ${calmName(catchKey)} is waiting for you, ${trainerName}! You can't leave until it's caught — throw a ball! Zzt!`
+      : fight?.pvp
+      ? `Bzzt! You're in a live battle with ${trainer?.name ?? 'your friend'}! If you go to another screen, the battle waits — come back to the Adventure to carry on. Don't keep them waiting! Zzt!`
       : fight || phase === 'battle'
       ? `Bzzt! ${trainerName}, you’re in the middle of a battle! If you go to another screen now, the battle ends and this Adventure’s progress is lost. Zzt!`
       : phase === 'trainer'
@@ -1615,17 +1623,17 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setWildTera(null)
     setPartyOpen(false)
     setWild(null)
-    // a friendly battle with a friend's team: no prize, no EXP, no resting — and they hear how it went
+    // a live battle with a friend: no prize, no EXP, no resting — just for fun
     if (t?.friend) {
-      reportBattle(t.friend.uid, won)
+      endLive()
       setPhase(won ? 'won' : 'lost')
       if (won) sfxWin()
       else sfxLose()
       buzzPhone(won ? [60, 40, 60, 40, 200] : [80])
       say(
         won
-          ? `${trainerName} beat ${t.name}'s team! What a battle! Rotom told ${t.name} how it went. KZZZT!`
-          : `${t.name}'s team won this time… Good battle, though! Your team's fine — it was just for fun. Rotom told ${t.name}. Zzt.`,
+          ? `${trainerName} beat ${t.name} in a live battle! ${final?.forfeit ? `${t.name} forfeited — ` : ''}What a battle! KZZZT!`
+          : `${final?.forfeit ? 'You forfeited. ' : ''}${t.name} won this time… Good battle, though! Your team's fine — it was just for fun. Zzt.`,
       )
       setTrainer(null)
       return
@@ -2356,6 +2364,19 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const choose = (action) => {
     if (!fight || acting || fight.over) return
     setBagOpen(false)
+    // a live battle with a friend: your choice waits for theirs (see submitLive)
+    if (fight.pvp) {
+      if (action.run || action.itemId || action.ballId) return
+      if (action.move !== undefined) action = { move: action.move, mega: megaArmed, z: zArmed, gmax: gmaxArmed, tera: teraArmed }
+      setMegaArmed(null)
+      setZArmed(false)
+      setGmaxArmed(false)
+      setTeraArmed(false)
+      setStyleArmed(null)
+      setPartyOpen(false)
+      submitLive(action)
+      return
+    }
     if (action.itemId) {
       if (!spendItem(action.itemId)) return
       action = { item: ITEMS[action.itemId], target: action.target }
@@ -2585,36 +2606,322 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     return () => clearTimeout(timer)
   }, [catchKey, catchRegion, region, phase, fight, trainer, broadcast, resting, dexStats, items, learning]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A friend battle (accepted on the Trainer page's Friends tab): their team, here, ready to battle
-  const friendBattle = useFriends().battle
+  // ---------- Live battles with a friend ----------
+  // A challenge accepted (Trainer page → Friends): both Trainers battle live, each on their own phone.
+  // Both teams at Lv. 50 with max stats; each turn both choose, then the faster move goes first.
+  // The one who accepted hosts it: their game plays each turn (lib/friends.js: matches/{id}).
+  const live = useRef(null) // { id, role, step, other, otherName, hostUid, guestUid, state (host), mine, done }
+  const [liveWait, setLiveWait] = useState(null) // waiting for your friend: { since, joined }
+  const [forfeitArmed, setForfeitArmed] = useState(false)
+  const liveFns = useRef(null)
+  const liveStart = useFriends().live
+  const strip = (b) => ({ ...b, chart: null })
+  // (whose choice the next step needs: after a knock-out, just whoever sends in their next Pokémon)
+  const iChoose = (view) => !(view.needSwitch || view.foeNeedSwitch) || view.needSwitch
+  const theyChoose = (view) => !(view.needSwitch || view.foeNeedSwitch) || view.foeNeedSwitch
+
+  const endLive = () => {
+    if (live.current) live.current.done = true
+    live.current = null
+    setLiveWait(null)
+    setForfeitArmed(false)
+    writePref('liveMatch', null)
+  }
+
+  // a live battle's Pokémon: the Trainer's team member at Lv. 50, max stats
+  const liveSpec = async (raw) => {
+    // (its types as this game knows them — a team sent before its Pokédex data was saved says Normal)
+    const m = { ...raw, types: dexStats?.types?.[raw.shape] ?? dexStats?.types?.[raw.speciesId] ?? raw.types }
+    const spec = maxOut(await trainerSpec(m, 'poke-ball'))
+    return { ...spec, display: { ...spec.display, id: m.shape, level: PVP_LEVEL, ball: 'poke-ball' } }
+  }
+
+  // Start (or, after reopening the Adventure, rejoin) a live battle: `l` = { id, role, friend, resume }
+  const startLive = async (l) => {
+    const who = l.friend?.name || 'Your friend'
+    const t = { key: roll(), cls: 'ace', art: trainerArt(l.friend?.gender), title: 'Friend', name: who, team: [], ball: 'poke-ball', friend: l.friend, live: true }
+    setMapOpen(false)
+    setRegionOpen(false)
+    setNearby([])
+    setLastFrom('map')
+    setTrainer(t)
+    setPhase('battle')
+    setActing(true)
+    setPartyOpen(false)
+    setBagOpen(false)
+    writePref('liveMatch', { id: l.id, role: l.role, friend: l.friend })
+    const intro = l.resume ? null : new Promise((done) => later(done, VERSUS_LENGTH))
+    if (!l.resume) {
+      setVersus({ key: roll(), defending: false, leader: { art: t.art, title: 'Live battle', name: who } })
+      sfxVersus()
+      buzzPhone([30, 40, 30, 400, 150])
+      later(() => setVersus(null), VERSUS_LENGTH)
+    }
+    say(l.resume ? `Back to your live battle with ${who}! Bzzt!` : `A live battle with ${who}! Every Pokémon at Lv. ${PVP_LEVEL}, at its very best. Bzzt!`)
+    const fail = (text) => {
+      endLive()
+      setTrainer(null)
+      setFight(null)
+      setPhase('idle')
+      setActing(false)
+      say(text)
+    }
+    try {
+      let match = await readMatch(l.id)
+      if (!match) return fail(`Bzzt… That battle with ${who} is gone. Challenge them again from the Friends tab! Zzt.`)
+      const ids = { hostUid: match.host, guestUid: match.guest, other: l.role === 'host' ? match.guest : match.host }
+      let state = match.state
+      let opening = match.events ?? []
+      if (match.status === 'over') return fail(`That battle with ${who} is already over. Zzt.`)
+      if (l.role === 'host' && !state) {
+        // you host it: both teams, and the battle starts
+        const mine = await Promise.all(match.hostTeam.map(liveSpec))
+        const theirs = await Promise.all(match.guestTeam.map(liveSpec))
+        if (!mine.length || !theirs.length) return fail('Bzzt… a team went missing. Challenge them again! Zzt.')
+        const created = createBattle({
+          team: mine,
+          trainer: { name: match.guestName || who, title: 'Friend', team: theirs },
+          chart,
+          mods: {},
+          pvp: { host: match.hostName || trainerName, guest: match.guestName || who },
+        })
+        const shifted = teraShift(created)
+        const entered = enterBattle(shifted.battle)
+        state = entered.battle
+        opening = [...shifted.events, ...entered.events]
+        await writeMatch(l.id, { status: 'live', step: 0, state: strip(state), events: opening })
+        match = { ...match, step: 0 }
+      } else if (l.role === 'guest') {
+        // you join it: Rotom tells the host you're here, then waits for the battle to start
+        if (!l.resume) await sendChoice(l.id, 0, { joined: true }).catch(() => null)
+        for (let tries = 0; !state && tries < 90; tries++) {
+          await new Promise((done) => setTimeout(done, 1500))
+          if (live.current === false) return undefined // (left the Adventure)
+          match = await readMatch(l.id).catch(() => match)
+          if (match?.status === 'over') return fail(`That battle with ${who} is already over. Zzt.`)
+          state = match?.state ?? null
+          opening = match?.events ?? []
+        }
+        if (!state) return fail(`${who} didn't start the battle… Try again later! Zzt.`)
+      }
+      if (intro) await intro
+      const hostView = { ...state, chart }
+      const view = l.role === 'host' ? hostView : flipBattle(hostView)
+      live.current = { id: l.id, role: l.role, step: match.step ?? 0, otherName: who, ...ids, state: hostView, mine: null, done: false, joined: l.role === 'guest' }
+      setFight(view)
+      setMegaArmed(null)
+      setZArmed(false)
+      setGmaxArmed(false)
+      setTeraArmed(false)
+      setStyleArmed(null)
+      setStyleFx(null)
+      setAbilityFx(null)
+      setHp({ partner: hpPct(view.me), wild: hpPct(view.foe) })
+      setCond({ partner: view.me.status ?? null, wild: view.foe.status ?? null })
+      setMegaLook(view.me.megaUsed ? view.me.mega.id : null)
+      setGiant(Boolean(view.me.dynamax))
+      setTeraOn(view.me.terastal ?? null)
+      setWildLook(view.foe.megaUsed ? view.foe.mega.id : null)
+      setWildGiant(Boolean(view.foe.dynamax))
+      setWildTera(view.foe.terastal ?? null)
+      activeRef.current = view.me.display
+      setShown(view.me.display)
+      expShown.current = false
+      throwOut(view.me.display.ball, view.me.display.shiny)
+      setWild(view.foe.display)
+      if (!l.resume) say(`${view.pvp.guest} sent out ${view.foe.species}! Go, ${view.me.species}!`)
+      later(() => playPokemonCry({ id: view.foe.display.speciesId, form: view.foe.display.form }), 400)
+      later(() => document.querySelector('.battle-moves')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100)
+      const events = l.resume ? [] : (l.role === 'host' ? opening : opening.map(flipEvent))
+      let at = l.resume ? 300 : 1200
+      for (const event of events) {
+        later(() => showEvent(event), at)
+        at += eventDelay(event)
+      }
+      later(() => liveFns.current.afterStep(view), at)
+    } catch {
+      fail(`Bzzt… Rotom lost the connection to ${who}'s battle. Check your internet and challenge them again! Zzt.`)
+    }
+    return undefined
+  }
+
+  // After a step: the battle's over, or you choose (a move, a switch — or your next Pokémon after a
+  // knock-out), or only your friend chooses (their next Pokémon) and you wait
+  const afterStep = (view) => {
+    if (!live.current) return
+    if (view.over) {
+      finishTrainer(view.over === 'won', view)
+      return
+    }
+    if (!iChoose(view)) {
+      submitLive(null)
+      return
+    }
+    setActing(false)
+    if (view.needSwitch) {
+      setPartyOpen(true)
+      say(`${view.me.name} can’t fight anymore! Choose your next Pokémon! Zzt!`)
+    } else say(`What will ${view.me.species} do? ${live.current.otherName} is choosing too… Zzt!`)
+  }
+
+  // A step happened (you see it from your side): play it, then what's next
+  const playStep = (view, events) => {
+    setLiveWait(null)
+    setFight(view)
+    setActing(true)
+    let at = 0
+    for (const event of events) {
+      later(() => liveFns.current.showEvent(event), at)
+      at += eventDelay(event)
+    }
+    later(() => liveFns.current.afterStep(view), at)
+  }
+
+  // Your choice for the next step (or none: only your friend chooses) — then wait for theirs
+  const submitLive = (action) => {
+    const l = live.current
+    if (!l) return
+    setActing(true)
+    setLiveWait({ since: nowMs(), joined: l.joined })
+    say(action ? `Waiting for ${l.otherName} to choose… Bzzt!` : `${l.otherName} is choosing their next Pokémon… Zzt.`)
+    if (l.role === 'host') {
+      l.mine = action ?? {}
+      later(() => liveFns.current.hostTick(), 200)
+    } else {
+      const send = () =>
+        sendChoice(l.id, l.step + 1, action)
+          .then(() => later(() => liveFns.current.guestTick(), 800))
+          .catch(() => !l.done && later(send, 2000))
+      if (action) send()
+      else later(() => liveFns.current.guestTick(), 800)
+    }
+  }
+
+  // The host: once your friend has chosen (if they need to), play the step and save it for them
+  const hostTick = async () => {
+    const l = live.current
+    if (!l || l.done || l.role !== 'host' || !l.mine) return
+    const choice = await readChoice(l.id, l.other).catch(() => null)
+    if (live.current !== l || l.done) return
+    if (choice && !l.joined) {
+      l.joined = true
+      setLiveWait((w) => w && { ...w, joined: true })
+    }
+    const fresh = choice?.step === l.step + 1
+    let result
+    if (choice?.action?.forfeit && choice.step >= l.step) {
+      const over = { ...l.state, over: 'won' }
+      result = { battle: over, events: [{ by: 'wild', kind: 'info', text: `${l.otherName} forfeited the battle!`, hpPartner: hpPct(over.me), hpWild: hpPct(over.foe), m: 1 }] }
+      result.battle.forfeit = true
+    } else if (!theyChoose(l.state) || fresh) {
+      result = resolveTurn(l.state, { ...l.mine, foe: theyChoose(l.state) ? choice.action : {} })
+    } else {
+      later(() => liveFns.current.hostTick(), 1500)
+      return
+    }
+    const next = result.battle
+    l.step += 1
+    l.state = next
+    l.mine = null
+    const step = l.step
+    const save = () =>
+      writeMatch(l.id, {
+        step,
+        state: strip(next),
+        events: result.events,
+        status: next.over ? 'over' : 'live',
+        winner: next.over ? (next.over === 'won' ? l.hostUid : l.guestUid) : '',
+      }).catch(() => !l.done && live.current === l && l.step === step && later(save, 2000))
+    save()
+    liveFns.current.playStep(next, result.events)
+  }
+
+  // The other player: wait for the host's game to play the step
+  const guestTick = async () => {
+    const l = live.current
+    if (!l || l.done || l.role !== 'guest') return
+    const peek = await readMatch(l.id, ['step', 'status']).catch(() => null)
+    if (live.current !== l || l.done) return
+    if (!peek || !(peek.step > l.step)) {
+      later(() => liveFns.current.guestTick(), 1500)
+      return
+    }
+    const match = await readMatch(l.id).catch(() => null)
+    if (!match?.state || live.current !== l || l.done) {
+      later(() => liveFns.current.guestTick(), 1500)
+      return
+    }
+    l.step = match.step
+    const view = flipBattle({ ...match.state, chart })
+    l.state = { ...match.state, chart }
+    if (match.state.forfeit) view.forfeit = true
+    liveFns.current.playStep(view, (match.events ?? []).map(flipEvent))
+  }
+
+  // Forfeit (tap twice): your friend wins
+  const forfeitLive = () => {
+    const l = live.current
+    if (!l || !fight) return
+    if (!forfeitArmed) {
+      setForfeitArmed(true)
+      later(() => setForfeitArmed(false), 3000)
+      return
+    }
+    l.done = true
+    const lost = { ...fight, over: 'lost', forfeit: true }
+    if (l.role === 'host') {
+      const hostOver = { ...l.state, over: 'lost', forfeit: true }
+      writeMatch(l.id, {
+        step: l.step + 1,
+        state: strip(hostOver),
+        events: [{ by: 'partner', kind: 'info', text: `${hostOver.pvp.host} forfeited the battle!`, hpPartner: hpPct(hostOver.me), hpWild: hpPct(hostOver.foe), m: 1 }],
+        status: 'over',
+        winner: l.guestUid,
+      }).catch(() => null)
+    } else sendChoice(l.id, l.step + 1, { forfeit: true }).catch(() => null)
+    finishTrainer(false, lost)
+  }
+
   useEffect(() => {
-    if (!friendBattle || lockRegion || trainer || fight || resting || learning || !dexStats || !items) return undefined
+    liveFns.current = { afterStep, playStep, hostTick, guestTick, showEvent, submitLive }
+  })
+  // waiting a long time: maybe they left — say so (they can still come back)
+  const [waitAway, setWaitAway] = useState(false)
+  useEffect(() => {
+    if (!liveWait) return undefined
+    const timer = setInterval(() => setWaitAway(waitedLong(liveWait.since)), 5000)
+    return () => {
+      clearInterval(timer)
+      setWaitAway(false)
+    }
+  }, [liveWait])
+
+  useEffect(() => {
+    if (!liveStart || lockRegion || trainer || fight || learning || !dexStats || !items || !chart) return undefined
     if (!['idle', 'won', 'lost', 'nothing'].includes(phase)) return undefined
     const timer = setTimeout(() => {
-      const b = takeFriendBattle()
-      if (!b?.team?.length) return
-      setMapOpen(false)
-      setRegionOpen(false)
-      setWild(null)
-      setNearby([])
-      setLastFrom('map')
-      const who = b.friend.name || 'Your friend'
-      meetTrainer(
-        {
-          key: roll(),
-          cls: 'ace',
-          art: trainerArt(b.friend.gender),
-          title: 'Friend',
-          name: who,
-          team: b.team,
-          ball: 'poke-ball',
-          friend: b.friend,
-        },
-        `Bzzt! A friendly battle with ${who}! Their team of ${b.team.length} — up to Lv. ${Math.max(...b.team.map((m) => m.level))}. No prize, no EXP, nothing to lose — just show them what your team can do! Zzt!`,
-      )
+      const l = takeLive()
+      if (l && cloudUid()) startLive(l)
     }, 600)
     return () => clearTimeout(timer)
-  }, [friendBattle, lockRegion, trainer, fight, resting, learning, dexStats, items, phase]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [liveStart, lockRegion, trainer, fight, learning, dexStats, items, chart, phase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Back in the Adventure with a live battle still going (you left it, or reloaded): rejoin it
+  useEffect(() => {
+    if (!dexStats || !items || !chart || fight || trainer || liveStart || live.current) return undefined
+    const saved = readPref('liveMatch', null)
+    if (!saved?.id || !cloudUid()) return undefined
+    const timer = setTimeout(() => startLive({ ...saved, resume: true }), 800)
+    return () => clearTimeout(timer)
+  }, [dexStats, items, chart]) // eslint-disable-line react-hooks/exhaustive-deps
+  // (leaving the Adventure: stop waiting — it's picked up again when you come back)
+  useEffect(
+    () => () => {
+      if (live.current) live.current.done = true
+      live.current = false
+    },
+    [],
+  )
 
   // A new move with all 4 slots full: ask which to forget.
   // In the League: straight on to its next battle — after a win, and when you come back (the app
@@ -3023,15 +3330,23 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         )}
       </div>
 
-      {/* How your bond and mood show in battle right now */}
-      <div className={`bond is-${mods.tone}`}>
-        <span>
-          {mood.emoji} {mood.label}
-        </span>
-        <span>Crit {Math.round(mods.crit * 100)}%</span>
-        <span>Speed {mods.speed >= 1 ? '+' : '−'}{Math.abs(Math.round((mods.speed - 1) * 100))}%</span>
-        {mods.disobey > 0 && <span className="is-bad">May disobey</span>}
-      </div>
+      {/* How your bond and mood show in battle right now (a live battle: none of it — a fair fight) */}
+      {fight?.pvp ? (
+        <div className="bond is-live">
+          <span>⚔️ Live battle</span>
+          <span>All Lv. {PVP_LEVEL}</span>
+          <span>Max stats</span>
+        </div>
+      ) : (
+        <div className={`bond is-${mods.tone}`}>
+          <span>
+            {mood.emoji} {mood.label}
+          </span>
+          <span>Crit {Math.round(mods.crit * 100)}%</span>
+          <span>Speed {mods.speed >= 1 ? '+' : '−'}{Math.abs(Math.round((mods.speed - 1) * 100))}%</span>
+          {mods.disobey > 0 && <span className="is-bad">May disobey</span>}
+        </div>
+      )}
 
       <p className="adventure__line" aria-live="polite" onClick={narration.skip}>
         {narration.shown}
@@ -3065,6 +3380,17 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         </div>
       ) : phase === 'battle' ? (
         <div className="battle-moves" role="group" aria-label={`${name}’s moves`}>
+          {fight?.pvp && liveWait && (
+            <p className="live-wait" role="status">
+              <span className="live-wait__dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              {liveWait.joined ? `Waiting for ${trainer?.name ?? 'your friend'}…` : `Waiting for ${trainer?.name ?? 'your friend'} to join…`}
+              {waitAway && <small>They may have left — keep waiting, or Forfeit.</small>}
+            </p>
+          )}
           {(fight?.me.moves ?? []).map((base, i) => {
             // in Z mode, moves of the Z-Crystal's type show their Z-Move; the others wait
             const zReady = zArmed && canZ(fight, base)
@@ -3374,19 +3700,30 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 setBagOpen((open) => !open)
                 later(() => document.querySelector('.battle-bag')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50)
               }}
-              disabled={acting || !fight}
+              disabled={acting || !fight || Boolean(fight.pvp)}
               aria-expanded={bagOpen}
             >
               {bagOpen ? 'Close bag' : 'Bag'}
             </button>
-            <button
-              type="button"
-              className="adventure__run battle-moves__run"
-              onClick={() => choose({ run: true })}
-              disabled={acting || !fight || Boolean(fight.trainer)}
-            >
-              Run
-            </button>
+            {fight?.pvp ? (
+              <button
+                type="button"
+                className={`adventure__run battle-moves__run${forfeitArmed ? ' is-forfeit' : ''}`}
+                onClick={forfeitLive}
+                disabled={(acting && !liveWait) || fight.over}
+              >
+                {forfeitArmed ? 'Tap again to forfeit' : 'Forfeit'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="adventure__run battle-moves__run"
+                onClick={() => choose({ run: true })}
+                disabled={acting || !fight || Boolean(fight.trainer)}
+              >
+                Run
+              </button>
+            )}
           </div>
         </div>
       ) : (mapOpen || regionOpen) && !busy ? null : (

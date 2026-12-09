@@ -263,11 +263,14 @@ export const signOut = () => set({ session: null })
 export const cloudUid = () => (state.session?.verified ? state.session.uid : null)
 /**
  * A Firestore document (`path`, e.g. 'profiles/abc'): GET (null if there's none), PATCH (`fields`,
- * Firestore-typed; `ifMissing`: only if it doesn't exist yet) or DELETE — as you.
+ * Firestore-typed; `ifMissing`: only if it doesn't exist yet) or DELETE — as you. `mask`: field
+ * names — a GET of just those, or a PATCH that changes just those.
  */
-export async function firestoreDoc(path, { method = 'GET', fields = null, ifMissing = false } = {}) {
+export async function firestoreDoc(path, { method = 'GET', fields = null, ifMissing = false, mask = null } = {}) {
   const { projectId, apiKey } = await config()
-  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${path}?key=${apiKey}${ifMissing ? '&currentDocument.exists=false' : ''}`
+  // (mask: just these fields — a GET's, or a PATCH that changes only them)
+  const only = (mask ?? []).map((f) => `&${method === 'GET' ? 'mask' : 'updateMask'}.fieldPaths=${f}`).join('')
+  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${path}?key=${apiKey}${ifMissing ? '&currentDocument.exists=false' : ''}${only}`
   return call(url, fields ? { fields } : undefined, {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await idToken()}` },

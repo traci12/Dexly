@@ -566,15 +566,28 @@ search by name or number and filter by generation. Each Pokémon's page has:
   Friend Code → **Send friend request**; they see it on their Friends tab (and a dot on Trainer) with
   **Accept** / **Decline**, and once they accept you're on each other's lists (if you both send one, you're
   friends at once). Requests you've sent wait under "Requests sent" (Cancel). **Remove friend** takes you off
-  both lists. **Friend battles**: **⚔️ Battle** on a friend's card sends a challenge with your team; when they
-  **Accept & battle**, they battle your team in the Adventure (Rotom plays your side), and your challenge
-  comes back "ready" with their team — **Battle now** and you battle theirs. Friendly battles have no prize,
-  no EXP and no resting afterwards; each of you hears how the other's battle with your team went. It all goes
-  through each Trainer's inbox (`inbox/{uid}/items`), which Dexly checks every 12 seconds while the app is
-  open and on screen (and as soon as you come back to it): a friend request, a challenge, a battle ready or
-  a result shows up by itself — a Rotom notice slides in at the top of any screen (tap it for the Friends
-  tab; `FriendAlerts`), and the Friends tab updates on its own (↻ Refresh still checks right away). Firestore rules: profiles readable by signed-in Trainers and writable by their owner; friend
-  lists private; inbox items written only by their sender.
+  both lists. **Live friend battles** (like real-world link battles): **⚔️ Battle** on a friend's card sends a
+  challenge with your team ("Waiting for them…"); when they **Accept & battle**, you both go straight to the
+  Adventure — they get there at once, you're taken there by yourself (from the Friends tab, or tap Rotom's
+  notice; Dexly checks every 4 seconds while your challenge waits). **Every Pokémon is Lv. 50 with its best
+  stats** — IVs 31 and EVs 252 in every stat, a neutral nature (base stat + 52; HP + 107), whatever its level in
+  your game, and its Mega / Tera / other forms too. **Each turn both players choose** (a move — with Mega
+  Evolution, a Z-Move, Dynamax/Gigantamax or Terastallizing, each once per battle — or a switch); "Waiting
+  for …" shows until the other has chosen, then the turn plays: switches first, then moves by priority, then
+  Speed (Quick Claw; a tie is a coin flip). After a knock-out, whoever lost a Pokémon picks the next one. No
+  Bag, no bond bonuses (crit, Speed, disobeying), no Strong/Agile Style — a fair fight; Moxie-like abilities
+  work for both sides. **Forfeit** (tap twice) gives your friend the win; after a minute of waiting Rotom says
+  they may have left. Leaving the Adventure mid-battle doesn't end it — come back and you rejoin. No prize, no
+  EXP, no resting afterwards. The one who accepted hosts it: `matches/{id}` holds both teams and the battle as
+  their game plays it (`state`, the last `events`, `step`); the other player's choice goes to
+  `matches/{id}/choices/{uid}`; the host's game plays each turn (`resolveTurn` with `action.foe`, `lib/battle.js`
+  `pvpTurn`) and the other sees it from their side (`flipBattle` / `flipEvent`). Friend requests and challenges
+  go through each Trainer's inbox (`inbox/{uid}/items`), which Dexly checks every 12 seconds while the app is
+  open and on screen (and as soon as you come back to it): a friend request, a challenge or an accepted
+  challenge shows up by itself — a Rotom notice slides in at the top of any screen (`FriendAlerts`), and the
+  Friends tab updates on its own (↻ Refresh still checks right away). Firestore rules: profiles readable by
+  signed-in Trainers and writable by their owner; friend lists private; inbox items written only by their
+  sender; a match read and updated only by its two Trainers, each writing only their own choice.
 - **Housekeeping** (Dec 2026): lint is clean (no warnings); the evolution scene's store moved to
   `lib/evolveScene.js` and badge art to `lib/badgeArt.js` (component files export only components);
   and dead code removed (the old My Team legendary/mythical checkboxes' store and hook, the offline
