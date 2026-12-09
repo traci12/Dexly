@@ -527,6 +527,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   and dead code removed (the old My Team legendary/mythical checkboxes' store and hook, the offline
   music renderer, unused helpers). (Loading each screen on demand was tried and undone: split CSS
   loaded out of order — pages lost their spacing — and a stale app could fail to load a screen.)
+  Lint now also checks for undefined names (`no-undef`, browser globals) — the PC went blank when an
+  evolution item was in your bag because one import was lost in this cleanup — and a screen that crashes
+  shows Rotom's "Something went wrong" with **Try again** (`ScreenErrorBoundary`) instead of a blank page.
 - **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
   says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
   again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).

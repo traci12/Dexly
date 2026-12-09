@@ -194,3 +194,50 @@ button {
   border-radius: 4px;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
 }
+
+/* a screen that crashed (ScreenErrorBoundary): Rotom's message instead of a blank page */
+.screen-error {
+  display: grid;
+  gap: 10px;
+  margin: 120px 24px 0;
+  padding: 18px;
+  border: 3px solid #3b0a10;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 0 #3b0a10;
+  color: #1d1b20;
+  text-align: center;
+}
+
+.screen-error b {
+  font-family: 'Lilita One', system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.screen-error p {
+  margin: 0;
+}
+
+.screen-error small {
+  color: #6b6570;
+  overflow-wrap: anywhere;
+}
+
+.screen-error div {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.screen-error button,
+.screen-error a {
+  padding: 9px 18px;
+  border: 2px solid #3b0a10;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #1d1b20;
+  font: 400 15px 'Lilita One', system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}

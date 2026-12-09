@@ -1,4 +1,5 @@
 import PhoneShell from './components/PhoneShell.jsx'
+import ScreenErrorBoundary from './components/ScreenErrorBoundary.jsx'
 import { useEffect } from 'react'
 
 import { replaceRoute, useHashRoute } from './hooks/useHashRoute.js'
@@ -58,7 +59,8 @@ export default function App() {
   const tone = onWelcome ? 'clear' : id ? 'red' : 'light'
   return (
     <>
-      {page}
+      {/* (a screen that crashes shows Rotom's message, not a blank page) */}
+      <ScreenErrorBoundary resetKey={`${screen}/${id ?? ''}`}>{page}</ScreenErrorBoundary>
       {/* Every screen is shown inside a smartphone */}
       <PhoneShell tone={tone} homeTone={onWelcome ? 'light' : 'dark'} />
     </>

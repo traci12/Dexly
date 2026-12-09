@@ -7,7 +7,7 @@ import { EVOLUTION_KINDS, ITEMS, itemSprite, ALL_ITEMS, spendItem } from '../../
 import { loadDexStats, savedDexStats } from '../../lib/dexStats.js'
 import { nextEvolution, timeOfDay, withForm } from '../../lib/evolution.js'
 import { partnerName } from '../../lib/partner.js'
-import { playEvolution, setScene, useScene } from '../../lib/evolveScene.js'
+import { evolutionWith, playEvolution, setScene, useScene } from '../../lib/evolveScene.js'
 import { SPRITES } from '../../lib/pokeapi.js'
 
 const front = (id, shiny = false) => `${SPRITES}/${shiny ? 'shiny/' : ''}${id}.png`
