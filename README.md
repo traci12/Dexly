@@ -569,8 +569,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
   says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
   again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).
-- **No way out of the Pokémon League** (`enterLeague` / `leagueRunOf` in `lib/league.js`): once your
-  first Elite Four battle (or the League's gatekeeper) starts, you're in — every battle follows the
+- **No way out of the Pokémon League** (`enterLeague` / `leagueRunOf` in `lib/league.js`), in every region:
+  the moment you tap **Enter!** at the League (even before the first Elite Four battle or its gatekeeper —
+  that first challenge screen has no Leave either), you're in — every battle follows the
   last straight away (no Leave, no maps, no running, no Scan — between battles a **"Preparing for the
   next battle…"** card with a wobbling Poké Ball says who's waiting), the other tabs are greyed out and Rotom stops
   you if you try them (no "Proceed"), and closing and reopening the app lands you back in the

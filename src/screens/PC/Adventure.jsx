@@ -1171,6 +1171,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     const rematch = rematchOn(league, region)
     if (rematch && kind === 'gym' && index !== nextRematchGym(league, region)) return
     if (rematch && kind !== 'gym' && !rematchLeagueOpen(league, region)) return
+    // tapping Enter! at the Pokémon League: you're in — no way out until you beat the Champion or lose
+    // (no Leave even before the first battle)
+    if (kind !== 'gym' && leagueOf(region) && !runRegion) enterLeague(region)
     // a surprise on the way into the League (Alola: Kahuna Nanu), before the first of the Elite Four
     if (kind === 'elite' && index === 0 && leagueOf(region)?.gatekeeper && !progressOf(league, region).gate) {
       const gate = makeLeader({ region, kind: 'gate', items, dexStats, rematch })
