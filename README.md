@@ -524,9 +524,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   **Email link** on, and a Firestore database with these rules.
 - **Housekeeping** (Dec 2026): lint is clean (no warnings); the evolution scene's store moved to
   `lib/evolveScene.js` and badge art to `lib/badgeArt.js` (component files export only components);
-  dead code removed (the old My Team legendary/mythical checkboxes' store and hook, the offline music
-  renderer, unused helpers); and every screen but the Pokédex list and the start screen loads on demand
-  (`React.lazy` in `App.jsx`) — the first download is about half what it was.
+  and dead code removed (the old My Team legendary/mythical checkboxes' store and hook, the offline
+  music renderer, unused helpers). (Loading each screen on demand was tried and undone: split CSS
+  loaded out of order — pages lost their spacing — and a stale app could fail to load a screen.)
 - **Speech bubbles** (`SpeechBubble` in `Adventure.jsx`): what a Gym Leader, the Elite Four or a Champion
   says pops up in a bubble beside them on the field, not in Rotom's line — when they challenge you, and
   again once you've beaten them (they stay on the field, in front of your Pokémon, to say it).
