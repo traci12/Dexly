@@ -168,7 +168,15 @@ async function idToken(force = false) {
 
 // ---------- registering: verify your email first ----------
 const VERIFIED_KEY = 'dexly-cloud-verified' // (sessionStorage: arrived back from the verification link)
-const verifyLink = () => auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: state.session.idToken, continueUrl: `${window.location.origin}/?cloud=verified` })
+// (canHandleCodeInApp: the link brings its code to Dexly, which verifies the email itself — see
+// captureEmailLink / applyVerifyCode — rather than relying on Firebase's own page)
+const verifyLink = () =>
+  auth('sendOobCode', {
+    requestType: 'VERIFY_EMAIL',
+    idToken: state.session.idToken,
+    continueUrl: `${window.location.origin}/?cloud=verified`,
+    canHandleCodeInApp: true,
+  })
 
 /**
  * Register: your account is made with your email and password, and Rotom emails you a link —
