@@ -311,7 +311,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
   and up). Stats now use the games' formula with IVs (0 until Hyper Trained) and EVs (every 4 EVs is +1
   at Lv. 100) — in battle and on the partner's stats card, which shows each stat's **IV** and **EV** columns
   (IV 31 in silver, EV 252 in gold) and their totals (EVs out of 510). (Live friend battles still use max stats for
-  everyone.) Tickets and caps are in the Bag's **Training** pocket. Mystery Gift (via the internet, from
+  everyone.) Tickets and caps are in the Bag's **Training** pocket. **Ribbons**: all 510 EVs trained earns
+  the **Training Ribbon**, and every stat Hyper Trained (all six IVs 31) the **Hyper Trained Ribbon** — given
+  automatically (with the Best Friend Ribbon, `lib/partner.js`), celebrated on the Training tab, and kept. Mystery Gift (via the internet, from
   Dec 9, 2026): a training pack of 100 Training Tickets and 50 Silver Bottle Caps.
 - **Title defense** (`holdsTitle` / `loseTitle` in `lib/league.js`): once you're a region's Champion,
   your run (the 8 Gyms, then the Elite Four) ends with **you** as the reigning Champion — and the

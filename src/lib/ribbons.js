@@ -28,7 +28,26 @@ export const RIBBONS = [
     sub: 'Max affection',
     story: 'Bzzt! The BEST FRIEND RIBBON! It loves you as much as a Pokémon can — five full hearts of affection. Every Pokémon that reaches max affection gets one, and keeps it. Zzt!',
   },
+  // Training (the PC's Training tab, lib/training.js): all 510 EVs trained
+  {
+    id: 'training',
+    name: 'Training Ribbon',
+    colors: ['#f08c00', '#ffd43b', '#fff3bf'],
+    sub: 'Max EVs',
+    story: 'Bzzt! The TRAINING RIBBON! It trained at the gym until it couldn’t train any more — all 510 EVs. Every Pokémon that maxes its EVs gets one, and keeps it. Zzt!',
+  },
+  // …and every stat Hyper Trained with a Silver Bottle Cap: all six IVs 31
+  {
+    id: 'hyper-trained',
+    name: 'Hyper Trained Ribbon',
+    colors: ['#868e96', '#e9ecef', '#ffffff'],
+    sub: 'All IVs 31',
+    story: 'Bzzt! The HYPER TRAINED RIBBON! Six Silver Bottle Caps — every one of its stats Hyper Trained to IV 31, the best there is. Zzt!',
+  },
 ]
+/** The Training Ribbon (all 510 EVs) and the Hyper Trained Ribbon (every IV 31) — lib/partner.js gives them. */
+export const TRAINING_RIBBON = 'training'
+export const HYPER_RIBBON = 'hyper-trained'
 /** The Best Friend Ribbon (lib/partner.js gives it at max affection). */
 export const BEST_FRIEND = 'best-friend'
 

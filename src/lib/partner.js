@@ -1,5 +1,5 @@
 import { readPref, writePref } from './prefs.js'
-import { BEST_FRIEND, MARKS } from './ribbons.js'
+import { BEST_FRIEND, HYPER_RIBBON, MARKS, TRAINING_RIBBON } from './ribbons.js'
 
 // Your partner Pokémon, kept in the PC (saved on the device).
 //
@@ -70,9 +70,19 @@ export const hearts = (affection) => Math.min(5, Math.floor(affection / 20))
 
 const clamp = (n) => Math.max(0, Math.min(100, n))
 
-// Max affection (5 hearts): the Best Friend Ribbon (lib/ribbons.js), kept for good
-const withBestFriend = (p) =>
-  p && (p.affection ?? 0) >= 100 && !p.ribbons?.includes(BEST_FRIEND) ? { ...p, ribbons: [...(p.ribbons ?? []), BEST_FRIEND] } : p
+// Ribbons a Pokémon earns by itself (lib/ribbons.js), kept for good: max affection (5 hearts) —
+// the Best Friend Ribbon; all 510 EVs trained — the Training Ribbon; every IV 31 (Hyper Trained) —
+// the Hyper Trained Ribbon
+const earned = (p) => [
+  (p.affection ?? 0) >= 100 && BEST_FRIEND,
+  (p.evs ?? []).reduce((a, b) => a + (Number(b) || 0), 0) >= 510 && TRAINING_RIBBON,
+  p.ivs?.length === 6 && p.ivs.every((v) => v >= 31) && HYPER_RIBBON,
+]
+const withBestFriend = (p) => {
+  if (!p) return p
+  const missing = earned(p).filter((id) => id && !p.ribbons?.includes(id))
+  return missing.length ? { ...p, ribbons: [...(p.ribbons ?? []), ...missing] } : p
+}
 const EXPERIMENTCHU_MARKS = MARKS.filter((m) => m.for.startsWith('experimentchu-')).map((m) => m.id)
 
 // Partners chosen before levels existed start at Lv. 3 too.

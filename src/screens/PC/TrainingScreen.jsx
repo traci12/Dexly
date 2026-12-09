@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 import AppTabBar from '../../components/AppTabBar.jsx'
+import RibbonIcon from '../../components/RibbonIcon.jsx'
+import { HYPER_RIBBON, ribbonById, TRAINING_RIBBON } from '../../lib/ribbons.js'
 import useBag from '../../hooks/useBag.js'
 import usePartner from '../../hooks/usePartner.js'
 import { hpAt, statAt } from '../../lib/battle.js'
@@ -71,6 +73,7 @@ export default function TrainingScreen() {
   const [line, setLine] = useState(null)
   const [capPick, setCapPick] = useState(null) // the stat you're about to Hyper Train
   const [hyperFx, setHyperFx] = useState(null)
+  const [ribbonFx, setRibbonFx] = useState(null) // a ribbon just earned here: its id
   const timers = useRef([])
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -97,6 +100,29 @@ export default function TrainingScreen() {
   }, [spinning])
   const offsets = [0, 3, 5]
   const showing = (reel) => (reel < stops.length ? REEL.indexOf(stops[reel]) : (tick + offsets[reel]) % REEL.length)
+
+  // all 510 EVs → the Training Ribbon; every IV 31 → the Hyper Trained Ribbon (lib/partner.js gives
+  // them): shown here the moment it's earned — after the training scene, if one's playing
+  const had = useRef(null)
+  const ribbons = (partner?.ribbons ?? []).filter((id) => id === TRAINING_RIBBON || id === HYPER_RIBBON)
+  const ribbonKey = `${partner?.uid}:${ribbons.join(',')}`
+  const waitScene = session && session.stage !== 'done' && session.stage !== 'result'
+  useEffect(() => {
+    const seen = had.current
+    if (!seen || seen.uid !== partner?.uid) {
+      had.current = { uid: partner?.uid, ids: ribbons }
+      return undefined
+    }
+    const fresh = ribbons.find((id) => !seen.ids.includes(id))
+    if (!fresh || waitScene) return undefined
+    had.current = { uid: partner?.uid, ids: ribbons }
+    const timer = setTimeout(() => {
+      setRibbonFx(fresh)
+      sfxShiny()
+      buzzPhone([60, 40, 60, 40, 300])
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [ribbonKey, waitScene]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const tickets = bag.items[TICKET] ?? 0
   const caps = bag.items[BOTTLE_CAP] ?? 0
@@ -316,6 +342,17 @@ export default function TrainingScreen() {
           </div>
         )}
       </section>
+
+      {ribbonFx && !session && (
+        <button type="button" className="gym ribbon-won" onClick={() => setRibbonFx(null)} aria-label="Close">
+          <span className="ribbon-won__card">
+            <RibbonIcon id={ribbonFx} size={96} />
+            <b>{ribbonById(ribbonFx)?.name}!</b>
+            <small>{ribbonById(ribbonFx)?.story}</small>
+            <em>Tap to continue</em>
+          </span>
+        </button>
+      )}
 
       {session && (
         <div className="gym" role="dialog" aria-modal="true" aria-label={`${st.name} training`}>
