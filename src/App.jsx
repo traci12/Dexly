@@ -19,6 +19,7 @@ import AdventureScreen from './screens/PC/AdventureScreen.jsx'
 import MartScreen from './screens/PC/MartScreen.jsx'
 import Welcome from './screens/Welcome/Welcome.jsx'
 import TrainerScreen from './screens/Trainer/TrainerScreen.jsx'
+import FriendsScreen from './screens/Trainer/FriendsScreen.jsx'
 
 // opened from Rotom's email (registering for a cloud save): on to the Trainer page to finish
 captureEmailLink()
@@ -52,9 +53,10 @@ export default function App() {
   else if (screen === 'adventure') page = <AdventureScreen />
   else if (screen === 'mart') page = <MartScreen />
   else if (screen === 'trainer') page = <TrainerScreen />
+  else if (screen === 'friends') page = <FriendsScreen />
   else page = <Welcome />
 
-  const onWelcome = !['dex', 'quiz', 'team', 'pc', 'gifts', 'adventure', 'mart', 'trainer'].includes(screen)
+  const onWelcome = !['dex', 'quiz', 'team', 'pc', 'gifts', 'adventure', 'mart', 'trainer', 'friends'].includes(screen)
   // Status bar: over the start screen, light for the Pokédex app's list, red over a Pokémon.
   const tone = onWelcome ? 'clear' : id ? 'red' : 'light'
   return (

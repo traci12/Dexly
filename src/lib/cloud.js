@@ -46,6 +46,10 @@ const MESSAGES = {
   PERMISSION_DENIED: 'The cloud said no — its security rules may not be set up yet.',
   DATABASE_MISSING: 'The cloud save storage isn’t set up yet (Firebase console → Firestore).',
   TOO_BIG: 'Your save is too big for one backup.',
+  NEED_ACCOUNT: 'Sign in to your Dexly account first (Trainer page → Cloud save).',
+  BAD_CODE: 'A Friend Code has 12 digits, like 1234-5678-9012.',
+  SELF: 'That’s your own Friend Code!',
+  ALREADY: 'You’re already friends!',
   OFFLINE: 'No connection — check your internet and try again.',
 }
 export class CloudError extends Error {
@@ -252,6 +256,22 @@ export async function signIn(email, password) {
 }
 export const resetPassword = (email) => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email: email.trim() })
 export const signOut = () => set({ session: null })
+
+// ---------- Firestore documents (friends, profiles…) ----------
+/** The signed-in account's uid, or null. */
+export const cloudUid = () => (state.session?.verified ? state.session.uid : null)
+/**
+ * A Firestore document (`path`, e.g. 'profiles/abc'): GET (null if there's none), PATCH (`fields`,
+ * Firestore-typed; `ifMissing`: only if it doesn't exist yet) or DELETE — as you.
+ */
+export async function firestoreDoc(path, { method = 'GET', fields = null, ifMissing = false } = {}) {
+  const { projectId, apiKey } = await config()
+  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${path}?key=${apiKey}${ifMissing ? '&currentDocument.exists=false' : ''}`
+  return call(url, fields ? { fields } : undefined, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await idToken()}` },
+  })
+}
 
 // ---------- your save ----------
 const docUrl = async () => {

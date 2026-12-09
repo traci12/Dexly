@@ -310,6 +310,8 @@ const subscribe = (listener) => {
   return () => listeners.delete(listener)
 }
 const snapshot = () => state
+/** Your League progress, now (outside React). */
+export const getLeague = () => state
 
 /** Your League progress in every region (re-renders when it changes). */
 export function useLeague() {

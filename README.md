@@ -560,6 +560,13 @@ search by name or number and filter by generation. Each Pokémon's page has:
   with the email templates' action URL set to `https://dexly-web.web.app/`, a verification link verifies
   your email right on the Trainer page, and a password reset link lets you choose the new password there. Set up in Firebase: Email/Password
   sign-in and a Firestore database (asia-southeast1) with those rules (`firebase.json`).
+- **Friends** (`#/friends`, from the Trainer page; `lib/friends.js`): needs your Dexly account (Cloud save). You
+  get a 12-digit **Friend Code** (Copy / Share) and a public Trainer card (`profiles/{uid}`: name, partner,
+  Badges, Pokédex, Championships — refreshed whenever you open Friends). **Add a friend** by typing their
+  Friend Code: Dexly finds their card, and **Add friend** puts them on your list (`friends/{uid}`, private);
+  each friend's card shows their partner and record, with **Remove friend** (asks first). Firestore rules:
+  profiles readable by signed-in Trainers and writable only by their owner; Friend Codes (`codes/{code}`)
+  claimed once.
 - **Housekeeping** (Dec 2026): lint is clean (no warnings); the evolution scene's store moved to
   `lib/evolveScene.js` and badge art to `lib/badgeArt.js` (component files export only components);
   and dead code removed (the old My Team legendary/mythical checkboxes' store and hook, the offline

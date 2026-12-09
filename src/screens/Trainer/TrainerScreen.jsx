@@ -8,6 +8,7 @@ import { HallOfFameCase } from '../../components/HallOfFame.jsx'
 import LeaderDex from '../../components/LeaderDex.jsx'
 import RibbonButton from '../../components/RibbonButton.jsx'
 import RibbonIcon from '../../components/RibbonIcon.jsx'
+import { useFriends } from '../../lib/friends.js'
 import { MARKS, RIBBONS } from '../../lib/ribbons.js'
 import RotomPick from '../../components/RotomPick.jsx'
 import TrainerNameDialog from '../../components/TrainerNameDialog.jsx'
@@ -56,6 +57,7 @@ export default function TrainerScreen() {
   const [renaming, setRenaming] = useState(false)
   const [asking, setAsking] = useState(false)
   const [items, setItems] = useState(null)
+  const friendCount = useFriends().friends.length
 
   useEffect(() => {
     let alive = true
@@ -207,6 +209,17 @@ export default function TrainerScreen() {
         <LeaderDex />
         {/* your account: back up and restore your adventure */}
         <CloudSave trainer={name} />
+
+        {/* Friends: other Trainers, by Friend Code */}
+        <a className="trainer-rotom trainer-friends" href="#/friends">
+          <span className="trainer-friends__icon" aria-hidden="true">
+            👥
+          </span>
+          <span>
+            <b>Friends{friendCount ? ` (${friendCount})` : ''}</b>
+            <small>Your Friend Code, add friends by theirs, and see their Trainer cards.</small>
+          </span>
+        </a>
 
         <section className="badge-case" aria-label="Badge case">
           <h2 className="trainer-stats__title">Badge case</h2>
