@@ -489,7 +489,8 @@ function megasOf(partner, items, dexStats) {
 const within = (promise, ms) => Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))])
 
 // the medicine you can use in battle
-const HEALS = ['potion', 'super-potion', 'hyper-potion']
+const HEALS = Object.keys(ITEMS).filter((id) => ITEMS[id].kind === 'heal') // (Potions, drinks, Max Potion, Full Restore)
+const REVIVES = ['revive', 'max-revive']
 const CURE_ITEMS = ['full-heal', 'antidote', 'paralyze-heal', 'awakening', 'burn-heal', 'ice-heal']
 // (the balls that work here: Hisui's own in Hisui, every other ball everywhere else — lib/balls.js)
 const ballsFor = (region) => BALL_IDS.filter((id) => ballWorksIn(id, region))
@@ -672,10 +673,12 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   }, [partner.restUntil])
 
   // A Revive: no waiting for Chansey
+  // (a Revive, or a Max Revive if that's all you have)
   const revive = () => {
-    if (!spendItem('revive') || !finishRest(new Date(), { revive: true })) return
+    const id = bag.items.revive > 0 ? 'revive' : 'max-revive'
+    if (!spendItem(id) || !finishRest(new Date(), { revive: true })) return
     sfxHeal()
-    say(`You used a Revive! ${partnerName(getPartner())} is back on its feet! Ready for another adventure! Bzzt!`)
+    say(`You used a ${ITEMS[id].name}! ${partnerName(getPartner())} is back on its feet! Ready for another adventure! Bzzt!`)
   }
 
   // the Pokémon's real heights, for sizing battle sprites
@@ -2310,7 +2313,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
     setBagOpen(false)
     if (action.itemId) {
       if (!spendItem(action.itemId)) return
-      action = { item: ITEMS[action.itemId] }
+      action = { item: ITEMS[action.itemId], target: action.target }
     }
     if (action.ballId) {
       if (wild.noble !== undefined) return
@@ -2747,10 +2750,10 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
             <span className="rest__bar">
               <span style={{ width: `${100 - (left / (partner.restTotal ?? restSeconds(partner.level))) * 100}%` }} />
             </span>
-            {bag.items.revive > 0 && (
+            {(bag.items.revive > 0 || bag.items['max-revive'] > 0) && (
               <button type="button" className="rest__revive" onClick={revive}>
-                <img src={itemSprite('revive')} alt="" width="30" height="30" />
-                Use a Revive (×{bag.items.revive})
+                <img src={itemSprite(bag.items.revive > 0 ? 'revive' : 'max-revive')} alt="" width="30" height="30" />
+                Use a {bag.items.revive > 0 ? 'Revive' : 'Max Revive'} (×{bag.items.revive > 0 ? bag.items.revive : bag.items['max-revive']})
               </button>
             )}
           </div>
@@ -3044,7 +3047,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                 >
                   <img src={itemSprite(id)} alt="" width="30" height="30" />
                   <span>
-                    {ITEMS[id].name} <small>+{ITEMS[id].heal} HP</small>
+                    {ITEMS[id].name}{' '}
+                    <small>{ITEMS[id].heal === Infinity ? (ITEMS[id].cures ? 'Full HP + cures' : 'Full HP') : `+${ITEMS[id].heal} HP`}</small>
                   </span>
                   <small>×{bag.items[id]}</small>
                 </button>
@@ -3054,6 +3058,38 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
               )}
               {fight && fight.me.hp >= fight.me.maxHp && HEALS.some((id) => bag.items[id]) && (
                 <p className="battle-bag__empty">{name}’s HP is full.</p>
+              )}
+              {/* Revive / Max Revive: bring back a fainted Pokémon on your team (it takes your turn) */}
+              {fight && (fight.myParty?.length ?? 0) > 1 && (
+                <>
+                  <span className="battle-bag__title">Bag · Revive</span>
+                  {!REVIVES.some((id) => bag.items[id]) ? (
+                    <p className="battle-bag__empty">No Revives! Get some at the Poké Mart. Zzt.</p>
+                  ) : !fight.myParty.some((f) => f.hp <= 0) ? (
+                    <p className="battle-bag__empty">No one on your team has fainted.</p>
+                  ) : (
+                    fight.myParty.map((f, i) =>
+                      f.hp > 0
+                        ? null
+                        : REVIVES.filter((id) => bag.items[id]).map((id) => (
+                            <button
+                              key={`${i}-${id}`}
+                              type="button"
+                              className="bag-item"
+                              onClick={() => choose({ itemId: id, target: i })}
+                              disabled={acting}
+                            >
+                              <img src={itemSprite(id)} alt="" width="30" height="30" />
+                              <span>
+                                {ITEMS[id].name} → {f.display?.name ?? f.name}{' '}
+                                <small>{ITEMS[id].revive >= 1 ? 'All its HP' : 'Half its HP'}</small>
+                              </span>
+                              <small>×{bag.items[id]}</small>
+                            </button>
+                          )),
+                    )
+                  )}
+                </>
               )}
               {CURE_ITEMS.some((id) => bag.items[id]) && (
                 <>

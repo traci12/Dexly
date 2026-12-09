@@ -485,7 +485,17 @@ export function resolveTurn(state, action, random = Math.random) {
 
   // Use an item from the Bag (a Potion): it takes your turn, then the wild Pokémon moves.
   if (action.item) {
-    if (action.item.cures) {
+    const target = action.item.revive ? battle.myParty[action.target] : null
+    if (target) {
+      // a Revive / Max Revive: a fainted Pokémon on your team is back (half / all its HP)
+      if (target.hp <= 0) {
+        target.hp = Math.max(1, Math.floor(target.maxHp * action.item.revive))
+        target.status = null
+        target.sleepTurns = 0
+        target.confused = 0
+        push({ by: 'partner', kind: 'heal', revived: action.target, text: `You used a ${action.item.name}! ${target.name} was revived!` })
+      } else push({ by: 'partner', kind: 'info', text: `You used a ${action.item.name}… but it had no effect.` })
+    } else if (action.item.cures && !action.item.heal) {
       // status medicine (Full Heal, Antidote…)
       const cured = action.item.cures.includes(me.status) ? me.status : null
       const unconfused = action.item.cures.includes('confusion') && me.confused > 0
@@ -501,7 +511,18 @@ export function resolveTurn(state, action, random = Math.random) {
     } else {
       const before = me.hp
       me.hp = Math.min(me.maxHp, me.hp + action.item.heal)
-      push({ by: 'partner', kind: 'heal', text: `You used a ${action.item.name}! ${me.name} got back ${me.hp - before} HP!` })
+      // (a Full Restore cures it too)
+      const cured = action.item.cures?.includes(me.status) ? me.status : null
+      const unconfused = action.item.cures?.includes('confusion') && me.confused > 0
+      if (cured) me.status = null
+      if (cured === 'slp') me.sleepTurns = 0
+      if (unconfused) me.confused = 0
+      push({
+        by: 'partner',
+        kind: 'heal',
+        ...(cured || unconfused ? { statusOn: 'partner' } : {}),
+        text: `You used a ${action.item.name}! ${me.name} got back ${me.hp - before} HP!${cured || unconfused ? ` ${me.name} is cured!` : ''}`,
+      })
     }
     act('wild', foeMove(wildMove))
     endOfTurn()

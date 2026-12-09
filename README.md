@@ -514,6 +514,12 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the
   partner card, in the PC Box and on the Trainer card — Rotom's pop-up shows it big, with its name and
   what it means (a Champion Ribbon: how it's earned; a mark: its legendary's story and where it was caught).
+- **Revive in battle** and more medicine: in a battle with your team, the Bag has a **Revive** section — a
+  **Revive** (half its HP) or **Max Revive** (all of it) brings a fainted teammate back (it takes your
+  turn; in the League its HP carries on). The Poké Mart's Medicine shelf adds **Max Revive** (₽4,000),
+  **Max Potion** (full HP), **Full Restore** (full HP + cures any status and confusion), and the drinks
+  **Fresh Water** (30 HP), **Soda Pop** (50), **Lemonade** (70) and **Moomoo Milk** (100). A Max Revive also
+  wakes a resting partner, like a Revive.
 - **Arceus's forms in its HP box**: in the Hall of Origin battle, Arceus's box shows a gem for each of its 18
   forms, in its type's color (dark once beaten) and how many are left — not a Poké Ball, since its forms
   aren't in balls.
