@@ -271,12 +271,21 @@ function AbilityPopup({ who, name, side }) {
 // a Trainer battle's Poké Balls: one per Pokémon in the party (grey once it has fainted)
 // (each shows the Poké Ball it was caught in — a Trainer's: its own kind of ball)
 function PartyBalls({ party }) {
-  // (Arceus's 18 forms: a count instead of a row of balls)
+  // (Arceus's 18 forms aren't in balls: a gem for each form, in its type's color — dark once beaten)
   if (party.length > 6)
     return (
-      <span className="party-balls is-count" aria-label={`${party.filter((f) => f.hp > 0).length} of ${party.length} forms left`}>
-        <img className="party-ball-icon" src={itemSprite(party[0]?.display?.ball ?? 'poke-ball')} alt="" width="16" height="16" />
-        {party.filter((f) => f.hp > 0).length}/{party.length}
+      <span className="party-forms" aria-label={`${party.filter((f) => f.hp > 0).length} of ${party.length} forms left`}>
+        {party.map((f, i) => (
+          <span
+            key={i}
+            className={`party-form${f.hp <= 0 ? ' is-out' : ''}`}
+            style={typeStyle(f.types?.[0] ?? 'normal')}
+            title={`${f.display?.name ?? f.species ?? 'Arceus'}${f.hp <= 0 ? ' — beaten' : ''}`}
+          />
+        ))}
+        <small>
+          {party.filter((f) => f.hp > 0).length}/{party.length}
+        </small>
       </span>
     )
   return (

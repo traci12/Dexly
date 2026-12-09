@@ -514,6 +514,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the
   partner card, in the PC Box and on the Trainer card — Rotom's pop-up shows it big, with its name and
   what it means (a Champion Ribbon: how it's earned; a mark: its legendary's story and where it was caught).
+- **Arceus's forms in its HP box**: in the Hall of Origin battle, Arceus's box shows a gem for each of its 18
+  forms, in its type's color (dark once beaten) and how many are left — not a Poké Ball, since its forms
+  aren't in balls.
 - **Frenzied Pokémon have a dark aura** (`.field__aura`): a Hisui Noble, Arceus in the Hall of Origin, and a
   frenzied trial's legendary (Giratina; Ho-Oh and Lugia "in a frenzy") — dark purple flames swirl around it
   and wisps rise off it until it's calmed (or faints, or is in a ball). Its guardians don't have one.
