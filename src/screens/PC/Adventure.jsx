@@ -600,6 +600,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   const [mapShown, setMapOpen] = useState(true)
   // Rotom's legendary news, in its pop-up (like Ask Rotom): { text, tag, title, sub, art, silhouette, go, pick }
   // (a queue: one at a time — e.g. "caught!", then what that opened up)
+  // where the last encounter came from: 'scan' (the DexNav) or 'map' (a Gym, the League, a Noble, a
+  // legendary) — "Scan again" is only for the DexNav; after the others it's back to the map
+  const [lastFrom, setLastFrom] = useState('scan')
   const [broadcasts, setBroadcasts] = useState([])
   const broadcast = broadcasts[0] ?? null
   const [teleportFx, setTeleportFx] = useState(null) // Rotom teleporting you to the World Map (a key)
@@ -943,6 +946,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   const scan = () => {
     if (!ready || busy || resting) return
+    setLastFrom('scan')
     setBallFx(null)
     setNewMoves([])
     // in a bad mood it sometimes won't go
@@ -1124,6 +1128,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
   // Take on a Gym Leader, one of the Elite Four or the Champion of the region you're in
   const challenge = (kind, index) => {
     if (resting || !dexStats || !items) return
+    setLastFrom('map')
     if (kind === 'noble') return meetNoble(index)
     if (kind === 'catch-noble') return meetCalmNoble(index)
     if (kind === 'origin') return meetArceus()
@@ -1268,6 +1273,7 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
 
   // A calmed Noble (or Arceus, or a trial's legendary) waits for you: throw any ball — it always works
   const meetCalmNoble = (index) => {
+    setLastFrom('map')
     const noble =
       index === 'origin'
         ? makeArceusWild(items, dexStats)
@@ -3413,15 +3419,24 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
                   : `♛ Catch ${makeNoble(calmedNoble, items, dexStats)?.name ?? NOBLES[calmedNoble].name}!`}
               </button>
             )}
-            {catchKey ? (
-              // a legendary you've beaten is waiting: no scanning — catch it
+            {catchKey || calmedNoble !== -1 ? (
+              // a legendary (or a Hisui Noble) you've beaten is waiting: no scanning — catch it
               <div className="league-next is-catch" role="status">
                 <span className="league-next__ball" aria-hidden="true" />
                 <span>
-                  <b>{calmName(catchKey)} is waiting for you!</b>
-                  <small>You can’t leave or scan until it’s caught — throw a ball, it always works.</small>
+                  <b>{calmName(catchKey ?? calmedNoble)} is waiting for you!</b>
+                  <small>
+                    {catchKey
+                      ? 'You can’t leave or scan until it’s caught — throw a ball, it always works.'
+                      : 'It’s calm now — catch it with an Origin Ball, it always works.'}
+                  </small>
                 </span>
               </div>
+            ) : lastFrom !== 'scan' && phase !== 'idle' && !resting ? (
+              // after a Gym, the League or a legendary (not the DexNav): back to the map, not "Scan again"
+              <button type="button" className="adventure__go" onClick={openRegion} disabled={!ready || busy} data-sfx="off">
+                🗺 Back to the {regionName} map
+              </button>
             ) : (
             <button type="button" className="adventure__go" onClick={scan} disabled={!ready || busy || resting} data-sfx="off">
               {resting

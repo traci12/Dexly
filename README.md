@@ -512,6 +512,9 @@ search by name or number and filter by generation. Each Pokémon's page has:
 - **Tap a ribbon or mark** (`components/RibbonButton.jsx`, `ribbonStory` in `lib/ribbons.js`): on the
   partner card, in the PC Box and on the Trainer card — Rotom's pop-up shows it big, with its name and
   what it means (a Champion Ribbon: how it's earned; a mark: its legendary's story and where it was caught).
+- **"Scan again" is only for the DexNav**: after a Gym, the League, a Hisui Noble or a legendary, the
+  button is **🗺 Back to the map** instead; and while a beaten Noble (or legendary) is calm and waiting
+  there's no Scan at all — just **Catch** and a card saying it's waiting (Nobles: an Origin Ball).
 - **Cloud save** (`lib/cloud.js`, `screens/Trainer/CloudSave.jsx`, on the Trainer page): a Dexly account
   by email — Firebase Authentication and Firestore over their REST APIs (no SDK). **Register** is
   verify-first: type your email and Rotom emails you a link; opening it confirms your email, and only
