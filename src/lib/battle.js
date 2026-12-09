@@ -34,6 +34,10 @@ import {
 // from training in the PC (lib/training.js). Every 4 EVs is +1 at Lv. 100.
 export const statAt = (base, level, iv = 0, ev = 0) => Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100) + 5
 export const hpAt = (base, level, iv = 0, ev = 0) => Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100) + level + 10
+// A legendary encounter (a trial, Arceus, a Noble, a roamer, a legendary found with the DexNav)
+// battles at its best: IVs 31 and EVs 252 in every stat. Caught, it's like any other Pokémon —
+// 0 IVs and 0 EVs (they're never carried over: lib/partner.js addCaught).
+export const LEGEND_TRAINING = { ivs: [31, 31, 31, 31, 31, 31], evs: [252, 252, 252, 252, 252, 252] }
 // a fighter's five battle stats from base stats (its form's), with its IVs and EVs
 const statLine = (stats, f) => {
   const at = (i) => statAt(stats[i], f.level, f.ivs?.[i] ?? 0, f.evs?.[i] ?? 0)

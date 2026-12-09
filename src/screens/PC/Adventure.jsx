@@ -81,7 +81,7 @@ import { memberOwned } from '../../lib/team.js'
 import useTeam from '../../hooks/useTeam.js'
 import { BALL_IDS, ballBonus, ballWorksIn, caughtAffection, ORIGIN_BALL } from '../../lib/balls.js'
 import { battlePrize, countOf, formatMoney, ITEMS, itemSprite, maybePartnerFind, receive, spendItem, TERA_ORB, consumeHeld } from '../../lib/bag.js'
-import { ableIn, battleExp, carryOver, createBattle, effectiveness, enterBattle, flipBattle, flipEvent, hpPct, maxOut, maxZMove, PLUS_BOOST, PVP_LEVEL, resolveTurn, teamCondition, teraShift, zCrystalOf } from '../../lib/battle.js'
+import { ableIn, battleExp, carryOver, createBattle, effectiveness, enterBattle, flipBattle, flipEvent, hpPct, LEGEND_TRAINING, maxOut, maxZMove, PLUS_BOOST, PVP_LEVEL, resolveTurn, teamCondition, teraShift, zCrystalOf } from '../../lib/battle.js'
 import { gmaxOf, maxMoveOf } from '../../lib/gmax.js'
 import { masteryFits } from '../../lib/mastery.js'
 import { stabOf, TERA_COLORS, teraMove, teraName, TERAPAGOS, TERAPAGOS_STELLAR, TERAPAGOS_TERASTAL } from '../../lib/tera.js'
@@ -1550,7 +1550,9 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
       }),
     )
     const specs = myTeam.map((p, i) => specFor(p, loaded[i]))
-    const foes = await Promise.all(t.team.map((m) => trainerSpec(m, t.ball ?? TRAINER_BALL[t.cls])))
+    const specsOut = await Promise.all(t.team.map((m) => trainerSpec(m, t.ball ?? TRAINER_BALL[t.cls])))
+    // a legendary's trial, Arceus in the Hall of Origin: every one of its forms at max IVs and EVs
+    const foes = t.trial || t.origin ? specsOut.map((spec) => ({ ...spec, ...LEGEND_TRAINING })) : specsOut
     if (intro) await intro
     const created = createBattle({ team: specs, trainer: { ...t, team: foes }, chart, mods })
     // the Pokémon League: no healing between its battles — your team as the last one left it
@@ -1949,6 +1951,8 @@ export default function Adventure({ partner, items, trainerName = 'You', gender 
         stats: wild.stats,
         moves: foeMoves?.length ? foeMoves : basicMoves(wild.types),
         ability: abilityAt(abilityList(dexStats, wild.item.id, wild.form), wild.abilitySlot ?? 1)?.name ?? null,
+        // a legendary (a Noble, a roamer, one found with the DexNav): max IVs and EVs in battle
+        ...(wild.rarity === 'legendary' ? LEGEND_TRAINING : {}),
       },
       chart,
       mods,

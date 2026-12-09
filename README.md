@@ -315,7 +315,11 @@ search by name or number and filter by generation. Each Pokémon's page has:
   (IV 31 in silver, EV 252 in gold) and their totals (EVs out of 510). (Live friend battles still use max stats for
   everyone.) Tickets and caps are in the Bag's **Training** pocket. **Ribbons**: all 510 EVs trained earns
   the **Training Ribbon**, and every stat Hyper Trained (all six IVs 31) the **Hyper Trained Ribbon** — given
-  automatically (with the Best Friend Ribbon, `lib/partner.js`), celebrated on the Training tab, and kept. Mystery Gift (via the internet, from
+  automatically (with the Best Friend Ribbon, `lib/partner.js`), celebrated on the Training tab, and kept.
+- **Legendaries at their best** (`LEGEND_TRAINING` in `lib/battle.js`): every legendary encounter — a trial
+  (all its forms), Arceus in the Hall of Origin, Hisui's Nobles, roaming legendaries and legendaries found
+  with the DexNav — battles with IVs 31 and EVs 252 in every stat. Caught, it has 0 IVs and 0 EVs like
+  every caught Pokémon (they're never carried over) — train it yourself. Mystery Gift (via the internet, from
   Dec 9, 2026): a training pack of 100 Training Tickets and 50 Silver Bottle Caps.
 - **Title defense** (`holdsTitle` / `loseTitle` in `lib/league.js`): once you're a region's Champion,
   your run (the 8 Gyms, then the Elite Four) ends with **you** as the reigning Champion — and the
